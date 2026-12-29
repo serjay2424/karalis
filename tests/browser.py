@@ -151,7 +151,7 @@ def check_order(browser, url, key, out):
 
 def check_demo_handoff(browser, url, out):
     """Follow a single demo order from a guest's phone to the operator queue."""
-    context = browser.new_context(viewport={"width": 1360, "height": 900},
+    context = browser.new_context(viewport={"width": 1360, "height": 1060},
                                   reduced_motion="reduce", locale="en-US")
     context.add_init_script("localStorage.language = 'en'")
     guest = context.new_page()
@@ -159,7 +159,7 @@ def check_demo_handoff(browser, url, out):
     try:
         guest.goto(url)
         guest.wait_for_function("""() => document.querySelector('.hero img')?.naturalWidth
-            && [...document.querySelectorAll('article img')].slice(0, 4)
+            && [...document.querySelectorAll('article img')].filter(img => img.getBoundingClientRect().top < innerHeight)
                 .every(img => img.naturalWidth > 0)""")
         snapshot(guest, out / "tour-menu.png")
         guest.set_viewport_size({"width": 414, "height": 876})
