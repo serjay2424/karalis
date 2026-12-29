@@ -1,4 +1,4 @@
-const CACHE="karalis-demo-v14";
+const CACHE="karalis-demo-v14-1";
 const scope=self.registration.scope;
 self.addEventListener("install",event=>event.waitUntil(
   caches.open(CACHE).then(cache=>cache.addAll(["./","./manifest.webmanifest","./icon-192.png","./icon-512.png","./static/hero.webp"]))
@@ -20,7 +20,7 @@ self.addEventListener("fetch",event=>{
     const cached=await cache.match(key);
     if(!home&&cached)return cached;
     try{
-      const response=await fetch(req);
+      const response=await fetch(req,home?{cache:"no-cache"}:{});
       if(response.ok&&!response.redirected)await cache.put(key,response.clone()).catch(()=>{});
       return response;
     }catch(err){
@@ -29,4 +29,7 @@ self.addEventListener("fetch",event=>{
       throw err;
     }
   })());
+});
+self.addEventListener("message",event=>{
+  if(event.data==="activate-update")event.waitUntil(self.skipWaiting());
 });

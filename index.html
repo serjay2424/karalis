@@ -1302,6 +1302,40 @@ section article h3{overflow-wrap:anywhere}
   border-radius:50%;
 }
 dialog>.row:has(button[onclick^="add("]) b{min-width:0;overflow-wrap:anywhere}
+
+.storeTools{
+  display:flex;
+  align-items:center;
+  justify-content:flex-end;
+  flex-wrap:wrap;
+  gap:8px;
+  margin-bottom:14px;
+}
+.storeTools .versionLabel{margin-right:auto;font-size:12px;opacity:.8}
+.storeTools .demo,.storeTools .language,.storeTools #theme{
+  float:none;
+  margin:0;
+  flex:none;
+}
+.storeTools .demo button,.storeTools .language{
+  height:44px;
+  border-radius:22px;
+  font-size:14px;
+  padding:0 12px;
+  white-space:nowrap;
+}
+.storeTools .language{width:74px}
+.storeTools #theme{font-size:22px}
+@media(max-width:370px){
+  .storeTools .versionLabel{font-size:11px}
+  .storeTools .demo button,.storeTools .language{font-size:12px;padding:0 7px}
+  .storeTools .language{width:62px}
+}
+@media(max-width:349px){
+  .storeTools .versionLabel{flex-basis:100%}
+  .storeTools .demo{margin-right:auto}
+}
+#refreshStore{display:block;margin:0 auto 12px}
 </style>
 <meta name="theme-color" content="#153c2c">
 <meta name="description" content="Build a half-and-half pizza, choose a combo and explore a restaurant dashboard in this interactive Karalis demo.">
@@ -4175,11 +4209,16 @@ async function start() {
   } else {
     for (const k of Object.keys(cart)) if (!available(k)) delete cart[k];
     shop();
-    if (demo)
-      root.insertAdjacentHTML(
-        "beforebegin",
-        `<div class='demo'>${tr("Демо · Только на устройстве")} <button onclick='switchMode(true)'>${tr("Управление")}</button></div>`,
-      );
+    const toolbar=document.createElement("div");
+    toolbar.className="storeTools";
+    root.before(toolbar);
+    if(demo)toolbar.innerHTML=`<span class="versionLabel">${lang==="ru"?"Демо":"Demo"} · v14.1</span><div class="demo"><button onclick="switchMode(true)">${tr("Управление")}</button></div>`;
+    const language=document.querySelector(".language");
+    toolbar.append($("theme"),language);
+    if(lang==="ru"){
+      language.setAttribute("aria-label","Язык меню");
+      $("theme").setAttribute("aria-label","Сменить тему");
+    }
   }
 }
 
@@ -4971,7 +5010,33 @@ function resetDemo() {
 }
 
 if ("serviceWorker" in navigator && location.protocol !== "file:") {
-  navigator.serviceWorker.register("./sw.js").catch(()=>{});
+  navigator.serviceWorker.register("./sw.js",{updateViaCache:"none"}).then(reg=>{
+    function notify(){
+      if(!reg.waiting || !navigator.serviceWorker.controller || document.getElementById("refreshStore"))return;
+      const button=document.createElement("button");
+      button.id="refreshStore";
+      button.textContent=({ru:"Обновить приложение",uk:"Оновити застосунок",en:"Update app",it:"Aggiorna app",ka:"აპის განახლება"})[lang];
+      button.onclick=()=>{
+        const url=new URL(location.href);
+        url.searchParams.set("v",Date.now());
+        if(!reg.waiting)return location.replace(url);
+        button.disabled=true;
+        navigator.serviceWorker.addEventListener("controllerchange",()=>location.replace(url),{once:true});
+        reg.waiting.postMessage("activate-update");
+      };
+      document.querySelector("header").after(button);
+    }
+    notify();
+    reg.addEventListener("updatefound",()=>{
+      const worker=reg.installing;
+      worker?.addEventListener("statechange",()=>{
+        if(worker.state==="installed")notify();
+      });
+    });
+    document.addEventListener("visibilitychange",()=>{
+      if(!document.hidden)reg.update().catch(()=>{});
+    });
+  }).catch(()=>{});
   window.addEventListener("beforeinstallprompt",event=>{
     if(staff||!document.querySelector(".demo"))return;
     event.preventDefault();
