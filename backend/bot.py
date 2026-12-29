@@ -121,6 +121,8 @@ def flow(user, state, action, text, name):
         return f"{title} · {price} {c['currency']}", buttons+[("В корзину","add:"+code)]+HOME
     if action.startswith(("add:", "del:")):
         k = action.split(":",1)[1]
+        if action.startswith("add:") and k.endswith(":30:0:0:0"):
+            k = k.split(":")[0]
         cart[k] = min(50, cart.get(k, 0) + (1 if action.startswith("add") else -1))
         if cart[k] <= 0:
             del cart[k]
@@ -153,6 +155,8 @@ def flow(user, state, action, text, name):
             else ("Корзина пуста", HOME)
         )
     if action in ("pickup", "delivery") and cart:
+        state.pop("expected", None)
+        state.pop("menuRevision", None)
         state.update(
             request=secrets.token_hex(12),
             name=name,
@@ -178,7 +182,7 @@ def flow(user, state, action, text, name):
         order = pricing.Order(**state)
         with api.connect() as db:
             q = pricing.quote(c, order, api.rewards(db,user)["discount"])
-        state.update(expected=q["total"], step="confirm")
+        state.update(expected=q["total"], menuRevision=c.get("revision", 0), step="confirm")
         return (
             "\n".join(
                 q["lines"]

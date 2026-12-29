@@ -18,6 +18,7 @@ class Order(BaseModel):
     promo: str = Field("", max_length=40)
     slot: str = Field("",max_length=32)
     card: bool = False
+    menuRevision: int | None = Field(None, ge=0)
     expected: float | None = Field(None,ge=0,allow_inf_nan=False)
 
 

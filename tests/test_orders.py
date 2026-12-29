@@ -68,6 +68,42 @@ class Tests(unittest.TestCase):
         with server.connect() as fresh:
             self.assertIsNone(fresh.execute("SELECT 1 FROM sessions WHERE id='rollback-test'").fetchone())
 
+    def test_pickup_drops_previous_address(self):
+        result = self.post(request="pickup-private", delivery=False, expected=19.8)
+        self.assertEqual(result.status_code, 200)
+        row = next(o for o in client.get("/api/orders", headers=user).json()
+                   if o["id"] == result.json())
+        self.assertEqual(row["address"], "")
+
+    def test_stale_menu_and_accepted_retry(self):
+        from unittest.mock import patch
+        original = server.menu()
+        with patch.object(server, "config", return_value={**original, "revision": 9}):
+            self.assertEqual(self.post(request="menu-change", menuRevision=8).status_code, 412)
+            created = self.post(request="menu-change", menuRevision=9)
+            self.assertEqual(created.status_code, 200)
+        with patch.object(server, "config", return_value={**original, "revision": 10}):
+            retry = self.post(request="menu-change", menuRevision=9)
+            self.assertEqual(retry.json(), created.json())
+
+    def test_bot_combo_and_revised_checkout(self):
+        state = {}
+        def run(action="", text=""):
+            return bot.flow("combo-user", state, action, text, "Test")
+        _, buttons = run("build:1:30:0:0:0")
+        run(dict(buttons)["В корзину"])
+        run("add:6")
+        run("pickup")
+        run(text="123456789")
+        run("cash")
+        self.assertEqual(state["expected"], 27)
+        run("cart")
+        run("add:2")
+        run("pickup")
+        run(text="123456789")
+        run("cash")
+        self.assertEqual(state["expected"], 52)
+
     def test_duplicate(self):
         n = self.post().json()
         self.assertIsInstance(n, int)

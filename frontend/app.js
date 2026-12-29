@@ -130,7 +130,11 @@ async function api(path, body, method) {
       return true;
     }
     if (path === "menu") {
-      if (body) localStorage.demoConfig = JSON.stringify(body);
+      if (body) {
+        const revision = JSON.parse(localStorage.demoConfig || "null")?.revision ?? 0;
+        if ((body.revision ?? 0) !== revision) throw Error("Настройки уже обновлены. Откройте их заново");
+        localStorage.demoConfig = JSON.stringify({...body, revision:revision+1});
+      }
       const saved = JSON.parse(localStorage.demoConfig || "null");
       if (
         saved &&
@@ -156,7 +160,10 @@ async function api(path, body, method) {
     }
     if (!staff) list = list.filter((o) => !o.sample || body);
     if (!body) return list;
-    if (path === "orders")
+    if (path === "orders") {
+      const current = JSON.parse(localStorage.demoConfig || "null");
+      if ((current?.revision ?? 0) !== body.menuRevision)
+        throw Object.assign(new Error("Menu changed"), {status:412});
       list.unshift({
         ...body,
         ...costPlan(cart, localPantry(null, list)),
@@ -175,7 +182,7 @@ async function api(path, body, method) {
         currency: c.currency,
         created: new Date().toISOString().slice(0, 19).replace("T", " "),
       });
-    else {
+    } else {
       const [, id, status] = path.split("/");
       const row = list.find((o) => o.id == id);
       const next = row.status === 3 && !row.delivery ? 5 : row.status + 1;
@@ -214,6 +221,8 @@ async function api(path, body, method) {
     root.innerHTML =
       '<p>Доступ закрыт. Проверьте ключ.</p><button onclick="location.reload()">Вернуться ко входу</button>';
   }
+  if (path === "orders" && body && r.status === 412)
+    throw Object.assign(new Error("Menu changed"), {status:412});
   if (path === "orders" && body && r.status === 409) {
     const conflict = new Error("Order conflict");
     conflict.status = 409;
@@ -563,17 +572,19 @@ function settings() {
   );
 }
 function newItem() {
+  c = settingsDraft();
   c.items.push({
     id: Math.max(0, ...c.items.map((i) => i.id)) + 1,
     name: "Новый товар",
     price: 1,
     category: "Пицца",
     description: "",
+    photo: 0,
     hidden: true,
   });
   settings();
 }
-async function save() {
+function settingsDraft() {
   const copy = structuredClone(c);
   function read(obj, prefix) {
     for (const k of Object.keys(obj)) {
@@ -592,7 +603,10 @@ async function save() {
     i.hidden = false;
     read(i, i.id);
   }
-  c = await api("menu", copy, "PUT");
+  return copy;
+}
+async function save() {
+  c = await api("menu", settingsDraft(), "PUT");
   paintBrand(c);
   modal.close();
   message("Сохранено");
@@ -678,7 +692,7 @@ async function start() {
     const toolbar=document.createElement("div");
     toolbar.className="storeTools";
     root.before(toolbar);
-    if(demo)toolbar.innerHTML=`<span class="versionLabel">${lang==="ru"?"Демо":"Demo"} · v15.0</span><div class="demo"><button onclick="switchMode(true)">${tr("Управление")}</button></div>`;
+    if(demo)toolbar.innerHTML=`<span class="versionLabel">${lang==="ru"?"Демо":"Demo"} · v15.1</span><div class="demo"><button onclick="switchMode(true)">${tr("Управление")}</button></div>`;
     const language=document.querySelector(".language");
     toolbar.append($("theme"),language);
     if(location.hash==="#menu"){

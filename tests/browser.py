@@ -149,6 +149,13 @@ def check_order(browser, url, key, out):
         expect(owner.locator(".kdsCard button")).to_have_text("Готово")
         owner.locator(".kdsCard button").click()
         expect(owner.locator(".kdsCard")).to_have_count(0)
+        owner.locator("main nav button").first.click()
+        expect(owner.locator(".ticket .status3")).to_be_visible()
+        for status in (4, 5):
+            owner.locator(".ticket .red").click()
+            expect(owner.locator(f".ticket .status{status}")).to_be_visible()
+        guest.bring_to_front()
+        expect(guest.locator('.trail li:last-child[aria-current]')).to_be_visible(timeout=20000)
         assert not errors, errors
     except Exception:
         snapshot(guest, out / "failure-guest.png")
@@ -224,6 +231,31 @@ def check_demo_handoff(browser, url, out):
         expect(owner.locator(".catalogLine input[data-show]:checked")).to_have_count(5)
         owner.locator("#undoPreset").click()
         expect(owner.locator(".catalogLine input[data-show]:checked")).to_have_count(30)
+
+        # Keep a checkout open while the owner switches the menu in another tab.
+        guest.bring_to_front()
+        guest.locator("dialog .close").click()
+        guest.locator("article").filter(has=guest.locator("#fav1")).locator("footer button").click()
+        guest.locator("#buy").click()
+        guest.locator("#quickBag").click()
+        guest.locator("#continueOrder").click()
+        guest.locator('[name="method"]').select_option("p")
+        guest.locator("#stepNext").click()
+        owner.bring_to_front()
+        owner.locator("#applyPreset").click()
+        owner.locator("#nextStep").click()
+        owner.locator("#nextStep").click()
+        expect(owner.locator("#builder")).not_to_be_visible()
+        guest.bring_to_front()
+        guest.locator("#stepNext").click()
+        expect(guest.locator("dialog h2")).to_have_text("Menu updated")
+        guest.locator("dialog .red").click()
+        expect(guest.locator("section article:visible")).to_have_count(5)
+        expect(guest.locator("#fav1")).to_have_count(0)
+        guest.locator("section article footer button").first.click()
+        guest.locator("#buy").click()
+        guest.locator("#quickBag").click()
+        expect(guest.locator(".basketLine")).to_have_count(1)
     finally:
         context.close()
 

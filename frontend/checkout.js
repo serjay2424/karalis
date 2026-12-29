@@ -184,6 +184,8 @@ function renderBasket(rewards, removed = null, draft = null, scroll = 0) {
       if (!demo) sessionStorage.pendingOrder = attempt;
       const id = await api("orders", {
         ...Object.fromEntries(new FormData(f)),
+        address: delivery ? f.address.value : "",
+        menuRevision: c.revision ?? 0,
         ...(demo?{tableNo:f.elements.namedItem("method").value==="t"?tableNo:0,area:delivery?area:null}:{}),
         cart,
         request: attempt,
@@ -210,6 +212,14 @@ function renderBasket(rewards, removed = null, draft = null, scroll = 0) {
     } catch (error) {
       if (!demo && (error instanceof TypeError || error instanceof SyntaxError)) {
         return message(tr("Не удалось подтвердить заказ. Проверьте историю или повторите отправку в этой вкладке."));
+      }
+      if (error.status === 412) {
+        if (!demo) delete sessionStorage.pendingOrder;
+        request = uid();
+        popup(`<h2>${tr("Меню изменилось")}</h2>
+          <p>${tr("Проверьте состав и цены перед отправкой. Заказ не создан.")}</p>
+          <button class="red" onclick="location.reload()">${tr("Обновить")}</button>`);
+        return;
       }
       if (error.status !== 409) throw error;
       delete sessionStorage.pendingOrder;

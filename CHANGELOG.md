@@ -1,5 +1,11 @@
 # Karalis releases
 
+## v15.1 · Checkout consistency
+
+- Keep combo prices consistent in Telegram and the storefront and recalculate after cart edits.
+- Discard delivery addresses for pickup orders. Ask guests to review the menu if it changed during checkout.
+- Preserve draft edits when adding a product in settings. Test menu changes across tabs and delivery completion in Chromium and WebKit.
+
 ## v15.0 · Kitchen and reporting
 
 - Track accepted orders and cooking time on a dedicated kitchen display.

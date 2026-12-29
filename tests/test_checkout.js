@@ -36,6 +36,7 @@ async function checkout(method, demo, conflict=false) {
   const submit = ()=>$("pay").onsubmit({preventDefault(){}});
   assert.equal($("stepMeter").value,1);
   $("continueOrder").onclick();
+  fields.address.value="old address";
   fields.comment.value="<note>";
   fields.promo.value="bad";
   await submit();
@@ -72,6 +73,7 @@ async function checkout(method, demo, conflict=false) {
   assert.equal(sent[0].request,"test");
   assert.equal(ctx.sessionStorage.pendingOrder,undefined);
   assert.equal(sent.length,1);
+  assert.equal(sent[0].address,method==="d"?"old address":"");
   assert.equal(sent[0].expected,method==="d"?32:27);
   if(method==="t")assert.equal(sent[0].tableNo,7);
   assert(screen.includes("orderDone") && screen.includes("123"));

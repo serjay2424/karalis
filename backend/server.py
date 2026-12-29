@@ -288,6 +288,8 @@ def choices(n, status, delivery):
 
 
 def place(owner, o):
+    if not o.delivery:
+        o = o.model_copy(update={"address": ""})
     with connect() as db:
         db.execute("BEGIN IMMEDIATE")
         row = db.execute(
@@ -297,12 +299,15 @@ def place(owner, o):
             saved = json.loads(row["body"])
             # Ignore computed totals and reviews, compare the submitted fields only.
             check(
-                all(saved.get(k) == v for k, v in o.model_dump().items()),
+                all(saved.get(k) == v for k, v in o.model_dump().items()
+                    if k != "menuRevision" and (o.delivery or k != "address")),
                 "Заказ уже принят с другими данными. Проверьте историю заказов.",
                 409,
             )
             return row["id"]
         c = config(db)
+        check(o.menuRevision is None or o.menuRevision == c.get("revision", 0),
+              "Меню изменилось. Обновите меню и проверьте заказ.", 412)
         check(
             o.name.strip() and re.fullmatch(r"\+?\d{7,15}", o.phone),
             "Проверьте имя и телефон",

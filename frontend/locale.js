@@ -1,4 +1,11 @@
 const translations = {
+  "Меню изменилось": ["Menu updated", "Меню змінилося", "Menu aggiornato", "მენიუ შეიცვალა"],
+  "Проверьте состав и цены перед отправкой. Заказ не создан.": [
+    "Check the items and prices before retrying. No order was placed.",
+    "Перевірте склад і ціни перед відправленням. Замовлення не створено.",
+    "Controlla i piatti e i prezzi prima di riprovare. Nessun ordine è stato inviato.",
+    "ხელახლა გაგზავნამდე შეამოწმეთ კერძები და ფასები. შეკვეთა არ შექმნილა."
+  ],
   "Закрыть": ["Close", "Закрити", "Chiudi", "დახურვა"],
   "Тёмная тема": ["Dark mode", "Темна тема", "Tema scuro", "მუქი თემა"],
   "Язык меню": ["Menu language", "Мова меню", "Lingua del menu", "მენიუს ენა"],
