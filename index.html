@@ -1,4 +1,4 @@
-<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Karalis</title>
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Karalis</title>
 <style>* {
   box-sizing: border-box;
 }
@@ -1171,22 +1171,23 @@ body:not(.night) header svg {
   margin: 6px;
   font-size: 13px;
 }
-.duo {
+.dishPreview {
+  grid-template-columns:minmax(0,1fr);
   display: grid;
   border-radius: 18px;
   overflow: hidden;
 }
-dialog .duo .dish {
+dialog .dishPreview .dish {
   grid-area: 1/1;
   display: block;
   width: 100%;
   margin: 0;
   border-radius: 0;
 }
-dialog .duo #halfPhoto {
+dialog .dishPreview #halfPhoto {
   clip-path: polygon(50% 0, 100% 0, 100% 100%, 50% 100%);
 }
-dialog .duo #halfPhoto[hidden],
+dialog .dishPreview #halfPhoto[hidden],
 section article[hidden] {
   display: none;
 }
@@ -1366,6 +1367,56 @@ dialog>.row:has(button[onclick^="add("]) b{min-width:0;overflow-wrap:anywhere}
   #root section > article h3.longDish {font-size:.875rem}
 }
 @media(max-width:309px){#root section{grid-template-columns:minmax(0,1fr)}}
+
+#brandHome {
+  display:inline-flex;
+  align-items:center;
+  gap:9px;
+  min-height:44px;
+  max-width:100%;
+  margin-right:auto;
+  color:inherit;
+  text-decoration:none;
+  border-radius:10px;
+  -webkit-tap-highlight-color:#b84c2522;
+}
+#brandHome :is(svg,img){flex:none}
+#brandHome:focus-visible{outline:3px solid #198dba;outline-offset:4px}
+#brandHome:active{opacity:.78}
+#menu:focus:not(:focus-visible){outline:none}
+body {
+  padding-top:env(safe-area-inset-top,0px);
+  padding-left:max(4%,env(safe-area-inset-left,0px));
+  padding-right:max(4%,env(safe-area-inset-right,0px));
+}
+@media(pointer:coarse){
+  input:not([type=radio],[type=checkbox]),textarea,select,select.language,.storeTools select.language{font-size:16px}
+  .storeTools select.language{padding-inline:6px}
+  dialog{max-height:calc(94dvh - env(safe-area-inset-bottom) - env(safe-area-inset-top))}
+  .purchase .red,footer button{min-height:44px}
+  #quick{padding-left:max(4px,env(safe-area-inset-left));padding-right:max(4px,env(safe-area-inset-right))}
+}
+.foodfilter summary, #removeBox summary {list-style:none}
+.foodfilter summary::-webkit-details-marker,#removeBox summary::-webkit-details-marker{display:none}
+:is(.foodfilter,#removeBox) summary::before{
+  content:"";
+  display:inline-block;
+  width:7px;height:7px;
+  border-right:2px solid;
+  border-bottom:2px solid;
+  transform:rotate(-45deg);
+  margin:0 10px 1px 2px;
+}
+:is(.foodfilter,#removeBox)[open] summary::before{transform:rotate(45deg);margin-bottom:3px}
+.storeTools .language, .halfLabel select, #pay select{
+  -webkit-appearance:none;
+  appearance:none;
+  padding-right:24px;
+  background-image:linear-gradient(45deg,transparent 50%,currentColor 50%),linear-gradient(135deg,currentColor 50%,transparent 50%)!important;
+  background-position:right 15px center,right 10px center!important;
+  background-repeat:no-repeat!important;
+  background-size:5px 5px!important;
+}
 </style>
 <meta name="theme-color" content="#153c2c">
 <meta name="description" content="Build a half-and-half pizza, choose a combo and explore a restaurant dashboard in this interactive Karalis demo.">
@@ -1381,7 +1432,7 @@ dialog>.row:has(button[onclick^="add("]) b{min-width:0;overflow-wrap:anywhere}
 <link rel="apple-touch-icon" href="./icon-192.png">
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="preload" href="./static/hero.webp" as="image">
-<header><svg aria-hidden="true" viewBox="0 0 48 48" width="42" height="42" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="24" cy="24" r="22"/><path d="M7 26Q12 22 18 26T30 26T41 26M10 32Q15 28 20 32T32 32T38 32M16 21a8 8 0 0 1 16 0M24 6v5M12 11l4 4M36 11l-4 4M7 19l5 1M41 19l-5 1"/></svg><strong id="brand">Karalis</strong><span id="city"></span><button onclick="orders()">Заказы</button><button class="red" id="bag" onclick="basket()">Корзина</button></header>
+<header><a id="brandHome" href="#menu"><svg aria-hidden="true" viewBox="0 0 48 48" width="42" height="42" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="24" cy="24" r="22"/><path d="M7 26Q12 22 18 26T30 26T41 26M10 32Q15 28 20 32T32 32T38 32M16 21a8 8 0 0 1 16 0M24 6v5M12 11l4 4M36 11l-4 4M7 19l5 1M41 19l-5 1"/></svg><strong id="brand">Karalis</strong></a><span id="city"></span><button onclick="orders()">Заказы</button><button class="red" id="bag" onclick="basket()">Корзина</button></header>
 <main id="root"></main><dialog id="modal"></dialog><aside id="toast"></aside>
 <script>window.seed={
   "headline": "Вкус",
@@ -3069,8 +3120,8 @@ function suggest(){
 function shortcuts(){
   if(staff||$("quick"))return;
   document.body.insertAdjacentHTML("beforeend",`<div id="quick">
-  <button onclick="cat='Все';shop();document.querySelector('.menuhead').scrollIntoView()">${tr("Меню")}</button>
-  <button id="quickFav" aria-label="${tr("Избранное")}" onclick="cat='♡';shop();document.querySelector('.menuhead').scrollIntoView()">${heartIcon}</button>
+  <button onclick="openMenu()">${tr("Меню")}</button>
+  <button id="quickFav" aria-label="${tr("Избранное")}" onclick="openMenu('♡')">${heartIcon}</button>
   <button onclick="orders()">${tr("Заказы")}</button>
   <button class="red" id="quickBag" onclick="basket()"></button></div>`);
 }
@@ -3732,9 +3783,19 @@ function loadDishes() {
   );
   images.forEach((img) => menuObserver.observe(img));
 }
+function openMenu(category="Все") {
+  cat=category;
+  includeFood=excludeFood="";
+  if($("findDish"))$("findDish").value="";
+  shop();
+  const menu=$("menu");
+  menu.focus({preventScroll:true});
+  menu.scrollIntoView({block:"start",behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"instant":"smooth"});
+}
 function shop() {
   shortcuts();
   $("quickFav")?.setAttribute("aria-pressed", String(cat==="♡"));
+  const installButton=$("installApp");
   const previousSearch = $("findDish")?.value || "";
   count();
   const cats = [
@@ -3743,7 +3804,7 @@ function shop() {
     "♡",
   ];
   root.innerHTML = `${tableBar()}<div class="hero">${heroPhoto(c) ? `<img fetchpriority="high" src="${heroPhoto(c)}" alt="">` : ""}<small>${esc(c.tagline)}</small><br><small>${esc(tr(c.city).toUpperCase())} · ${c.open}:00 — ${c.close}:00</small><h1>${esc(tr(c.headline))}<br><i>${esc(tr(c.subtitle))}</i></h1><button onclick="info()">${tr("Доставка и адрес")}</button> <button class="story" onclick="story()">${tr("О нас")}</button></div>
- ${offers()}<div class="menuhead"><h2>${tr("Меню")}</h2><input type="search" id="findDish" placeholder="${tr("Поиск по меню")}" oninput="filterMenu()"></div>
+ ${offers()}<div class="menuhead" id="menu" tabindex="-1"><h2>${tr("Меню")}</h2><input type="search" id="findDish" placeholder="${tr("Поиск по меню")}" oninput="filterMenu()"></div>
  ${foodFilters()}<nav>${cats.map((v, j) => `<button data-cat="${j}" class="${v === cat ? "on" : ""}">${v==="♡"?heartIcon+" "+esc(tr("Избранное")):esc(tr(v))}</button>`).join("")}</nav>
  <section>${c.items
    .filter(
@@ -3758,6 +3819,7 @@ function shop() {
        `<article>${photo(i)}<button class="fav" id="fav${i.id}" aria-label="${tr("Избранное")} · ${esc(dishName(i))}" aria-pressed="${fav.includes(i.id)}" onclick="like(${i.id})">${heartIcon}</button><div><h3 class="${dishName(i).split(/\s+/).some(w=>w.length>=11)?"longDish":""}">${esc(displayTitle(dishName(i)))}${dishName(i)!==i.name?`<small class="originalName">${esc(i.name)}</small>`:""}</h3><p>${esc(tr(i.description))}</p></div><footer><b>${money(i.price)}</b><button class="red" onclick="detail(${i.id})">+ ${tr(i.category === "Пицца" ? "Выбрать" : "Добавить")}</button></footer></article>`,
    )
    .join("")}</section><p id="nothing" hidden>${tr("Здесь пока пусто")}</p>`;
+  if(installButton)document.querySelector(".hero").append(installButton);
   $("findDish").value = previousSearch;
   filterMenu();
   loadDishes();
@@ -3845,7 +3907,7 @@ function detail(id) {
     "><span>" +
     esc(text) +
     "</span></label>";
-  popup(`<div class="duo"><img class="dish" src="${imageFor(i)}" alt=""><img class="dish" id="halfPhoto" alt="" hidden></div><h2>${esc(displayTitle(dishName(i)))}</h2><p>${esc(tr(i.description))}</p>
+  popup(`<div class="dishPreview"><img class="dish" src="${imageFor(i)}" alt=""><img class="dish" id="halfPhoto" alt="" hidden></div><h2>${esc(displayTitle(dishName(i)))}</h2><p>${esc(tr(i.description))}</p>
  <div id="facts"></div><form id="options">${
    pizza
      ? `<label class="halfLabel">${tr("Две половинки")}<select name="half" id="half"><option value="0">${tr("Один вкус")}</option>${c.items
@@ -4189,6 +4251,21 @@ async function start() {
   )
     lang = c.language;
   paintBrand(c);
+  const home=$("brandHome");
+  home.setAttribute("aria-label",c.name+" · "+tr("Меню"));
+  if(staff){
+    const target=new URL(location.href);
+    target.hash="menu";
+    if(!demo)target.pathname="/";
+    home.href=target.href;
+    if(demo)home.onclick=e=>{
+      e.preventDefault();
+      location.hash="menu";
+      location.reload();
+    };
+  }else{
+    home.onclick=e=>{e.preventDefault();openMenu()};
+  }
   if (!staff) {
     document.documentElement.lang = lang;
     document.querySelector("header button").textContent = tr("Заказы");
@@ -4246,9 +4323,13 @@ async function start() {
     const toolbar=document.createElement("div");
     toolbar.className="storeTools";
     root.before(toolbar);
-    if(demo)toolbar.innerHTML=`<span class="versionLabel">${lang==="ru"?"Демо":"Demo"} · v14.2</span><div class="demo"><button onclick="switchMode(true)">${tr("Управление")}</button></div>`;
+    if(demo)toolbar.innerHTML=`<span class="versionLabel">${lang==="ru"?"Демо":"Demo"} · v14.3</span><div class="demo"><button onclick="switchMode(true)">${tr("Управление")}</button></div>`;
     const language=document.querySelector(".language");
     toolbar.append($("theme"),language);
+    if(location.hash==="#menu"){
+      history.replaceState(null,"",location.pathname+location.search);
+      requestAnimationFrame(()=>openMenu());
+    }
     if(lang==="ru"){
       language.setAttribute("aria-label","Язык меню");
       $("theme").setAttribute("aria-label","Сменить тему");
@@ -5077,6 +5158,7 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
     const button=document.createElement("button");
     button.textContent=tr("Установить");
     button.onclick=async()=>{button.remove();await event.prompt()};
+    button.id="installApp";
     document.querySelector(".hero").append(button);
   });
 }
