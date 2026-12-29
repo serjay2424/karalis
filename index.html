@@ -1431,6 +1431,11 @@ dialog .basketLine {
 .basketLine .removeLine {background:transparent;color:inherit;border:none;text-decoration:underline;padding:6px;font-size:14px}
 .restoreLine {flex-wrap:wrap;justify-content:space-between;margin-bottom:16px}
 .restoreLine span {overflow-wrap:anywhere}
+#personal[hidden]{display:none}
+#pickList h4{margin:14px 0 6px}
+#pickList .sets{margin:6px 0 12px}
+#pickList button{min-height:42px}
+#forgetViews{font-size:14px;background:transparent;color:inherit;text-decoration:underline;border:none}
 </style>
 <meta name="theme-color" content="#153c2c">
 <meta name="description" content="Build a half-and-half pizza, choose a combo and explore a restaurant dashboard in this interactive Karalis demo.">
@@ -2157,6 +2162,11 @@ dialog .basketLine {
   "expenses": [],
   "moves": []
 };window.photos={"hero": "./static/hero.webp", "26": "./static/26.webp", "16": "./static/16.webp", "21": "./static/21.webp", "27": "./static/27.webp", "about": "./static/about.webp", "19": "./static/19.webp", "12": "./static/12.webp", "5": "./static/5.webp", "10": "./static/10.webp", "30": "./static/30.webp", "13": "./static/13.webp", "7": "./static/7.webp", "6": "./static/6.webp", "18": "./static/18.webp", "28": "./static/28.webp", "29": "./static/29.webp", "2": "./static/2.webp", "17": "./static/17.webp", "1": "./static/1.webp", "4": "./static/4.webp", "14": "./static/14.webp", "24": "./static/24.webp", "3": "./static/3.webp", "11": "./static/11.webp", "22": "./static/22.webp", "15": "./static/15.webp", "20": "./static/20.webp", "23": "./static/23.webp", "25": "./static/25.webp", "9": "./static/9.webp", "8": "./static/8.webp"};</script><script>const translations = {
+  "Для вас": ["For you", "Для вас", "Per te", "თქვენთვის"],
+  "Недавно смотрели": ["Recently viewed", "Нещодавно переглянуті", "Visti di recente", "ბოლოს ნანახი"],
+  "Вам может понравиться": ["You might like", "Вам може сподобатися", "Potrebbero piacerti", "შეიძლება მოგეწონოთ"],
+  "Очистить просмотры": ["Clear viewing history", "Очистити історію переглядів", "Cancella cronologia", "ნახვების ისტორიის გასუფთავება"],
+  "До 50 порций одного блюда": ["Up to 50 portions per item", "До 50 порцій однієї страви", "Massimo 50 porzioni per piatto", "მაქსიმუმ 50 პორცია თითო კერძზე"],
   "Вернуть": ["Restore", "Повернути", "Ripristina", "აღდგენა"],
   "Удалить": ["Remove", "Видалити", "Rimuovi", "წაშლა"],
   "Меньше": ["Decrease", "Менше", "Diminuisci", "შემცირება"],
@@ -3773,9 +3783,67 @@ function add(k, d = 1) {
   request = uid();
   count();
 }
+function recentDishes() {
+  try {
+    const ids = JSON.parse(localStorage.getItem("recentDishes"));
+    return Array.isArray(ids) ? ids.filter(Number.isInteger).slice(0, 6) : [];
+  } catch {
+    return [];
+  }
+}
+function rememberDish(id) {
+  const ids = [id, ...recentDishes().filter(n => n !== id)];
+  localStorage.setItem("recentDishes", JSON.stringify(ids.slice(0, 6)));
+  refreshPicks();
+}
+function dishPicks() {
+  const visible = c.items.filter(i => !i.hidden);
+  const byId = id => visible.find(i => i.id === id);
+  const recent = recentDishes().map(byId).filter(Boolean);
+  const liked = fav.map(byId).filter(Boolean);
+  const seeds = [...new Set([...liked, ...recent])];
+  const ingredients = i => i.description.toLowerCase().split(",").map(v => v.trim()).filter(Boolean);
+  const ranked = visible.filter(i => !seeds.includes(i)).map(i => {
+    const parts = ingredients(i);
+    const score = seeds.reduce((sum, seed) => {
+      if (seed.category !== i.category) return sum;
+      const shared = ingredients(seed).filter(part => parts.includes(part)).length;
+      return sum + (1 + shared) * (liked.includes(seed) ? 2 : 1);
+    }, 0);
+    return {i, score};
+  });
+  const picks = ranked.filter(r => r.score).sort((a,b) => b.score-a.score).slice(0,3).map(r => r.i);
+  return {recent, picks};
+}
+function refreshPicks() {
+  const panel = $("personal");
+  if (!panel) return;
+  const {recent, picks} = dishPicks();
+  panel.hidden = cat !== "Все" || !!($("findDish").value.trim() || includeFood || excludeFood) ||
+    !(recent.length || picks.length);
+  if (panel.hidden) panel.open = false;
+  const group = (title, list) => list.length ? `<h4>${tr(title)}</h4><div class="sets">${list.map(i =>
+    `<button onclick="detail(${i.id})">${esc(dishName(i))} · ${money(i.price)}</button>`).join("")}</div>` : "";
+  $("pickList").innerHTML = group("Недавно смотрели", recent) + group("Вам может понравиться", picks) +
+    (recent.length ? `<button id="forgetViews">${tr("Очистить просмотры")}</button>` : "");
+  if ($("forgetViews")) $("forgetViews").onclick = () => {
+    localStorage.removeItem("recentDishes");
+    refreshPicks();
+  };
+}
+function mergeOrder(current, previous) {
+  const next = {...current};
+  for (const [key, qty] of Object.entries(previous)) {
+    if (!available(key) || !Number.isInteger(qty) || qty < 1) return null;
+    next[key] = (next[key] || 0) + qty;
+    if (next[key] > 50) return null;
+  }
+  return next;
+}
 function like(id) {
   fav = fav.includes(id) ? fav.filter((v) => v !== id) : [...fav, id];
   localStorage.fav = JSON.stringify(fav);
+  refreshPicks();
   if (cat === "♡") return shop();
   const button = $("fav" + id);
   button.setAttribute("aria-pressed", String(fav.includes(id)));
@@ -3823,7 +3891,7 @@ function shop() {
   ];
   root.innerHTML = `${tableBar()}<div class="hero">${heroPhoto(c) ? `<img fetchpriority="high" src="${heroPhoto(c)}" alt="">` : ""}<small>${esc(c.tagline)}</small><br><small>${esc(tr(c.city).toUpperCase())} · ${c.open}:00 — ${c.close}:00</small><h1>${esc(tr(c.headline))}<br><i>${esc(tr(c.subtitle))}</i></h1><button onclick="info()">${tr("Доставка и адрес")}</button> <button class="story" onclick="story()">${tr("О нас")}</button></div>
  ${offers()}<div class="menuhead" id="menu" tabindex="-1"><h2>${tr("Меню")}</h2><input type="search" id="findDish" placeholder="${tr("Поиск по меню")}" oninput="filterMenu()"></div>
- ${foodFilters()}<nav>${cats.map((v, j) => `<button data-cat="${j}" class="${v === cat ? "on" : ""}">${v==="♡"?heartIcon+" "+esc(tr("Избранное")):esc(tr(v))}</button>`).join("")}</nav>
+ ${foodFilters()}<details class="foodfilter" id="personal" hidden><summary>${tr("Для вас")}</summary><div id="pickList"></div></details><nav>${cats.map((v, j) => `<button data-cat="${j}" class="${v === cat ? "on" : ""}">${v==="♡"?heartIcon+" "+esc(tr("Избранное")):esc(tr(v))}</button>`).join("")}</nav>
  <section>${c.items
    .filter(
      (i) =>
@@ -3913,6 +3981,7 @@ function variant(k) {
 }
 const label = (k) => variant(k).name;
 function detail(id) {
+  rememberDish(id);
   const i = item(id),
     pizza = i.category === "Пицца";
   const choice = (group, v, text, active = false) =>
@@ -4008,6 +4077,7 @@ function theme() {
   localStorage.night = document.body.classList.contains("night") ? "1" : "0";
 }
 function filterMenu() {
+  refreshPicks();
   const text = $("findDish").value.trim().toLocaleLowerCase();
   let count = 0;
   for (const card of document.querySelectorAll("section article")) {
@@ -4201,7 +4271,9 @@ async function orders(background=false) {
       $("repeat" + o.id).onclick = () => {
         if (Object.keys(o.cart).some((k) => !available(k)))
           return message(tr("Товар больше недоступен"));
-        cart = { ...o.cart };
+        const merged = mergeOrder(cart, o.cart);
+        if (!merged) return message(tr("До 50 порций одного блюда"));
+        cart = merged;
         request = uid();
         count();
         basket();
@@ -4381,7 +4453,7 @@ async function start() {
     const toolbar=document.createElement("div");
     toolbar.className="storeTools";
     root.before(toolbar);
-    if(demo)toolbar.innerHTML=`<span class="versionLabel">${lang==="ru"?"Демо":"Demo"} · v14.4</span><div class="demo"><button onclick="switchMode(true)">${tr("Управление")}</button></div>`;
+    if(demo)toolbar.innerHTML=`<span class="versionLabel">${lang==="ru"?"Демо":"Demo"} · v14.5</span><div class="demo"><button onclick="switchMode(true)">${tr("Управление")}</button></div>`;
     const language=document.querySelector(".language");
     toolbar.append($("theme"),language);
     if(location.hash==="#menu"){
@@ -5177,7 +5249,7 @@ function resetDemo() {
     )
   )
     return;
-  for (const k of ["demoOrders", "demoConfig", "cart", "fav", "pantry8"])
+  for (const k of ["demoOrders", "demoConfig", "cart", "fav", "recentDishes", "pantry8"])
     localStorage.removeItem(k);
   switchMode(false);
 }
