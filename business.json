@@ -1,0 +1,232 @@
+{
+  "headline": "Вкус",
+  "subtitle": "Сардинии",
+  "name": "Karalis",
+  "city": "Тбилиси",
+  "address": "Via Karalis, 1 · демо",
+  "currency": "₾",
+  "timezone": "Asia/Tbilisi",
+  "open": 10,
+  "close": 23,
+  "fee": 5,
+  "free": 100,
+  "minimum": 20,
+  "promo": "KARALIS10",
+  "percent": 10,
+  "pickup": true,
+  "delivery": true,
+  "extra": "Моцарелла",
+  "surcharge": 3,
+  "items": [
+    {
+      "id": 1,
+      "name": "Margherita",
+      "category": "Пицца",
+      "description": "Сан-Марцано, фьор ди латте, свежий базилик",
+      "price": 22
+    },
+    {
+      "id": 2,
+      "name": "Diavola",
+      "category": "Пицца",
+      "description": "Острая салями, моцарелла, томаты, чили",
+      "price": 25
+    },
+    {
+      "id": 3,
+      "name": "Porcini",
+      "category": "Пицца",
+      "description": "Белые грибы, сливочная основа, тимьян",
+      "price": 29
+    },
+    {
+      "id": 4,
+      "name": "Quattro Formaggi",
+      "category": "Пицца",
+      "description": "Горгонзола, пармезан, моцарелла, пекорино",
+      "price": 27
+    },
+    {
+      "id": 5,
+      "name": "Tiramisù",
+      "category": "Десерты",
+      "description": "Маскарпоне, савоярди, эспрессо, какао",
+      "price": 12
+    },
+    {
+      "id": 6,
+      "name": "Limonata",
+      "category": "Напитки",
+      "description": "Сицилийский лимон, свежая мята, лёд",
+      "price": 8
+    },
+    {
+      "id": 7,
+      "name": "Prosciutto",
+      "price": 28,
+      "category": "Пицца",
+      "description": "Прошутто, руккола, пармезан"
+    },
+    {
+      "id": 8,
+      "name": "Napoli",
+      "price": 26,
+      "category": "Пицца",
+      "description": "Анчоусы, маслины, томаты"
+    },
+    {
+      "id": 9,
+      "name": "Pistacchio",
+      "price": 32,
+      "category": "Пицца",
+      "description": "Мортаделла, фисташки, страчателла"
+    },
+    {
+      "id": 10,
+      "name": "Ortolana",
+      "price": 24,
+      "category": "Пицца",
+      "description": "Цукини, перец, моцарелла"
+    },
+    {
+      "id": 11,
+      "name": "Burrata",
+      "price": 33,
+      "category": "Пицца",
+      "description": "Буррата, черри, базилик"
+    },
+    {
+      "id": 12,
+      "name": "Gamberi",
+      "price": 36,
+      "category": "Пицца",
+      "description": "Креветки, чеснок, петрушка"
+    },
+    {
+      "id": 13,
+      "name": "Bruschetta",
+      "price": 14,
+      "category": "Закуски",
+      "description": "Томаты, базилик, чиабатта"
+    },
+    {
+      "id": 14,
+      "name": "Caprese",
+      "price": 19,
+      "category": "Закуски",
+      "description": "Моцарелла, томаты, базилик"
+    },
+    {
+      "id": 15,
+      "name": "Focaccia",
+      "price": 11,
+      "category": "Закуски",
+      "description": "Розмарин, оливковое масло"
+    },
+    {
+      "id": 16,
+      "name": "Carbonara",
+      "price": 26,
+      "category": "Паста и ризотто",
+      "description": "Спагетти, гуанчале, пекорино"
+    },
+    {
+      "id": 17,
+      "name": "Arrabbiata",
+      "price": 21,
+      "category": "Паста и ризотто",
+      "description": "Пенне, томаты, чили"
+    },
+    {
+      "id": 18,
+      "name": "Lasagna",
+      "price": 28,
+      "category": "Паста и ризотто",
+      "description": "Рагу, бешамель, пармезан"
+    },
+    {
+      "id": 19,
+      "name": "Panna cotta",
+      "price": 12,
+      "category": "Десерты",
+      "description": "Сливки, малина"
+    },
+    {
+      "id": 20,
+      "name": "Cannoli",
+      "price": 15,
+      "category": "Десерты",
+      "description": "Рикотта, фисташки"
+    },
+    {
+      "id": 21,
+      "name": "Tortino",
+      "price": 16,
+      "category": "Десерты",
+      "description": "Шоколад, сливки"
+    },
+    {
+      "id": 22,
+      "name": "Espresso",
+      "price": 6,
+      "category": "Напитки",
+      "description": "Арабика"
+    },
+    {
+      "id": 23,
+      "name": "Spremuta",
+      "price": 10,
+      "category": "Напитки",
+      "description": "Апельсин"
+    },
+    {
+      "id": 24,
+      "name": "Frizzante",
+      "price": 5,
+      "category": "Напитки",
+      "description": "Газированная вода"
+    },
+    {
+      "id": 25,
+      "name": "Capricciosa",
+      "price": 30,
+      "category": "Пицца",
+      "description": "Артишоки, ветчина, грибы"
+    },
+    {
+      "id": 26,
+      "name": "Pere e gorgonzola",
+      "price": 31,
+      "category": "Пицца",
+      "description": "Груша, горгонзола, моцарелла"
+    },
+    {
+      "id": 27,
+      "name": "Tonno",
+      "price": 27,
+      "category": "Пицца",
+      "description": "Тунец, красный лук, томаты"
+    },
+    {
+      "id": 28,
+      "name": "Risotto ai funghi",
+      "price": 29,
+      "category": "Паста и ризотто",
+      "description": "Карнароли, грибы, пармезан"
+    },
+    {
+      "id": 29,
+      "name": "Pesto",
+      "price": 23,
+      "category": "Паста и ризотто",
+      "description": "Спагетти, базилик, кедровые орехи"
+    },
+    {
+      "id": 30,
+      "name": "Ravioli",
+      "price": 26,
+      "category": "Паста и ризотто",
+      "description": "Рикотта, шалфей, сливочное масло"
+    }
+  ]
+}

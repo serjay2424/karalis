@@ -1,14 +1,18 @@
 [![Karalis · Pizzeria Sardegna](share.jpg)](https://serjay2424.github.io/karalis/)
 
-# Karalis · Pizzeria ordering demo
+# Karalis · Pizzeria ordering platform
 
 [**Open the live demo ↗**](https://serjay2424.github.io/karalis/) · [Owner dashboard](https://serjay2424.github.io/karalis/#admin) · [Mobile screenshots](#mobile-experience)
+
+[Source code](#architecture) · [Run the server](#run-the-server) · [Инструкция на русском](docs/setup-ru.md)
+
+**GitHub Pages runs a browser-only demo.** Use fictional details. Orders stay in your browser and no payment or Telegram message is sent.
 
 Karalis lets guests build a pizza and follow an order from the menu to the kitchen. Switch to the owner dashboard in the same browser to see the order arrive, update its status and explore the restaurant’s sales and inventory.
 
 [![Karalis desktop storefront with the Sardinian pizza menu](docs/menu.jpg)](https://serjay2424.github.io/karalis/)
 
-**v13** · HTML · CSS · JavaScript · Web App Manifest · Service Worker · [Changelog](CHANGELOG.md)
+**v14.7** · Python · FastAPI · SQLite · Telegram · HTML · CSS · JavaScript · Web App Manifest · Service Worker · [Changelog](CHANGELOG.md)
 
 ## Table service and delivery
 
@@ -36,7 +40,8 @@ For delivery, select A, B or C on the illustrative map. The fee and estimated ti
 
 - Search dish descriptions, include or exclude ingredients, and save favourites.
 - Adjust the size, dough, crust and toppings with live pricing.
-- Repeat a previous order at current prices.
+- Reorder at current prices without replacing items already in the cart.
+- Review delivery details and totals before submitting. Track the order with an estimated wait time.
 - Switch between light and dark themes. The storefront supports English, Italian, Ukrainian, Georgian and Russian.
 
 ## Owner dashboard
@@ -55,20 +60,60 @@ The dashboard is in Russian. Select **Пример данных** to populate sa
 
 Open the live demo and use the install option if offered by your browser. On iPhone, use Safari’s Share menu and choose Add to Home Screen. After the first online visit, the service worker can reopen the menu offline. Previously viewed images are cached on demand.
 
-## How it works
 
-The storefront and owner dashboard share browser storage on the same origin. HTML, CSS and application logic ship together in `index.html`. The `static` directory holds the menu photography. The service worker prefers the network for the page and the cache for images. Screenshots in `docs` are for this README only.
+## Architecture
 
-## Run locally
+| Directory | Responsibility |
+| --- | --- |
+| [frontend](frontend/) | HTML, CSS and plain JavaScript shared by the storefront and the owner dashboard |
+| [backend](backend/) | FastAPI routes, SQLite transactions, stock, reporting, Telegram worker and operator commands |
+| [static](static/) | Product photography shared by the demo and FastAPI |
+| [tests](tests/) | Python API tests, bot tests with simulated Telegram calls and JavaScript behaviour checks |
 
-This repository contains the static portfolio demo. It uses HTML, CSS and JavaScript with WebP images loaded as they approach the viewport. No build step or API keys are required.
+The storefront calls FastAPI over HTTP. The Telegram polling worker imports the same order logic and shares the SQLite database with the web process. The bot is optional. [business.json](business.json) and [pantry.json](pantry.json) seed a new installation. Existing stores keep their settings in the database.
+
+## Run the server
+
+Clone the repository and run these commands from its root with Docker Compose installed.
 
 ```sh
 git clone https://github.com/serjay2424/karalis.git
 cd karalis
-python -m http.server 8000 --bind 127.0.0.1
+cp .env.example .env
+python -c "import secrets; print(secrets.token_hex(32))"
 ```
 
-Open [localhost:8000](http://localhost:8000/). Keep the project directory structure intact.
+Set `ADMIN_KEY` in your local `.env` to the generated value. Keep that file private.
 
-> **Demo only.** Orders and settings stay in this browser. The dashboard is open for evaluation. Use fictional contact details. No real orders, payments or Telegram messages are sent. Nutrition and allergen information is illustrative.
+```sh
+docker compose up --build -d
+```
+
+Open the [storefront](http://localhost:8000/) and [admin panel](http://localhost:8000/admin) in separate tabs. Place a pickup order and accept it in the panel. Outside opening hours, choose tomorrow at noon in the store's time zone. Stop with `docker compose down` to retain the database volume.
+
+For Telegram, configure `BOT_TOKEN`, `ADMIN_CHAT` and the HTTPS address of your own FastAPI deployment in `APP_URL`. Run `docker compose --profile telegram up --build -d`. The Pages demo cannot receive bot orders.
+
+This is a single-location pilot. Payment is on receipt. Delivery times are estimates. Before serving customers, configure HTTPS, restrict staff access, test Telegram delivery and verify backups.
+
+## Development and tests
+
+Use Python 3.12 in a virtual environment and Node.js 20 or newer. For a local server without Docker, export the environment variables first and run `python -m uvicorn backend.server:app`. Start the optional worker separately with `python -m backend.bot`.
+
+```sh
+python -m pip install -r requirements.txt
+python -m unittest
+node tests/test_checkout.js
+node tests/test_personal.js
+node tests/test_tracking.js
+```
+
+## Build the demo
+
+The committed [index.html](index.html) is generated. Edit the sources in `frontend/` and rebuild from the project root. The web build uses the photos in `static/`. The standalone file embeds them.
+
+```sh
+python demo.py index.html --web
+python demo.py Karalis.html
+```
+
+Keep the public demo separate from a running server and its private data. Never commit an environment file, a working database or backups.
