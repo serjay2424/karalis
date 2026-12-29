@@ -1508,3 +1508,11 @@ dialog .basketLine {
 #intakeForm .stopRow {border-bottom:1px solid #8886;padding-bottom:10px;overflow-wrap:anywhere}
 #intakeForm .stopRow[hidden] {display:none}
 .stopRow[data-problem=true] small {font-weight:bold}
+
+.bookLink {display:block;width:100%;margin:12px 0;font-weight:600}
+.hoursRow {display:grid;grid-template-columns:1.2fr 1.5fr 1fr 1fr;gap:5px;align-items:center;margin:8px 0}
+.hoursRow input,.hoursRow select {min-width:0;width:100%;padding:8px 4px}
+.hoursRow b {overflow-wrap:anywhere;font-size:.88rem}
+.bookingCard {border:1px solid #8886;padding:14px;margin:12px 0;border-radius:16px;overflow-wrap:anywhere}
+.bookingCard input,#bookTable input,#bookTable select,#issueCode input,#issueCode select {display:block;width:100%;margin:6px 0 14px}
+#codePhone[hidden] {display:none}

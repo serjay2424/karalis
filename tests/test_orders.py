@@ -524,3 +524,63 @@ class IntakeTests(unittest.TestCase):
         self.assertFalse(visible())
         with self.assertRaises(server.HTTPException):
             server.place("other", pricing.Order(**data))
+
+    def test_booking_privacy_capacity_and_cancellation(self):
+        request = dict(slot=slot, guests=4, name="Guest", phone="123456789")
+        def reserve(headers, **changes):
+            return client.post("/api/bookings", headers=headers, json={**request, **changes})
+        n = reserve(user).json()
+        self.assertEqual(reserve(user).status_code, 400)
+        self.assertEqual(reserve(user, guests=7).status_code, 400)
+        other = {"X-Key":"b"*32}
+        self.assertEqual(client.get("/api/bookings", headers=other).json(), [])
+        url = f"/api/bookings/{n}/cancel"
+        self.assertEqual(client.post(url,headers=other,json={}).status_code,403)
+        for i in range(11):
+            self.assertEqual(reserve({"X-Key":f"{i:032x}"}).status_code,200)
+        self.assertEqual(reserve(other).status_code,400)
+        self.assertEqual(reserve(other,slot=slot[:11]+"13:30").status_code,200)
+        self.assertEqual(client.post(url,headers=user,json={}).status_code,200)
+        self.assertEqual(reserve(other).status_code,200)
+        self.assertEqual(len(client.get("/api/bookings",headers=admin).json()),13)
+
+    def test_schedule_exception(self):
+        weekday = str(datetime.fromisoformat(slot).weekday())
+        profile = server.edit(dict(self.profile,hours={weekday:[]}),"test")
+        with self.assertRaises(server.HTTPException):
+            server.place("guest",pricing.Order(**data))
+        profile["hours"][slot[:10]] = [12,13]
+        server.edit(profile,"test")
+        self.assertTrue(server.place("guest",pricing.Order(**data)))
+        with self.assertRaises(server.HTTPException):
+            server.reserve_table(dict(slot=slot,guests=1,name="Test",phone="123456789"),user["X-Key"],"")
+        self.assertEqual(client.put("/api/menu",headers=admin,json=dict(profile,hours={"1":[23,5]})).status_code,400)
+
+    def test_certificate_balance_retry_and_void(self):
+        self.assertEqual(client.get("/api/vouchers").status_code,403)
+        code = server.create_voucher(dict(kind="gift",amount=40),"test")
+        self.assertNotIn(code,str(server.menu()))
+        order = pricing.Order(**{**data,"promo":code,"expected":0})
+        n = server.place("guest",order)
+        self.assertEqual(n,server.place("guest",order))
+        self.assertEqual(server.vouchers("test")[0]["balance"],1300)
+        self.assertNotIn("dishSales", server.history("guest")[0])
+        self.assertGreater(server.records("test")[0]["dishSales"][0]["cost"],0)
+        with self.assertRaises(server.HTTPException):
+            server.place("other",order)
+        server.change(n,6,"guest")
+        self.assertEqual(server.vouchers("test")[0]["balance"],4000)
+        server.create_voucher(dict(disable=code),"test")
+        with self.assertRaises(server.HTTPException):
+            server.place("other",order)
+
+    def test_personal_code(self):
+        code = server.create_voucher(dict(kind="personal",phone="+123456789",amount=20),"test")
+        order = pricing.Order(**{**data,"promo":code,"expected":22.6})
+        with self.assertRaises(server.HTTPException):
+            server.place("guest",order.model_copy(update={"phone":"999999999"}))
+        n = server.place("guest",order)
+        with self.assertRaises(server.HTTPException):
+            server.place("other",order)
+        server.change(n,6,"guest")
+        self.assertGreater(server.place("other",order),n)

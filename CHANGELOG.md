@@ -1,5 +1,11 @@
 # Karalis releases
 
+## v16.0 · Reservations and venue operations
+
+- Reserve and cancel tables, set weekly opening hours and override individual dates.
+- Issue phone-bound discount codes and reusable gift balances with cancellation refunds.
+- Build purchase lists after reservations, export CSV and compare dish margins by period.
+
 ## v15.3 · Kitchen capacity and recipe availability
 
 - Show new, accepted and cooking orders with a preview of the kitchen limit.

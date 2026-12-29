@@ -130,7 +130,7 @@ function inventory() {
   if (stockPage === "stock") {
     out.innerHTML = `<div class="stats"><article>В наличии на сумму<h3>${money(entries.reduce((a, [, s]) => a + (Math.max(s.qty, 0) * s.price) / 1000, 0))}</h3></article><article>Пополнить<h3>${low} из ${entries.length}</h3></article></div>
   <p>${demo ? "Демонстрационные остатки и цены. " : ""}Отрицательный остаток означает, что нужно сверить приход и расход.</p>
-  <div class="tools"><input type="search" id="stockTerm" placeholder="Найти ингредиент"><button class="red" id="newStock">+ Ингредиент</button></div>
+  <button onclick="purchasePanel()">Список закупок</button><div class="tools"><input type="search" id="stockTerm" placeholder="Найти ингредиент"><button class="red" id="newStock">+ Ингредиент</button></div>
   <label><input id="onlyLow" type="checkbox"> Только ниже порога или на нём</label><div id="ingredients"></div>`;
     function show() {
       $("ingredients").innerHTML =

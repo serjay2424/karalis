@@ -1509,6 +1509,14 @@ dialog .basketLine {
 #intakeForm .stopRow {border-bottom:1px solid #8886;padding-bottom:10px;overflow-wrap:anywhere}
 #intakeForm .stopRow[hidden] {display:none}
 .stopRow[data-problem=true] small {font-weight:bold}
+
+.bookLink {display:block;width:100%;margin:12px 0;font-weight:600}
+.hoursRow {display:grid;grid-template-columns:1.2fr 1.5fr 1fr 1fr;gap:5px;align-items:center;margin:8px 0}
+.hoursRow input,.hoursRow select {min-width:0;width:100%;padding:8px 4px}
+.hoursRow b {overflow-wrap:anywhere;font-size:.88rem}
+.bookingCard {border:1px solid #8886;padding:14px;margin:12px 0;border-radius:16px;overflow-wrap:anywhere}
+.bookingCard input,#bookTable input,#bookTable select,#issueCode input,#issueCode select {display:block;width:100%;margin:6px 0 14px}
+#codePhone[hidden] {display:none}
 </style>
 <meta name="theme-color" content="#153c2c">
 <meta name="description" content="Демо пиццерии Karalis в Тбилиси. Соберите пиццу из двух половинок, выберите комбо и проследите за тестовым заказом от кухни до доставки.">
@@ -2985,7 +2993,7 @@ function story() {
   popup(`<div class="storyBook"><img src="${cover}" alt=""><small>${esc(c.name)} · ${esc(tr(c.city))}</small>
  <h2>${original ? title : esc(c.name)}</h2><p>${original ? intro : esc(c.about || [c.headline, c.subtitle].join(" "))}</p>
  ${original && picks.length === 2 && picks[0].name === "Margherita" && picks[1].name === "Pere e gorgonzola" ? `<h3>${pair}</h3><p>${notes}</p><div class="pair">${picks.map((i) => `<button onclick="detail(${i.id})"><img src="${imageFor(i)}" alt="">${esc(dishName(i))}</button>`).join("")}</div>` : ""}
- ${original ? `<blockquote>${quote}</blockquote>` : ""}<p>${esc(tr(c.address))} · ${c.open}:00 – ${c.close}:00</p>
+ ${original ? `<blockquote>${quote}</blockquote>` : ""}<p>${esc(tr(c.address))} · ${hoursText()}</p>
  <button class="red" onclick="modal.close();document.querySelector('.menuhead').scrollIntoView()">${back}</button></div>`);
 }
 const types = {
@@ -3966,7 +3974,7 @@ function renderBasket(rewards, removed = null, draft = null, scroll = 0) {
  <input name="name" placeholder="${tr("Имя")}" required maxlength="80" value="${esc(tg?.initDataUnsafe?.user?.first_name)}">
  <input name="phone" aria-label="${tr("Телефон")}" type="tel" placeholder="${esc(c.phonePrefix)}…" required pattern="[+]?[0-9]{7,15}">
  <input name="comment" placeholder="${tr("Комментарий")}" maxlength="300">
- <input name="promo" placeholder="${tr("Промокод")}" maxlength="40">
+ <input name="promo" placeholder="${tr("Промокод")} / ${tr("Сертификат")}" maxlength="40">
  <label>${lang==="ru"?"Время заказа ("+esc(c.city)+"). Оставьте поле пустым, если хотите получить заказ как можно скорее.":tr("Предзаказ")+" · "+esc(tr(c.city))+" ("+tr("необязательно")+")"}<input name="slot" type="datetime-local"></label>
  <select name="payment" aria-label="${tr("Оплата")}"><option>${tr("Наличными")}</option><option>${tr("Картой при получении")}</option></select>
  </div><div id="reviewStep" hidden></div>
@@ -4009,6 +4017,7 @@ function renderBasket(rewards, removed = null, draft = null, scroll = 0) {
   if (previous)
     for (const [name, v] of Object.entries(previous))
       f.elements.namedItem(name).value = v;
+  let special = null;
   function calc() {
     const delivery =
       f.method instanceof HTMLElement
@@ -4023,12 +4032,15 @@ function renderBasket(rewards, removed = null, draft = null, scroll = 0) {
     );
     let fee = delivery && sum < c.free ? areaPrice() : 0,
       promo = f.promo.value.trim().toUpperCase();
-    const rate=Math.max(rewards.discount,promo && promo===c.promo.toUpperCase()?c.percent:0);
+    const rate=Math.max(rewards.discount,special?.rate||0,promo && promo===c.promo.toUpperCase()?c.percent:0);
     const saving=Math.max(sum*rate,comboBase()*10);
-    const expected=(sum*100-saving)/100+fee;
+    const due=(sum+fee)*100-saving;
+    const giftCents=Math.min(due,special?.balance||0);
+    const expected=(due-giftCents)/100;
     $("subtotal").textContent = tr("Стоимость блюд") + " · " + money(sum);
     $("summary").innerHTML =
       (saving?tr("Лучшая скидка")+" −"+money(saving/100)+"<br>":"")+
+      (giftCents?tr("Сертификат")+" −"+money(giftCents/100)+"<br>":"")+
       (fee?tr("До бесплатной доставки")+" · "+money(c.free-sum)+"<br>":"")+
       rewardLabel(rewards) +
       "<br>" +
@@ -4038,7 +4050,7 @@ function renderBasket(rewards, removed = null, draft = null, scroll = 0) {
       " " +
       money(expected) +
       "</b>";
-    return { delivery, promo, expected, sum };
+    return { delivery, promo, expected, sum, giftCents };
   }
   let step = 1;
   const next = $("stepNext"), back = $("stepBack");
@@ -4073,7 +4085,7 @@ function renderBasket(rewards, removed = null, draft = null, scroll = 0) {
     ).join("") + "<p>" + fields.filter(Boolean).map(v => esc(v)).join("<br>") + "</p>";
   }
   bindZones(calc);
-  f.oninput = calc;
+  f.oninput = () => { special = null; calc(); };
   calc();
   showStep(1);
   $("continueOrder").onclick = () => {
@@ -4084,8 +4096,23 @@ function renderBasket(rewards, removed = null, draft = null, scroll = 0) {
   f.onsubmit = async (e) => {
     e.preventDefault();
     if (step === 1 || next.disabled) return;
-    const { delivery, promo, expected, sum } = calc();
-    if (promo && promo !== c.promo.toUpperCase())
+    const code = f.promo.value.trim().toUpperCase();
+    if (step === 2 && code.startsWith("K-")) {
+      const phone = f.phone.value;
+      next.disabled = back.disabled = true;
+      try {
+        const result = await api("vouchers/check",{code,phone});
+        if (code !== f.promo.value.trim().toUpperCase() || phone !== f.phone.value) return;
+        special = result;
+      } catch { return message(tr("Проверьте промокод")); }
+      finally { next.disabled = back.disabled = false; }
+    }
+    const { delivery, promo, expected, sum, giftCents } = calc();
+    if (special?.rate && (special.rate<=rewards.discount || sum*special.rate<=comboBase()*10))
+      return message(tr("Уже действует более выгодная скидка"));
+    if ((c.hours && Object.keys(c.hours).length || f.slot.value) && !validVisit(f.slot.value,0,7))
+      return message(tr("Выберите другую дату или время"));
+    if (promo && !special && promo !== c.promo.toUpperCase())
       return message(tr("Проверьте промокод"));
     if (delivery && sum < c.minimum)
       return message(tr("Минимум") + " " + money(c.minimum));
@@ -4111,6 +4138,7 @@ function renderBasket(rewards, removed = null, draft = null, scroll = 0) {
         delivery,
         promo,
         expected,
+        ...(demo ? {giftCents} : {}),
         card: f.payment.selectedIndex === 1,
       });
       if (!demo) delete sessionStorage.pendingOrder;
@@ -4289,7 +4317,7 @@ function inventory() {
   if (stockPage === "stock") {
     out.innerHTML = `<div class="stats"><article>В наличии на сумму<h3>${money(entries.reduce((a, [, s]) => a + (Math.max(s.qty, 0) * s.price) / 1000, 0))}</h3></article><article>Пополнить<h3>${low} из ${entries.length}</h3></article></div>
   <p>${demo ? "Демонстрационные остатки и цены. " : ""}Отрицательный остаток означает, что нужно сверить приход и расход.</p>
-  <div class="tools"><input type="search" id="stockTerm" placeholder="Найти ингредиент"><button class="red" id="newStock">+ Ингредиент</button></div>
+  <button onclick="purchasePanel()">Список закупок</button><div class="tools"><input type="search" id="stockTerm" placeholder="Найти ингредиент"><button class="red" id="newStock">+ Ингредиент</button></div>
   <label><input id="onlyLow" type="checkbox"> Только ниже порога или на нём</label><div id="ingredients"></div>`;
     function show() {
       $("ingredients").innerHTML =
@@ -4752,6 +4780,270 @@ async function intakeSettings() {
   };
 }
 
+Object.assign(translations, {
+  "Уже действует более выгодная скидка":["An equal or better discount already applies","Уже діє така сама або більша знижка","È già attivo uno sconto uguale o migliore","უკვე მოქმედებს იგივე ან უკეთესი ფასდაკლება"],
+  "Забронировать столик":["Book a table","Забронювати столик","Prenota un tavolo","მაგიდის დაჯავშნა"],
+  "Гости":["Guests","Гості","Ospiti","სტუმრები"],
+  "Выходной":["Closed","Вихідний","Chiuso","დაკეტილია"],
+  "Бронь подтверждена":["Booking confirmed","Бронювання підтверджено","Prenotazione confermata","ჯავშანი დადასტურებულია"],
+  "Отменить бронь":["Cancel booking","Скасувати бронювання","Annulla prenotazione","ჯავშნის გაუქმება"],
+  "Сертификат":["Gift card","Сертифікат","Buono regalo","სასაჩუქრე ბარათი"],
+  "Дата и время":["Date and time","Дата і час","Data e ora","თარიღი და დრო"],
+  "Выберите другую дату или время":["Choose another date or time","Виберіть іншу дату або час","Scegli un’altra data o ora","აირჩიეთ სხვა თარიღი ან დრო"]
+});
+
+function dayHours(profile, day) {
+  const weekday = (new Date(day+"T12:00Z").getUTCDay()+6)%7;
+  return profile.hours?.[day] ?? profile.hours?.[weekday] ?? [profile.open,profile.close];
+}
+function hoursText(day=localDay(new Date())) {
+  const [a,b] = dayHours(c,day);
+  return a == null ? tr("Выходной") : a+":00 – "+b+":00";
+}
+function venueNow() {
+  const now = new Date();
+  return localDay(now)+"T"+now.toLocaleTimeString("en-GB",{timeZone:c.timezone,hour:"2-digit",minute:"2-digit",hourCycle:"h23"});
+}
+function validVisit(slot, duration, days) {
+  const now = venueNow();
+  const time = slot || now;
+  const [day,clock] = time.split("T");
+  if (!clock || time < now || (duration && time === now) || time > shiftDay(now.slice(0,10),days)+now.slice(10)) return false;
+  const [start,end] = dayHours(c,day);
+  const minutes = +clock.slice(0,2)*60 + +clock.slice(3,5);
+  return minutes >= start*60 && minutes < end*60 && minutes+duration <= end*60;
+}
+async function hoursEditor() {
+  const profile = await ownerProfile();
+  const rules = profile.hours || {};
+  const days = ["Пн","Вт","Ср","Чт","Пт","Сб","Вс"];
+  function row(key) {
+    const [a,b] = rules[key] || [profile.open,profile.close];
+    return `<div class="hoursRow" data-day="${esc(key)}"><b>${days[key] || esc(key)}</b>
+      <select aria-label="Режим"><option value="default">Обычно</option>
+      <option value="custom" ${a!=null && rules[key]?"selected":""}>Часы</option>
+      <option value="off" ${a==null?"selected":""}>Выходной</option></select>
+      <input aria-label="С" type="number" min="0" max="23" required value="${a??profile.open}">
+      <input aria-label="До" type="number" min="1" max="24" required value="${b??profile.close}"></div>`;
+  }
+  popup(`<h2>График работы</h2><p>${esc(profile.timezone)} · По умолчанию ${profile.open}:00 – ${profile.close}:00. Выберите «Часы» для своего интервала.</p>
+    <form id="hoursForm">${days.map((_,i)=>row(String(i))).join("")}
+    <h3>Особые даты</h3><p>Приоритет над днями недели. «Обычно» удалит исключение. Действующие брони сохранятся.</p>
+    <div class="row"><input id="extraDay" type="date"><button type="button" id="addDay">Добавить</button></div>
+    <div id="exceptions">${Object.keys(rules).filter(k=>k.length>1).sort().map(row).join("")}</div>
+    <button class="red">Сохранить</button></form>`);
+  const form = $("hoursForm");
+  function refresh() {
+    for (const el of form.querySelectorAll(".hoursRow"))
+      for (const field of el.querySelectorAll("input")) field.disabled = el.querySelector("select").value !== "custom";
+  }
+  form.onchange = refresh;
+  refresh();
+  $("addDay").onclick = () => {
+    const key = $("extraDay").value;
+    if (!/^\d{4}-\d\d-\d\d$/.test(key) || form.querySelector(`[data-day="${esc(key)}"]`)) return;
+    rules[key] = [];
+    $("exceptions").insertAdjacentHTML("afterbegin",row(key));
+    refresh();
+  };
+  form.onsubmit = async e => {
+    e.preventDefault();
+    profile.hours = {};
+    for (const el of form.querySelectorAll(".hoursRow")) {
+      const mode = el.querySelector("select").value;
+      if (mode === "default") continue;
+      const [a,b] = Array.from(el.querySelectorAll("input"),i=>i.valueAsNumber);
+      if (mode==="custom" && a>=b) return message("Закрытие должно быть позже открытия");
+      profile.hours[el.dataset.day] = mode==="off" ? [] : [a,b];
+    }
+    c = await api("menu",profile,"PUT");
+    modal.close();
+    await orders();
+    message("Сохранено");
+  };
+}
+
+async function bookingPanel(confirmed=0) {
+  const rows = await api("bookings");
+  const now = venueNow();
+  popup(`<h2>${staff?"Брони столиков":tr("Забронировать столик")}</h2>
+    <p>${esc(tr(c.city))} · 90 ${tr("мин")} · 1–6</p>
+    ${confirmed ? `<p role="status">${tr("Бронь подтверждена")} №${confirmed}</p>` : ""}
+    ${rows.map(r=>`<div class="bookingCard"><b>${tr("Столик")} №${r.seat} · ${esc(r.slot.replace("T"," "))}</b>
+      <p>${esc(r.name)} · ${tr("Гости")} · ${r.guests} ${staff?esc(r.phone):""}</p>
+      <button data-cancel="${r.id}">${tr("Отменить бронь")}</button></div>`).join("")}
+    ${staff ? (rows.length?"":"<p>Нет броней</p>") : `<form id="bookTable">
+      <label>${tr("Дата и время")}<input required name="slot" type="datetime-local" min="${now}" max="${shiftDay(now.slice(0,10),30)+now.slice(10)}"></label>
+      <small id="visitHours">${hoursText()}</small>
+      <label>${tr("Гости")}<select name="guests">${[1,2,3,4,5,6].map(n=>`<option>${n}</option>`).join("")}</select></label>
+      <label>${tr("Имя")}<input name="name" required maxlength="80" ${demo?'readonly value="Demo"':""}></label>
+      <label>${tr("Телефон")}<input type="tel" name="phone" required pattern="[+]?[0-9]{7,15}" ${demo?'readonly value="000000000"':""}></label>
+      <button class="red">${tr("Забронировать столик")}</button></form>`}`);
+  for (const btn of modal.querySelectorAll("[data-cancel]")) btn.onclick = async () => {
+    if (!confirm(tr("Отменить бронь")+"?")) return;
+    await api("bookings/"+btn.dataset.cancel+"/cancel",{});
+    await bookingPanel();
+  };
+  if (staff) return;
+  const form = $("bookTable");
+  form.slot.oninput = () => $("visitHours").textContent = hoursText(form.slot.value.slice(0,10));
+  form.onsubmit = async e => {
+    e.preventDefault();
+    const data = Object.fromEntries(new FormData(form));
+    data.guests = +data.guests;
+    if (!data.name.trim() || !validVisit(data.slot,90,30)) return message(tr("Выберите другую дату или время"));
+    const btn = form.querySelector("button");
+    btn.disabled = true;
+    try { await bookingPanel(await api("bookings",data)); }
+    finally { btn.disabled = false; }
+  };
+}
+
+function demoBookings(path, data) {
+  const rows = JSON.parse(localStorage.bookings || "[]");
+  if (!data) return rows.filter(r=>r.slot>=venueNow().slice(0,10)).sort((a,b)=>a.slot.localeCompare(b.slot));
+  if (path!=="bookings") {
+    localStorage.bookings = JSON.stringify(rows.filter(r=>r.id!==+path.split("/")[1]));
+    return true;
+  }
+  const current = JSON.parse(localStorage.demoConfig || "null") || window.seed;
+  if ((current.revision||0)!==(c.revision||0)) throw Error(tr("Меню изменилось"));
+  const overlaps = rows.filter(r=>Math.abs(Date.parse(r.slot+"Z")-Date.parse(data.slot+"Z"))<5400000);
+  if (overlaps.length) throw Error(tr("Выберите другую дату или время"));
+  const id = Date.now();
+  localStorage.bookings = JSON.stringify([...rows,{...data,id,seat:1}]);
+  return id;
+}
+
+function demoVouchers(path, data, orders) {
+  const codes = JSON.parse(localStorage.vouchers || "[]");
+  if (path==="vouchers" && data) {
+    if (data.disable) codes.find(v=>v.code===data.disable).disabled = 2;
+    else {
+      const gift = data.kind==="gift";
+      codes.unshift({code:"K-"+uid().slice(0,20).toUpperCase(),currency:c.currency,
+        phone:gift?"":"000000000",rate:gift?0:data.amount,balance:gift?data.amount*100:0});
+    }
+    localStorage.vouchers = JSON.stringify(codes);
+    return codes[0].code;
+  }
+  for (const o of orders) {
+    if (o.status===6 || !o.promo) continue;
+    const v = codes.find(v=>v.code===o.promo);
+    if (!v) continue;
+    v.balance -= o.giftCents || 0;
+    if (v.rate) v.disabled ||= 1;
+  }
+  if (!data) return codes;
+  const v = codes.find(v=>v.code===data.code && v.currency===c.currency && !v.disabled);
+  if (!v || (!v.balance && (!v.rate || v.phone!==data.phone.replace(/^\+/,""))))
+    throw Error(tr("Проверьте промокод"));
+  return {balance:v.balance,rate:v.rate};
+}
+
+async function voucherPanel() {
+  const rows = await api("vouchers");
+  popup(`<h2>Промокоды и сертификаты</h2>
+    <form id="issueCode"><select name="kind" aria-label="Тип кода"><option value="gift">Подарочный сертификат</option>
+    <option value="personal">Персональная скидка</option></select>
+    <label><span id="units">Номинал · ${esc(c.currency)}</span><input name="amount" type="number" required min="1" max="100000" value="20"></label>
+    <label id="codePhone" hidden>Телефон клиента<input type="tel" name="phone" pattern="[+]?[0-9]{7,15}" ${demo?'readonly value="000000000"':""}></label>
+    <button class="red">Создать код</button></form>
+    <p>Передайте код лично. Скидка действует один раз для указанного номера. Сертификат можно тратить частями. Оплата при выпуске не взимается.</p>
+    ${rows.map(v=>`<div class="bookingCard"><b>${v.rate ? v.rate+"% · "+esc(v.phone) : "Остаток · "+formatAmount(v.balance/100)+" "+esc(v.currency)}</b>
+      ${v.disabled || (!v.rate && !v.balance) ? `<p>${v.disabled===2?"Отключён":"Использован"}</p>` :
+        `<input readonly aria-label="Код" value="${esc(v.code)}" onclick="this.select()">
+        <button data-disable="${esc(v.code)}">Отключить</button>`}</div>`).join("")}`);
+  const form = $("issueCode");
+  form.kind.onchange = () => {
+    const personal = form.kind.value==="personal";
+    $("codePhone").hidden = !personal;
+    form.phone.required = personal;
+    form.phone.disabled = !personal;
+    form.amount.max = personal ? 100 : 100000;
+    $("units").textContent = personal ? "Скидка, %" : "Номинал · "+c.currency;
+  };
+  form.onsubmit = async e => {
+    e.preventDefault();
+    const btn = form.querySelector("button");
+    btn.disabled = true;
+    try {
+      await api("vouchers",{kind:form.kind.value,amount:+form.amount.value,phone:form.phone.value});
+      await voucherPanel();
+    } finally { btn.disabled = false; }
+  };
+  for (const btn of modal.querySelectorAll("[data-disable]")) btn.onclick = async () => {
+    if (!confirm("Отключить этот код?")) return;
+    await api("vouchers",{disable:btn.dataset.disable});
+    await voucherPanel();
+  };
+}
+
+function shoppingList(stock, multiple) {
+  return Object.entries(stock.stock).map(([name,s])=>{
+    const grams = Math.max(0, Math.round(s.low*multiple)-s.qty);
+    return {name,grams,cost:Math.round(grams*s.price/10)/100};
+  }).filter(r=>r.grams>0).sort((a,b)=>b.cost-a.cost);
+}
+async function purchasePanel() {
+  const stock = await api("pantry?available=true");
+  popup(`<h2>Список закупок</h2><label>Пополнить до
+    <select id="targetStock"><option value="1">Минимального запаса</option>
+    <option value="2">Двойного запаса</option><option value="3">Тройного запаса</option></select></label>
+    <p>Учтены резервы заказов. Стоимость по ценам склада.</p>
+    <div id="supplyRows"></div><button id="saveSupply">Скачать CSV</button>`);
+  function show() {
+    const rows = shoppingList(stock,+$("targetStock").value);
+    $("supplyRows").innerHTML = rows.length ? rows.map(r=>
+      `<div class="stockrow"><b>${esc(r.name)}</b><span>${r.grams} г</span><span>${money(r.cost)}</span></div>`).join("")+
+      `<h3>Всего · ${money(sumOf(rows,"cost"))}</h3>` : "<p>Запасов достаточно</p>";
+    $("saveSupply").disabled = !rows.length;
+    $("saveSupply").onclick = () => {
+      const csv = [["Ингредиент","Граммы",c.currency],...rows.map(r=>[r.name,r.grams,r.cost])]
+        .map(row=>row.map(v=>'"'+String(v).replace(/^([\s=+@-])/,"'$1").replaceAll('"','""')+'"').join(";")).join("\r\n");
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob(["\ufeff",csv],{type:"text/csv;charset=utf-8"}));
+      a.download = "karalis-"+localDay(new Date())+".csv";
+      a.click();
+      setTimeout(()=>URL.revokeObjectURL(a.href),30000);
+    };
+  }
+  $("targetStock").onchange = show;
+  show();
+}
+
+function dishMargins(done) {
+  const groups = new Map();
+  for (const o of done) {
+    if (!o.dishSales?.length) continue;
+    const gross = sumOf(o.dishSales,"gross");
+    const net = Math.round((o.total-o.fee)*100);
+    let allocated = 0;
+    o.dishSales.forEach((d,index)=>{
+      const row = groups.get(d.name) || {name:d.name,qty:0,revenue:0,cost:0};
+      const share = index===o.dishSales.length-1 ? net-allocated : Math.round(net*d.gross/gross);
+      allocated += share;
+      row.qty += d.qty;
+      row.revenue += share;
+      if (d.cost==null) row.cost = null;
+      else if (row.cost!=null) row.cost += Math.round(d.cost*100);
+      groups.set(d.name,row);
+    });
+  }
+  return [...groups.values()].sort((a,b)=>(b.revenue-(b.cost??Infinity))-(a.revenue-(a.cost??Infinity)));
+}
+
+function dishReport(done) {
+  const rows = dishMargins(done);
+  return `<details class="bookingCard"><summary>Прибыльность блюд · ${rows.length}</summary>
+    <p>Выполненные заказы за период. Скидки распределены по стоимости блюд. Без доставки и прочих расходов. Без рецепта маржа не рассчитывается.</p>
+    <p>Заказов без детализации · ${done.filter(o=>!o.dishSales?.length).length}</p>
+    ${rows.map(d=>`<div class="bookingCard"><b>${esc(d.name)} × ${d.qty}</b>
+      <p>Выручка · ${money(d.revenue/100)}<br>Ингредиенты · ${d.cost==null?"—":money(d.cost/100)}</p>
+      <b>Валовая прибыль · ${d.cost==null?"—":money((d.revenue-d.cost)/100)}
+      ${d.cost!=null && d.revenue?" · "+Math.round(100*(d.revenue-d.cost)/d.revenue)+"%":""}</b></div>`).join("")}</details>`;
+}
+
 let includeFood = "",
   excludeFood = "";
 function foodFilters() {
@@ -4867,6 +5159,8 @@ async function api(path, body, method) {
     throw Error("Меню больше 1,5 МБ. Уменьшите или удалите часть фотографий");
   if (demo) {
     let list = JSON.parse(localStorage.demoOrders || "[]");
+    if (path.startsWith("bookings")) return demoBookings(path,body);
+    if (path.startsWith("vouchers")) return demoVouchers(path,body,list);
     if (path === "couriers")
       return [
         { id: 1, name: "Марко" },
@@ -4924,9 +5218,17 @@ async function api(path, body, method) {
       if ((current?.revision ?? 0) !== body.menuRevision)
         throw Object.assign(new Error("Menu changed"), {status:412});
       demoAvailability(current || window.seed, list, body.cart);
+      if (body.promo?.startsWith("K-")) {
+        const v = demoVouchers("vouchers/check",{code:body.promo,phone:body.phone},list);
+        if (v.balance < body.giftCents) throw Error(tr("Проверьте промокод"));
+      }
+      const stock = localPantry(null,list);
       list.unshift({
         ...body,
-        ...costPlan(cart, localPantry(null, list)),
+        ...costPlan(cart, stock),
+        dishSales:Object.entries(cart).map(([k,qty])=>({
+          name:label(k),qty,gross:variant(k).price*qty,cost:costPlan({[k]:qty},stock).cost
+        })),
         id: Math.max(0, ...list.map((o) => o.id)) + 1,
         status: 0,
         lines: lines(),
@@ -5080,7 +5382,8 @@ function shop() {
     ...new Set(c.items.filter((i) => !i.hidden).map((i) => i.category)),
     "♡",
   ];
-  root.innerHTML = `${tableBar()}${intakeBanner(c.intakeNotice || (!c.items.length && "Нет доступных блюд"))}<div class="hero">${banner(c)}<small>${esc(c.tagline)}</small><br><small>${esc(tr(c.city).toUpperCase())} · ${c.open}:00 — ${c.close}:00</small><h1>${esc(tr(c.headline))}<br><i>${esc(tr(c.subtitle))}</i></h1><button onclick="info()">${tr("Доставка и адрес")}</button> <button class="story" onclick="story()">${tr("О нас")}</button></div>
+  root.innerHTML = `${tableBar()}${intakeBanner(c.intakeNotice || (!c.items.length && "Нет доступных блюд"))}<div class="hero">${banner(c)}<small>${esc(c.tagline)}</small><br><small>${esc(tr(c.city).toUpperCase())} · ${hoursText()}</small><h1>${esc(tr(c.headline))}<br><i>${esc(tr(c.subtitle))}</i></h1><button onclick="info()">${tr("Доставка и адрес")}</button> <button class="story" onclick="story()">${tr("О нас")}</button></div>
+ <button class="bookLink" onclick="bookingPanel()">${tr("Забронировать столик")} ↗</button>
  ${offers()}<div class="menuhead" id="menu" tabindex="-1"><h2>${tr("Меню")}</h2><input type="search" id="findDish" aria-label="${tr("Поиск по меню")}" placeholder="${tr("Поиск по меню")}" oninput="filterMenu()"></div>
  ${foodFilters()}<details class="foodfilter" id="personal" hidden><summary>${tr("Для вас")}</summary><div id="pickList"></div></details><nav>${cats.map((v, j) => `<button data-cat="${j}" class="${v === cat ? "on" : ""}">${v==="♡"?heartIcon+" "+esc(tr("Избранное")):esc(tr(v))}</button>`).join("")}</nav>
  <section>${c.items
@@ -5108,9 +5411,17 @@ function shop() {
       }),
   );
 }
+function weekHours() {
+  const today = localDay(new Date());
+  return Array.from({length:7},(_,i)=>{
+    const day = shiftDay(today,i);
+    const label = new Date(day+"T12:00Z").toLocaleDateString(lang,{weekday:"short",day:"numeric",month:"short",timeZone:"UTC"});
+    return `<div class="row"><b>${esc(label)}</b><span>${hoursText(day)}</span></div>`;
+  }).join("");
+}
 function info() {
   popup(
-    `<h2>${esc(c.name)}</h2>${esc(tr(c.city))} · ${esc(tr(c.address))}<p>${c.open}:00 — ${c.close}:00</p>${c.delivery ? tr("Доставка") + (demo&&lang==="ru"?" от ":" ") + money(c.fee) + " " + (lang==="ru"?"· минимальный заказ":tr("при заказе от")) + " " + money(c.minimum) + ". " + tr("Бесплатно от") + " " + money(c.free) : tr("Только самовывоз")}<p>${c.promo ? tr("Скидка") + " " + c.percent + "% " + tr("по коду") + " " + esc(c.promo) : ""}</p>`,
+    `<h2>${esc(c.name)}</h2>${esc(tr(c.city))} · ${esc(tr(c.address))}<div class="bookingCard">${weekHours()}</div>${c.delivery ? tr("Доставка") + (demo&&lang==="ru"?" от ":" ") + money(c.fee) + " " + (lang==="ru"?"· минимальный заказ":tr("при заказе от")) + " " + money(c.minimum) + ". " + tr("Бесплатно от") + " " + money(c.free) : tr("Только самовывоз")}<p>${c.promo ? tr("Скидка") + " " + c.percent + "% " + tr("по коду") + " " + esc(c.promo) : ""}</p>`,
   );
   if(demo&&c.delivery){$("err").insertAdjacentHTML("beforebegin",zonePicker());bindZones();}
 }
@@ -5453,7 +5764,7 @@ async function start() {
     const toolbar=document.createElement("div");
     toolbar.className="storeTools";
     root.before(toolbar);
-    if(demo)toolbar.innerHTML=`<span class="versionLabel">${lang==="ru"?"Демо":"Demo"} · v15.3</span><div class="demo"><button onclick="switchMode(true)">${tr("Управление")}</button></div>`;
+    if(demo)toolbar.innerHTML=`<span class="versionLabel">${lang==="ru"?"Демо":"Demo"} · v16.0</span><div class="demo"><button onclick="switchMode(true)">${tr("Управление")}</button></div>`;
     const language=document.querySelector(".language");
     toolbar.append($("theme"),language);
     if(location.hash==="#menu"){
@@ -5510,6 +5821,7 @@ function samples() {
       qty = 1 + (j % 3);
     list.unshift({
       sample: true,
+      dishSales:[{name:i.name,qty,gross:i.price*qty,cost:costPlan({[i.id]:qty},localPantry(null,[])).cost}],
       ...costPlan({ [i.id]: qty }, localPantry(null, [])),
       id: ++id,
       name: ["София", "Маттео", "Лео", "Анна", "Марта"][j % 5],
@@ -5550,7 +5862,8 @@ let rangeStart = "",
   generation = 0;
 const sumOf = (rows, field = "total") =>
   rows.reduce((v, o) => v + Math.round((o[field] || 0) * 100), 0) / 100;
-function finance(rows) {
+function finance(source) {
+  const rows = source.map(o=>({...o,due:o.total,total:o.total+(o.giftCents||0)/100}));
   const today = localDay(new Date());
   rangeEnd ||= today;
   rangeStart ||= shiftDay(today, -6);
@@ -5563,7 +5876,7 @@ function finance(rows) {
       return message("Выберите период от 1 до 366 дней");
     rangeStart = start;
     rangeEnd = end;
-    finance(rows);
+    finance(source);
   }
   $("apply").onclick = () => apply();
   $("week").onclick = () => apply(7);
@@ -5637,13 +5950,15 @@ function finance(rows) {
   };
   const fees = sumOf(done, "fee");
   const split = [
-    ["Карта", money(sumOf(done.filter((o) => o.card)))],
-    ["Наличные", money(sumOf(done.filter((o) => !o.card)))],
+    ["Карта", money(sumOf(done.filter((o) => o.card),"due"))],
+    ["Наличные", money(sumOf(done.filter((o) => !o.card),"due"))],
+    ["Сертификаты", money(sumOf(done,"giftCents")/100)],
     ["В т. ч. доставка", money(fees)],
     ["Отменено", period.filter((o) => o.status === 6).length],
   ];
   $("report").innerHTML =
     `<div class="stats profit"><article>Расчётная прибыль<h3>${net === "" ? "—" : money(net)}</h3></article><article>Себестоимость<h3>${cost === "" ? "—" : money(cost)}</h3></article><article>Прочие расходы<h3>${money(spent)}</h3></article></div><p>${net === "" ? "Есть заказы без данных о себестоимости. Прибыль за период не рассчитана." : "Выручка минус ингредиенты и внесённые расходы. Неучтённые расходы и налоги не вычитаются."}</p>` +
+    dishReport(done) +
     dashboard(period, groups) +
     salesHighlights(hours, buckets, low) +
     `<div class="stats">${split.map(([k, v]) => `<article>${k}<h3>${v}</h3></article>`).join("")}</div><p>По дате создания заказа · ${esc(c.timezone)}. Способ оплаты указан покупателем. Оплаты с банком не сверяются.</p>`;
@@ -5882,7 +6197,7 @@ function renderPanel(list) {
     : '<button onclick="location.reload()">Выйти</button>';
   root.innerHTML = `<small>${owner ? esc(c.name) : esc(member.name)} · ${roleNames[member.role]}</small> <small id="sync"></small><div class="row"><h2>${kitchen ? "Кухня" : "Управление"}</h2><button onclick="orders()">Обновить</button></div>
  <nav>${tabs.map(([id, title]) => `<button class="${panelTab === id ? "on" : ""}" onclick="panelTab='${id}';searchTerm='';queueFilter='all';orders()">${title}</button>`).join("")}
- </nav><div class="actions">${demo&&owner?'<button onclick="qrMenu()">QR-меню</button>':""}${owner ? '<button onclick="intakeSettings()">Приём заказов</button><button class="launchBuilder" onclick="wizard()">Конструктор</button><button onclick="openSettings()">Меню и город</button>' : ""}
+ </nav><div class="actions">${demo&&owner?'<button onclick="qrMenu()">QR-меню</button>':""}${owner ? '<button onclick="intakeSettings()">Приём заказов</button><button onclick="bookingPanel()">Брони</button><button onclick="voucherPanel()">Промокоды и сертификаты</button><button onclick="hoursEditor()">График</button><button class="launchBuilder" onclick="wizard()">Конструктор</button><button onclick="openSettings()">Меню и город</button>' : ""}
  ${owner && !demo ? '<button onclick="team()">Сотрудники</button><button onclick="audit()">Журнал</button>' : ""}${controls}</div>${owner && notice ? `<div class="intakeNotice" role="status">${esc(notice)}</div>` : ""}${owner && ["queue","kitchen"].includes(panelTab) ? kitchenOverview(active,c.kitchenLimit) : ""}<div id="view"></div>`;
   if (kitchen || panelTab === "kitchen") return kitchenBoard(list);
   kitchenSeen = null;
@@ -5981,7 +6296,7 @@ function resetDemo() {
     )
   )
     return;
-  for (const k of ["demoOrders", "demoConfig", "cart", "fav", "recentDishes", "pantry8"])
+  for (const k of ["demoOrders", "demoConfig", "cart", "fav", "recentDishes", "pantry8", "bookings", "vouchers"])
     localStorage.removeItem(k);
   switchMode(false);
 }

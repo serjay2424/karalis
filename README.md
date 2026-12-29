@@ -8,6 +8,12 @@ Karalis connects a guest’s order to a restaurant’s kitchen queue. Guests can
 
 **Try both sides in the same browser.** The public demo stores orders on your device and uses sample contacts. It sends no orders, payments or Telegram messages to a restaurant.
 
+## Reservations and restaurant operations
+
+Book a 90-minute table from the menu or use the owner dashboard to manage reservations, weekly hours and special dates. Issue a one-use discount or a gift certificate, then paste the code at checkout. In the demo the guest number is `000000000`.
+
+The inventory screen builds a purchase list from available stock after reservations. Analytics shows gross profit by dish for completed orders with cost snapshots. [Setup and limitations in Russian](docs/setup-ru.md).
+
 ## Follow one order
 
 | 1 · Build a pizza | 2 · Review the total | 3 · Track preparation |
@@ -41,7 +47,7 @@ Select **Пример данных** to populate the dashboard with fictional or
 
 The QR cards point to the public demo. Reissue them for a real venue. Delivery times are estimates. Payment is on receipt. The project targets one location.
 
-**v15.3** · Python · FastAPI · SQLite · JavaScript · Docker Compose · Telegram Mini App
+**v16.0** · Python · FastAPI · SQLite · JavaScript · Docker Compose · Telegram Mini App
 
 ## Verification
 

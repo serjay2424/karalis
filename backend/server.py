@@ -1,4 +1,4 @@
-from . import pantry, protection
+from . import pantry, protection, venue, pricing
 from .pricing import Order, quote
 from .validation import check
 import hashlib, hmac, json, os, re, secrets, sqlite3, time
@@ -59,6 +59,7 @@ with connect() as db:
     db.execute("CREATE INDEX IF NOT EXISTS order_stage ON transitions(order_id,status,id)")
     db.execute("CREATE INDEX IF NOT EXISTS outbox_target ON outbox(target,id)")
     db.commit()
+    venue.initialize(db)
     pantry.initialize(db)
     db.execute(
         "INSERT OR IGNORE INTO settings VALUES(1,?)",
@@ -212,10 +213,12 @@ def edit(c: dict, x_admin: str = Header("")):
     admin(x_admin)
     try:
         ZoneInfo(c["timezone"])
+        venue.validate(c)
+        check(not c["promo"].upper().startswith("K-"), "Reserved prefix")
         check(protection.validate_profile(c), "Invalid profile")
         check(set(c) <= set(json.loads(Path("business.json").read_text(encoding="utf8"))) |
               {"country","kind","tagline","about","language","accent","secondary",
-               "phonePrefix","logo","cover","revision","paused","autoStop","kitchenLimit"}, "Invalid fields")
+               "phonePrefix","logo","cover","revision","paused","autoStop","kitchenLimit","hours"}, "Invalid fields")
         check(
             set(json.loads(Path("business.json").read_text(encoding="utf8"))) <= set(c),
             "Invalid settings",
@@ -348,18 +351,25 @@ def place(owner, o):
             )
         except (ValueError, TypeError):
             raise HTTPException(400, "Проверьте время")
-        check(
-            c["open"] <= slot.hour < c["close"],
-            f'Часы работы {c["open"]}:00–{c["close"]}:00. Выберите предзаказ',
-        )
+        venue.check_time(c, slot)
         c, book = storefront(db, c)
-        body = dict(**o.model_dump(), **quote(c, o, rewards(db,owner)["discount"]))
+        code = o.promo.upper()
+        special = venue.voucher(db, c, code, o.phone) if code.startswith("K-") else None
+        body = dict(**o.model_dump(), **quote(c, o, rewards(db,owner)["discount"], special))
+        costing_book = book or pantry.load(db)
+        body["dishSales"] = []
+        for k, qty in o.cart.items():
+            name, price = pricing.product(c, k)
+            _, cost = pantry.estimate(costing_book, c, {k: qty})
+            body["dishSales"].append(dict(name=name, qty=qty, gross=price*qty, cost=cost))
         if book is not None:
             check(pantry.sufficient(book, c, o.cart), "Недостаточно ингредиентов. Измените заказ", 423)
         n = db.execute(
             "INSERT INTO orders(owner,request,body) VALUES(?,?,?)",
             (owner, o.request, json.dumps(body)),
         ).lastrowid
+        if special:
+            venue.redeem(db, n, code, body["giftCents"])
         pantry.reserve(db,n,c,o.cart)
         msg = "\n".join(
             [
@@ -390,7 +400,7 @@ def history(owner=None):
         )
         return [
             dict(
-                **json.loads(r["body"]),
+                **{k:v for k,v in json.loads(r["body"]).items() if k != "dishSales"},
                 id=r["id"],
                 status=r["status"],
                 created=r["created"],
@@ -449,7 +459,7 @@ def assign(n: int, assignment: Assignment, x_admin: str = Header("")):
 @app.get("/api/records")
 def records(x_admin: str = Header("")):
     admin(x_admin)
-    fields = ("phone", "name", "total", "currency", "card", "delivery", "fee", "lines", "review")
+    fields = ("phone", "name", "total", "currency", "card", "delivery", "fee", "lines", "review", "dishSales", "giftCents")
     with connect() as db:
         result = []
         for row in db.execute("SELECT id,status,created,body,cost FROM orders LEFT JOIN costing ON orders.id=costing.order_id ORDER BY id DESC"):
@@ -526,6 +536,8 @@ def change(n, s, owner=None, staff_key=None):
             f"s:{n}:{s}" in dict(choices(n, r["status"], delivery)).values(),
             "Статус уже изменён",
         )
+        if s == 6:
+            venue.restore(db, n)
         if s==5:
             pantry.post(db,n)
         db.execute("UPDATE orders SET status=? WHERE id=?", (s, n))
@@ -599,3 +611,62 @@ def inventory_update(cmd: dict, x_admin: str = Header("")):
     with connect() as db:
         db.execute("BEGIN IMMEDIATE")
         return pantry.update(db,cmd,config(db))
+
+
+@app.get("/api/bookings")
+def bookings(x_admin: str = Header(""), x_key: str = Header(""), x_init: str = Header("")):
+    if x_admin:
+        admin(x_admin)
+    owner = None if x_admin else identity(x_key, x_init)
+    with connect() as db:
+        today = datetime.now(ZoneInfo(config(db)["timezone"])).date().isoformat()
+        return [dict(row) for row in db.execute(
+            """SELECT id,slot,guests,seat,name,phone FROM bookings
+               WHERE cancelled=0 AND slot>=? AND (? IS NULL OR owner=?) ORDER BY slot""",
+            (today, owner, owner))]
+
+
+@app.post("/api/bookings")
+def reserve_table(data: dict, x_key: str = Header(""), x_init: str = Header("")):
+    owner = identity(x_key, x_init)
+    with connect() as db:
+        db.execute("BEGIN IMMEDIATE")
+        return venue.book(db, config(db), owner, data)
+
+
+@app.post("/api/bookings/{n}/cancel")
+def cancel_booking(n: int, x_admin: str = Header(""), x_key: str = Header(""), x_init: str = Header("")):
+    if x_admin:
+        admin(x_admin)
+    owner = None if x_admin else identity(x_key, x_init)
+    with connect() as db:
+        check(db.execute("UPDATE bookings SET cancelled=1 WHERE id=? AND cancelled=0 AND (? IS NULL OR owner=?)",
+                         (n, owner, owner)).rowcount, "Бронь недоступна", 403)
+        return True
+
+
+@app.get("/api/vouchers")
+def vouchers(x_admin: str = Header("")):
+    admin(x_admin)
+    with connect() as db:
+        return [dict(row) for row in db.execute("SELECT * FROM vouchers ORDER BY rowid DESC")]
+
+
+@app.post("/api/vouchers")
+def create_voucher(data: dict, x_admin: str = Header("")):
+    admin(x_admin)
+    with connect() as db:
+        db.execute("BEGIN IMMEDIATE")
+        if "disable" in data:
+            check(isinstance(data["disable"], str), "Проверьте промокод")
+            db.execute("UPDATE vouchers SET disabled=2 WHERE code=?", (data["disable"],))
+            return True
+        return venue.issue(db, config(db), data)
+
+
+@app.post("/api/vouchers/check")
+def preview_voucher(data: dict, x_key: str = Header(""), x_init: str = Header("")):
+    identity(x_key, x_init)
+    check(isinstance(data.get("code"), str), "Проверьте промокод")
+    with connect() as db:
+        return venue.voucher(db, config(db), data["code"], data.get("phone"))

@@ -113,6 +113,8 @@ async function api(path, body, method) {
     throw Error("Меню больше 1,5 МБ. Уменьшите или удалите часть фотографий");
   if (demo) {
     let list = JSON.parse(localStorage.demoOrders || "[]");
+    if (path.startsWith("bookings")) return demoBookings(path,body);
+    if (path.startsWith("vouchers")) return demoVouchers(path,body,list);
     if (path === "couriers")
       return [
         { id: 1, name: "Марко" },
@@ -170,9 +172,17 @@ async function api(path, body, method) {
       if ((current?.revision ?? 0) !== body.menuRevision)
         throw Object.assign(new Error("Menu changed"), {status:412});
       demoAvailability(current || window.seed, list, body.cart);
+      if (body.promo?.startsWith("K-")) {
+        const v = demoVouchers("vouchers/check",{code:body.promo,phone:body.phone},list);
+        if (v.balance < body.giftCents) throw Error(tr("Проверьте промокод"));
+      }
+      const stock = localPantry(null,list);
       list.unshift({
         ...body,
-        ...costPlan(cart, localPantry(null, list)),
+        ...costPlan(cart, stock),
+        dishSales:Object.entries(cart).map(([k,qty])=>({
+          name:label(k),qty,gross:variant(k).price*qty,cost:costPlan({[k]:qty},stock).cost
+        })),
         id: Math.max(0, ...list.map((o) => o.id)) + 1,
         status: 0,
         lines: lines(),
@@ -326,7 +336,8 @@ function shop() {
     ...new Set(c.items.filter((i) => !i.hidden).map((i) => i.category)),
     "♡",
   ];
-  root.innerHTML = `${tableBar()}${intakeBanner(c.intakeNotice || (!c.items.length && "Нет доступных блюд"))}<div class="hero">${banner(c)}<small>${esc(c.tagline)}</small><br><small>${esc(tr(c.city).toUpperCase())} · ${c.open}:00 — ${c.close}:00</small><h1>${esc(tr(c.headline))}<br><i>${esc(tr(c.subtitle))}</i></h1><button onclick="info()">${tr("Доставка и адрес")}</button> <button class="story" onclick="story()">${tr("О нас")}</button></div>
+  root.innerHTML = `${tableBar()}${intakeBanner(c.intakeNotice || (!c.items.length && "Нет доступных блюд"))}<div class="hero">${banner(c)}<small>${esc(c.tagline)}</small><br><small>${esc(tr(c.city).toUpperCase())} · ${hoursText()}</small><h1>${esc(tr(c.headline))}<br><i>${esc(tr(c.subtitle))}</i></h1><button onclick="info()">${tr("Доставка и адрес")}</button> <button class="story" onclick="story()">${tr("О нас")}</button></div>
+ <button class="bookLink" onclick="bookingPanel()">${tr("Забронировать столик")} ↗</button>
  ${offers()}<div class="menuhead" id="menu" tabindex="-1"><h2>${tr("Меню")}</h2><input type="search" id="findDish" aria-label="${tr("Поиск по меню")}" placeholder="${tr("Поиск по меню")}" oninput="filterMenu()"></div>
  ${foodFilters()}<details class="foodfilter" id="personal" hidden><summary>${tr("Для вас")}</summary><div id="pickList"></div></details><nav>${cats.map((v, j) => `<button data-cat="${j}" class="${v === cat ? "on" : ""}">${v==="♡"?heartIcon+" "+esc(tr("Избранное")):esc(tr(v))}</button>`).join("")}</nav>
  <section>${c.items
@@ -354,9 +365,17 @@ function shop() {
       }),
   );
 }
+function weekHours() {
+  const today = localDay(new Date());
+  return Array.from({length:7},(_,i)=>{
+    const day = shiftDay(today,i);
+    const label = new Date(day+"T12:00Z").toLocaleDateString(lang,{weekday:"short",day:"numeric",month:"short",timeZone:"UTC"});
+    return `<div class="row"><b>${esc(label)}</b><span>${hoursText(day)}</span></div>`;
+  }).join("");
+}
 function info() {
   popup(
-    `<h2>${esc(c.name)}</h2>${esc(tr(c.city))} · ${esc(tr(c.address))}<p>${c.open}:00 — ${c.close}:00</p>${c.delivery ? tr("Доставка") + (demo&&lang==="ru"?" от ":" ") + money(c.fee) + " " + (lang==="ru"?"· минимальный заказ":tr("при заказе от")) + " " + money(c.minimum) + ". " + tr("Бесплатно от") + " " + money(c.free) : tr("Только самовывоз")}<p>${c.promo ? tr("Скидка") + " " + c.percent + "% " + tr("по коду") + " " + esc(c.promo) : ""}</p>`,
+    `<h2>${esc(c.name)}</h2>${esc(tr(c.city))} · ${esc(tr(c.address))}<div class="bookingCard">${weekHours()}</div>${c.delivery ? tr("Доставка") + (demo&&lang==="ru"?" от ":" ") + money(c.fee) + " " + (lang==="ru"?"· минимальный заказ":tr("при заказе от")) + " " + money(c.minimum) + ". " + tr("Бесплатно от") + " " + money(c.free) : tr("Только самовывоз")}<p>${c.promo ? tr("Скидка") + " " + c.percent + "% " + tr("по коду") + " " + esc(c.promo) : ""}</p>`,
   );
   if(demo&&c.delivery){$("err").insertAdjacentHTML("beforebegin",zonePicker());bindZones();}
 }
@@ -699,7 +718,7 @@ async function start() {
     const toolbar=document.createElement("div");
     toolbar.className="storeTools";
     root.before(toolbar);
-    if(demo)toolbar.innerHTML=`<span class="versionLabel">${lang==="ru"?"Демо":"Demo"} · v15.3</span><div class="demo"><button onclick="switchMode(true)">${tr("Управление")}</button></div>`;
+    if(demo)toolbar.innerHTML=`<span class="versionLabel">${lang==="ru"?"Демо":"Demo"} · v16.0</span><div class="demo"><button onclick="switchMode(true)">${tr("Управление")}</button></div>`;
     const language=document.querySelector(".language");
     toolbar.append($("theme"),language);
     if(location.hash==="#menu"){
@@ -756,6 +775,7 @@ function samples() {
       qty = 1 + (j % 3);
     list.unshift({
       sample: true,
+      dishSales:[{name:i.name,qty,gross:i.price*qty,cost:costPlan({[i.id]:qty},localPantry(null,[])).cost}],
       ...costPlan({ [i.id]: qty }, localPantry(null, [])),
       id: ++id,
       name: ["София", "Маттео", "Лео", "Анна", "Марта"][j % 5],
@@ -796,7 +816,8 @@ let rangeStart = "",
   generation = 0;
 const sumOf = (rows, field = "total") =>
   rows.reduce((v, o) => v + Math.round((o[field] || 0) * 100), 0) / 100;
-function finance(rows) {
+function finance(source) {
+  const rows = source.map(o=>({...o,due:o.total,total:o.total+(o.giftCents||0)/100}));
   const today = localDay(new Date());
   rangeEnd ||= today;
   rangeStart ||= shiftDay(today, -6);
@@ -809,7 +830,7 @@ function finance(rows) {
       return message("Выберите период от 1 до 366 дней");
     rangeStart = start;
     rangeEnd = end;
-    finance(rows);
+    finance(source);
   }
   $("apply").onclick = () => apply();
   $("week").onclick = () => apply(7);
@@ -883,13 +904,15 @@ function finance(rows) {
   };
   const fees = sumOf(done, "fee");
   const split = [
-    ["Карта", money(sumOf(done.filter((o) => o.card)))],
-    ["Наличные", money(sumOf(done.filter((o) => !o.card)))],
+    ["Карта", money(sumOf(done.filter((o) => o.card),"due"))],
+    ["Наличные", money(sumOf(done.filter((o) => !o.card),"due"))],
+    ["Сертификаты", money(sumOf(done,"giftCents")/100)],
     ["В т. ч. доставка", money(fees)],
     ["Отменено", period.filter((o) => o.status === 6).length],
   ];
   $("report").innerHTML =
     `<div class="stats profit"><article>Расчётная прибыль<h3>${net === "" ? "—" : money(net)}</h3></article><article>Себестоимость<h3>${cost === "" ? "—" : money(cost)}</h3></article><article>Прочие расходы<h3>${money(spent)}</h3></article></div><p>${net === "" ? "Есть заказы без данных о себестоимости. Прибыль за период не рассчитана." : "Выручка минус ингредиенты и внесённые расходы. Неучтённые расходы и налоги не вычитаются."}</p>` +
+    dishReport(done) +
     dashboard(period, groups) +
     salesHighlights(hours, buckets, low) +
     `<div class="stats">${split.map(([k, v]) => `<article>${k}<h3>${v}</h3></article>`).join("")}</div><p>По дате создания заказа · ${esc(c.timezone)}. Способ оплаты указан покупателем. Оплаты с банком не сверяются.</p>`;
@@ -1128,7 +1151,7 @@ function renderPanel(list) {
     : '<button onclick="location.reload()">Выйти</button>';
   root.innerHTML = `<small>${owner ? esc(c.name) : esc(member.name)} · ${roleNames[member.role]}</small> <small id="sync"></small><div class="row"><h2>${kitchen ? "Кухня" : "Управление"}</h2><button onclick="orders()">Обновить</button></div>
  <nav>${tabs.map(([id, title]) => `<button class="${panelTab === id ? "on" : ""}" onclick="panelTab='${id}';searchTerm='';queueFilter='all';orders()">${title}</button>`).join("")}
- </nav><div class="actions">${demo&&owner?'<button onclick="qrMenu()">QR-меню</button>':""}${owner ? '<button onclick="intakeSettings()">Приём заказов</button><button class="launchBuilder" onclick="wizard()">Конструктор</button><button onclick="openSettings()">Меню и город</button>' : ""}
+ </nav><div class="actions">${demo&&owner?'<button onclick="qrMenu()">QR-меню</button>':""}${owner ? '<button onclick="intakeSettings()">Приём заказов</button><button onclick="bookingPanel()">Брони</button><button onclick="voucherPanel()">Промокоды и сертификаты</button><button onclick="hoursEditor()">График</button><button class="launchBuilder" onclick="wizard()">Конструктор</button><button onclick="openSettings()">Меню и город</button>' : ""}
  ${owner && !demo ? '<button onclick="team()">Сотрудники</button><button onclick="audit()">Журнал</button>' : ""}${controls}</div>${owner && notice ? `<div class="intakeNotice" role="status">${esc(notice)}</div>` : ""}${owner && ["queue","kitchen"].includes(panelTab) ? kitchenOverview(active,c.kitchenLimit) : ""}<div id="view"></div>`;
   if (kitchen || panelTab === "kitchen") return kitchenBoard(list);
   kitchenSeen = null;
@@ -1227,7 +1250,7 @@ function resetDemo() {
     )
   )
     return;
-  for (const k of ["demoOrders", "demoConfig", "cart", "fav", "recentDishes", "pantry8"])
+  for (const k of ["demoOrders", "demoConfig", "cart", "fav", "recentDishes", "pantry8", "bookings", "vouchers"])
     localStorage.removeItem(k);
   switchMode(false);
 }

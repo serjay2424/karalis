@@ -44,3 +44,17 @@ assert.equal(released.problem,false);
 assert.match(released.note,/порций/);
 assert.match(ctx.kitchenOverview([{status:1},{status:3},{status:2,sample:true}],4),/Свободно мест · 3/);
 assert.match(ctx.kitchenOverview([{status:2}],1),/Лимит достигнут/);
+
+Object.assign(ctx,{translations:{},sumOf:(rows,key)=>rows.reduce((n,r)=>n+r[key],0)});
+vm.runInContext(fs.readFileSync("frontend/venue.js","utf8"),ctx);
+const rules={open:9,close:21,hours:{"0":[],"2027-01-04":[11,15]}};
+assert.equal(ctx.dayHours(rules,"2027-01-11").length,0);
+assert.equal(ctx.dayHours(rules,"2027-01-04")[0],11);
+const shopping=ctx.shoppingList({stock:{cheese:{low:500,qty:-100,price:20}}},2);
+assert.equal(shopping[0].grams,1100);
+assert.equal(shopping[0].cost,22);
+const margins=ctx.dishMargins([{total:32,fee:5,dishSales:[
+  {name:"A",qty:2,gross:20,cost:7},{name:"B",qty:1,gross:10,cost:null}]}]);
+assert.equal(margins[0].revenue,1800);
+assert.equal(margins[0].cost,700);
+assert.equal(margins[1].cost,null);

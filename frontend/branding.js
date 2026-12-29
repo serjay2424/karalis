@@ -48,7 +48,7 @@ function story() {
   popup(`<div class="storyBook"><img src="${cover}" alt=""><small>${esc(c.name)} · ${esc(tr(c.city))}</small>
  <h2>${original ? title : esc(c.name)}</h2><p>${original ? intro : esc(c.about || [c.headline, c.subtitle].join(" "))}</p>
  ${original && picks.length === 2 && picks[0].name === "Margherita" && picks[1].name === "Pere e gorgonzola" ? `<h3>${pair}</h3><p>${notes}</p><div class="pair">${picks.map((i) => `<button onclick="detail(${i.id})"><img src="${imageFor(i)}" alt="">${esc(dishName(i))}</button>`).join("")}</div>` : ""}
- ${original ? `<blockquote>${quote}</blockquote>` : ""}<p>${esc(tr(c.address))} · ${c.open}:00 – ${c.close}:00</p>
+ ${original ? `<blockquote>${quote}</blockquote>` : ""}<p>${esc(tr(c.address))} · ${hoursText()}</p>
  <button class="red" onclick="modal.close();document.querySelector('.menuhead').scrollIntoView()">${back}</button></div>`);
 }
 const types = {

@@ -47,7 +47,7 @@ function renderBasket(rewards, removed = null, draft = null, scroll = 0) {
  <input name="name" placeholder="${tr("Имя")}" required maxlength="80" value="${esc(tg?.initDataUnsafe?.user?.first_name)}">
  <input name="phone" aria-label="${tr("Телефон")}" type="tel" placeholder="${esc(c.phonePrefix)}…" required pattern="[+]?[0-9]{7,15}">
  <input name="comment" placeholder="${tr("Комментарий")}" maxlength="300">
- <input name="promo" placeholder="${tr("Промокод")}" maxlength="40">
+ <input name="promo" placeholder="${tr("Промокод")} / ${tr("Сертификат")}" maxlength="40">
  <label>${lang==="ru"?"Время заказа ("+esc(c.city)+"). Оставьте поле пустым, если хотите получить заказ как можно скорее.":tr("Предзаказ")+" · "+esc(tr(c.city))+" ("+tr("необязательно")+")"}<input name="slot" type="datetime-local"></label>
  <select name="payment" aria-label="${tr("Оплата")}"><option>${tr("Наличными")}</option><option>${tr("Картой при получении")}</option></select>
  </div><div id="reviewStep" hidden></div>
@@ -90,6 +90,7 @@ function renderBasket(rewards, removed = null, draft = null, scroll = 0) {
   if (previous)
     for (const [name, v] of Object.entries(previous))
       f.elements.namedItem(name).value = v;
+  let special = null;
   function calc() {
     const delivery =
       f.method instanceof HTMLElement
@@ -104,12 +105,15 @@ function renderBasket(rewards, removed = null, draft = null, scroll = 0) {
     );
     let fee = delivery && sum < c.free ? areaPrice() : 0,
       promo = f.promo.value.trim().toUpperCase();
-    const rate=Math.max(rewards.discount,promo && promo===c.promo.toUpperCase()?c.percent:0);
+    const rate=Math.max(rewards.discount,special?.rate||0,promo && promo===c.promo.toUpperCase()?c.percent:0);
     const saving=Math.max(sum*rate,comboBase()*10);
-    const expected=(sum*100-saving)/100+fee;
+    const due=(sum+fee)*100-saving;
+    const giftCents=Math.min(due,special?.balance||0);
+    const expected=(due-giftCents)/100;
     $("subtotal").textContent = tr("Стоимость блюд") + " · " + money(sum);
     $("summary").innerHTML =
       (saving?tr("Лучшая скидка")+" −"+money(saving/100)+"<br>":"")+
+      (giftCents?tr("Сертификат")+" −"+money(giftCents/100)+"<br>":"")+
       (fee?tr("До бесплатной доставки")+" · "+money(c.free-sum)+"<br>":"")+
       rewardLabel(rewards) +
       "<br>" +
@@ -119,7 +123,7 @@ function renderBasket(rewards, removed = null, draft = null, scroll = 0) {
       " " +
       money(expected) +
       "</b>";
-    return { delivery, promo, expected, sum };
+    return { delivery, promo, expected, sum, giftCents };
   }
   let step = 1;
   const next = $("stepNext"), back = $("stepBack");
@@ -154,7 +158,7 @@ function renderBasket(rewards, removed = null, draft = null, scroll = 0) {
     ).join("") + "<p>" + fields.filter(Boolean).map(v => esc(v)).join("<br>") + "</p>";
   }
   bindZones(calc);
-  f.oninput = calc;
+  f.oninput = () => { special = null; calc(); };
   calc();
   showStep(1);
   $("continueOrder").onclick = () => {
@@ -165,8 +169,23 @@ function renderBasket(rewards, removed = null, draft = null, scroll = 0) {
   f.onsubmit = async (e) => {
     e.preventDefault();
     if (step === 1 || next.disabled) return;
-    const { delivery, promo, expected, sum } = calc();
-    if (promo && promo !== c.promo.toUpperCase())
+    const code = f.promo.value.trim().toUpperCase();
+    if (step === 2 && code.startsWith("K-")) {
+      const phone = f.phone.value;
+      next.disabled = back.disabled = true;
+      try {
+        const result = await api("vouchers/check",{code,phone});
+        if (code !== f.promo.value.trim().toUpperCase() || phone !== f.phone.value) return;
+        special = result;
+      } catch { return message(tr("Проверьте промокод")); }
+      finally { next.disabled = back.disabled = false; }
+    }
+    const { delivery, promo, expected, sum, giftCents } = calc();
+    if (special?.rate && (special.rate<=rewards.discount || sum*special.rate<=comboBase()*10))
+      return message(tr("Уже действует более выгодная скидка"));
+    if ((c.hours && Object.keys(c.hours).length || f.slot.value) && !validVisit(f.slot.value,0,7))
+      return message(tr("Выберите другую дату или время"));
+    if (promo && !special && promo !== c.promo.toUpperCase())
       return message(tr("Проверьте промокод"));
     if (delivery && sum < c.minimum)
       return message(tr("Минимум") + " " + money(c.minimum));
@@ -192,6 +211,7 @@ function renderBasket(rewards, removed = null, draft = null, scroll = 0) {
         delivery,
         promo,
         expected,
+        ...(demo ? {giftCents} : {}),
         card: f.payment.selectedIndex === 1,
       });
       if (!demo) delete sessionStorage.pendingOrder;

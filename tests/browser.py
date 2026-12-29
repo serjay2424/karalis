@@ -156,6 +156,25 @@ def check_order(browser, url, key, out):
             expect(owner.locator(f".ticket .status{status}")).to_be_visible()
         guest.bring_to_front()
         expect(guest.locator('.trail li:last-child[aria-current]')).to_be_visible(timeout=20000)
+        guest.locator("dialog .close").click()
+        guest.locator(".bookLink").click()
+        guest.locator('#bookTable [name="slot"]').fill(tomorrow.strftime("%Y-%m-%dT13:00"))
+        guest.locator('#bookTable [name="name"]').fill("Guest")
+        guest.locator('#bookTable [name="phone"]').fill("123456789")
+        guest.locator("#bookTable button").click()
+        expect(guest.locator("dialog .bookingCard")).to_contain_text("Guest")
+        owner.bring_to_front()
+        owner.get_by_role("button", name="Брони", exact=True).click()
+        expect(owner.locator("dialog .bookingCard")).to_contain_text("Guest")
+        owner.locator("dialog .close").click()
+        owner.get_by_role("button", name="Промокоды и сертификаты").click()
+        owner.locator("#issueCode button").click()
+        expect(owner.locator("dialog input[readonly]")).to_have_value(re.compile("^K-"))
+        owner.locator("dialog .close").click()
+        owner.get_by_role("button", name="График", exact=True).click()
+        owner.locator("#hoursForm select").first.select_option("off")
+        owner.locator("#hoursForm .red").click()
+        expect(owner.locator("#hoursForm")).not_to_be_visible()
         assert not errors, errors
     except Exception:
         snapshot(guest, out / "failure-guest.png")
@@ -289,6 +308,10 @@ def check_demo_handoff(browser, url, out):
         owner.get_by_role("button", name="Склад и расходы", exact=True).click()
         owner.get_by_role("button", name="Рецептуры", exact=True).click()
         assert owner.locator("#ledger .stockrow").count() >= 30
+        owner.get_by_role("button", name="Остатки", exact=True).click()
+        owner.get_by_role("button", name="Список закупок").click()
+        owner.locator("#targetStock").select_option("3")
+        expect(owner.locator("#supplyRows")).not_to_be_empty()
     finally:
         context.close()
 

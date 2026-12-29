@@ -46,6 +46,8 @@ def install(app):
                 bucket, limit = ("general", 360)
                 if path=="/api/me":
                     bucket,limit="login",20
+                elif path in ("/api/bookings","/api/vouchers/check") and request.method=="POST":
+                    bucket,limit=path,30
                 elif path=="/api/orders" and request.method=="POST":
                     bucket,limit="checkout",40
                 if not window.allowed((ip,bucket),limit):

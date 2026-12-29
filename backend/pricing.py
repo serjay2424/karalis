@@ -62,7 +62,7 @@ def product(c, key):
     return name+" ("+", ".join(options)+")",price
 
 
-def quote(c, o, discount=0):
+def quote(c, o, discount=0, special=None):
     lines, amount = [], 0
     for key, q in o.cart.items():
         check(1 <= q <= 50, "Позиция недоступна")
@@ -75,7 +75,7 @@ def quote(c, o, discount=0):
         f'Минимум для доставки {c["minimum"]} {c["currency"]}',
     )
     check(
-        not o.promo or o.promo.upper() == c["promo"].upper(), "Промокод недействителен"
+        special or not o.promo or o.promo.upper() == c["promo"].upper(), "Промокод недействителен"
     )
     fee = c["fee"] if o.delivery and amount < c["free"] else 0
     menu = {i["id"]:i for i in c["items"] if not i.get("hidden")}
@@ -83,8 +83,13 @@ def quote(c, o, discount=0):
     for a,b,n,m in [(1,6,"Margherita","Limonata"),(2,5,"Diavola","Tiramisù")]:
         if menu.get(a,{}).get("name")==n and menu.get(b,{}).get("name")==m:
             paired += min(o.cart.get(str(a),0),o.cart.get(str(b),0))*(menu[a]["price"]+menu[b]["price"])
-    rate = max(discount, c["percent"] if o.promo else 0)
+    rate = max(discount, special["rate"] if special else c["percent"] if o.promo else 0)
     saved = max(amount*rate, paired*10)
-    total = (amount*100-saved)/100 + fee
+    due = (amount + fee)*100 - saved
+    gift = min(due, special["balance"]) if special else 0
+    if special and special["rate"]:
+        check(special["rate"] > discount and amount*special["rate"] > paired*10,
+              "Уже действует более выгодная скидка")
+    total = (due - gift)/100
     check(o.expected is None or total == o.expected, "Цена изменилась. Обновите меню")
-    return dict(discount=rate if amount*rate>=paired*10 else 0, savings=saved/100, lines=lines, total=total, fee=fee, currency=c["currency"])
+    return dict(giftCents=gift, discount=rate if amount*rate>=paired*10 else 0, savings=saved/100, lines=lines, total=total, fee=fee, currency=c["currency"])

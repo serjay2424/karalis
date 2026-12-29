@@ -99,7 +99,7 @@ def flow(user, state, action, text, name):
             for i in c["items"]
             if not i.get("hidden")
         ]
-        welcome = f'{c["name"]} · {c["city"]}\n{c["address"]}\n{c["open"]}:00–{c["close"]}:00\nВыберите товар для добавления'
+        welcome = f'{c["name"]} · {c["city"]}\n{c["address"]}\n{api.venue.hours_label(c)}\nВыберите товар для добавления'
         return welcome, items + HOME[1:] if action else HOME
     if action.startswith("build:"):
         code = action.split(":",1)[1]
