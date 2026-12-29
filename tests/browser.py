@@ -149,6 +149,58 @@ def check_order(browser, url, key, out):
         owner.close()
 
 
+def check_demo_handoff(browser, url, out):
+    """Follow a single demo order from a guest's phone to the operator queue."""
+    context = browser.new_context(viewport={"width": 1360, "height": 900},
+                                  reduced_motion="reduce", locale="en-US")
+    context.add_init_script("localStorage.language = 'en'")
+    guest = context.new_page()
+    guest.set_default_timeout(10000)
+    try:
+        guest.goto(url)
+        guest.wait_for_function("""() => document.querySelector('.hero img')?.naturalWidth
+            && [...document.querySelectorAll('article img')].slice(0, 4)
+                .every(img => img.naturalWidth > 0)""")
+        snapshot(guest, out / "tour-menu.png")
+        guest.set_viewport_size({"width": 414, "height": 876})
+        guest.reload()
+        guest.locator("article").filter(has=guest.locator("#fav1")).locator("footer button").click()
+        guest.locator("#half").select_option("2")
+        guest.locator('input[name="crust"][value="1"] + span').click()
+        expect(guest.locator("#buy")).to_contain_text("28")
+        guest.wait_for_function("() => document.querySelector('#halfPhoto').naturalWidth > 0")
+        guest.locator("dialog").evaluate("el => el.scrollTop = 0")
+        snapshot(guest, out / "tour-pizza.png")
+        guest.locator("#buy").click()
+        guest.locator("#quickBag").click()
+        guest.locator("#continueOrder").click()
+        guest.locator('[name="method"]').select_option("p")
+        guest.locator("#stepNext").click()
+        expect(guest.locator("#reviewStep")).to_contain_text("Diavola")
+        snapshot(guest, out / "tour-review.png")
+        guest.locator("#stepNext").click()
+        guest.locator(".orderDone .red").click()
+        expect(guest.locator(".trail [aria-current] span")).to_have_text("1")
+
+        owner = context.new_page()
+        owner.goto(url + "#admin")
+        expect(owner.locator(".ticket")).to_have_count(1)
+        owner.locator(".ticket .red").click()
+        expect(owner.locator(".ticket .status1")).to_be_visible()
+        guest.bring_to_front()
+        expect(guest.locator(".trail [aria-current] span")).to_have_text("2")
+        snapshot(guest, out / "tour-tracking.png")
+        owner.bring_to_front()
+        owner.locator('button[onclick="samples()"]').click()
+        expect(owner.locator(".ticket")).to_have_count(18)
+        snapshot(owner, out / "tour-queue.png")
+        owner.get_by_role("button", name="Аналитика").click()
+        expect(owner.locator("#report")).to_be_visible()
+        snapshot(owner, out / "tour-report.png")
+    finally:
+        context.close()
+
+
 def run(engine):
     out = Path("browser-results") / engine
     out.mkdir(parents=True, exist_ok=True)
@@ -163,6 +215,7 @@ def run(engine):
         with serve(["http.server", "8764", "--bind", "127.0.0.1", "--directory", str(demo)],
                    "http://127.0.0.1:8764/") as url:
             check_demo(browser, url, out)
+            check_demo_handoff(browser, url, out)
         key = secrets.token_hex(32)
         with serve(["uvicorn", "backend.server:app", "--port", "8765"], "http://127.0.0.1:8765/",
                    DB=str(Path(tmp) / "orders.db"), ADMIN_KEY=key, BOT_TOKEN="", ADMIN_CHAT="") as url:
