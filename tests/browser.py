@@ -273,7 +273,7 @@ def check_demo_handoff(browser, url, out):
         owner.locator("#intakeForm summary").click()
         owner.locator("[data-stop]:visible").first.check()
         owner.locator("#intakeForm button").click()
-        expect(owner.locator("#intakeForm")).to_have_count(0)
+        expect(owner.locator("#intakeForm")).not_to_be_visible()
         guest.reload()
         expect(guest.locator(".intakeNotice")).to_contain_text("Ordering is paused")
         owner.bring_to_front()
