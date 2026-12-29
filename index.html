@@ -5309,7 +5309,7 @@ async function save() {
   message("Сохранено");
 }
 async function start() {
-  c = { ...defaults, ...(await api("menu")) };
+  c = { ...defaults, ...(await api(demo && staff ? "manage" : "menu")) };
   if (
     !staff &&
     !localStorage.language &&
@@ -5809,13 +5809,17 @@ function renderPanel(list) {
     );
   if (panelTab === "delivery") list = active.filter((o) => o.delivery);
 
+  const load = kitchenLoad(active);
+  const notice = c.paused ? "Приём заказов приостановлен" :
+    c.kitchenLimit && ["queue","kitchen","delivery"].includes(panelTab) ?
+      (load >= c.kitchenLimit ? "Кухня загружена" : "На кухне") + " · " + load + " / " + c.kitchenLimit : "";
   const controls = demo
     ? '<button onclick="switchMode(false)">В магазин</button><button onclick="samples()">Пример данных</button><button onclick="resetDemo()">Сбросить демо</button>'
     : '<button onclick="location.reload()">Выйти</button>';
   root.innerHTML = `<small>${owner ? esc(c.name) : esc(member.name)} · ${roleNames[member.role]}</small> <small id="sync"></small><div class="row"><h2>${kitchen ? "Кухня" : "Управление"}</h2><button onclick="orders()">Обновить</button></div>
  <nav>${tabs.map(([id, title]) => `<button class="${panelTab === id ? "on" : ""}" onclick="panelTab='${id}';searchTerm='';queueFilter='all';orders()">${title}</button>`).join("")}
  </nav><div class="actions">${demo&&owner?'<button onclick="qrMenu()">QR-меню</button>':""}${owner ? '<button onclick="intakeSettings()">Приём заказов</button><button class="launchBuilder" onclick="wizard()">Конструктор</button><button onclick="openSettings()">Меню и город</button>' : ""}
- ${owner && !demo ? '<button onclick="team()">Сотрудники</button><button onclick="audit()">Журнал</button>' : ""}${controls}</div><div id="view"></div>`;
+ ${owner && !demo ? '<button onclick="team()">Сотрудники</button><button onclick="audit()">Журнал</button>' : ""}${controls}</div>${owner && notice ? `<div class="intakeNotice" role="status">${esc(notice)}</div>` : ""}<div id="view"></div>`;
   if (kitchen || panelTab === "kitchen") return kitchenBoard(list);
   kitchenSeen = null;
   if (owner && panelTab === "stock") return inventory();

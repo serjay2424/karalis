@@ -215,9 +215,9 @@ def check_demo_handoff(browser, url, out):
         expect(owner.locator(".kdsCard")).to_have_count(3)
         expect(owner.locator(".kdsCard time").first).to_have_text(re.compile(r"^\d+:\d\d$"))
         snapshot(owner, out / "kitchen.png")
-        owner.evaluate("""window.print = () => {
+        owner.evaluate("""() => { window.print = () => {
             window.slip = document.querySelector('#prepSlip').textContent
-        }""")
+        }}""")
         owner.get_by_role("button", name="Печать чека").first.click()
         assert "Кухня" in owner.evaluate("window.slip")
         expect(owner.locator("#prepSlip")).to_have_count(0)
@@ -276,6 +276,12 @@ def check_demo_handoff(browser, url, out):
         expect(owner.locator("#intakeForm")).to_have_count(0)
         guest.reload()
         expect(guest.locator(".intakeNotice")).to_contain_text("Ordering is paused")
+        owner.bring_to_front()
+        owner.reload()
+        expect(owner.locator(".intakeNotice")).to_contain_text("приостановлен")
+        owner.get_by_role("button", name="Склад и расходы", exact=True).click()
+        owner.get_by_role("button", name="Рецептуры", exact=True).click()
+        assert owner.locator("#ledger .stockrow").count() >= 30
     finally:
         context.close()
 
