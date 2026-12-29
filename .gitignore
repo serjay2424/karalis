@@ -12,3 +12,6 @@ __pycache__/
 
 Karalis.html
 browser-results/
+/secrets/
+/snapshots/
+*.partial

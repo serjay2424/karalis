@@ -1,7 +1,12 @@
 from . import pantry, protection, venue, pricing
 from .pricing import Order, quote
 from .validation import check
-import hashlib, hmac, json, os, re, secrets, sqlite3, time
+from .operations import secret
+from cryptography.exceptions import InvalidSignature
+from cryptography.hazmat.primitives import hashes
+from cryptography.hazmat.primitives.twofactor.totp import TOTP
+from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
+import base64, hashlib, json, os, re, secrets, sqlite3, time
 from contextlib import contextmanager
 from datetime import datetime, timedelta
 from pathlib import Path
@@ -14,9 +19,25 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 DB = os.getenv("DB", "orders.db")
-TOKEN = os.getenv("BOT_TOKEN", "")
-ADMIN = os.getenv("ADMIN_KEY", "")
+# Telegram production public key from https://core.telegram.org/bots/webapps
+TELEGRAM_KEY = Ed25519PublicKey.from_public_bytes(bytes.fromhex(
+    "e7bf03a2fa4602af4580703d88dda5bb59f32ed8b02a56c187fe7d34caed242d"))
+BOT_ID = os.getenv("BOT_ID", "")
+if BOT_ID and not re.fullmatch(r"[1-9][0-9]{0,18}", BOT_ID):
+    raise RuntimeError("BOT_ID must be the numeric bot identifier")
+ADMIN = secret("ADMIN_KEY")
+OTP = secret("ADMIN_TOTP")
+if os.getenv("REQUIRE_OWNER_OTP","0") != "0" and not OTP:
+    raise RuntimeError("Owner two-factor authentication is required but not configured")
+if OTP and (not ADMIN or not re.fullmatch("[A-Z2-7]{32}",OTP)):
+    raise RuntimeError("Set an owner key and a 32-character Base32 TOTP secret")
 CHAT = os.getenv("ADMIN_CHAT", "")
+if ADMIN and (len(ADMIN) < 32 or len(set(ADMIN)) < 8 or not ADMIN.isascii()
+              or not ADMIN.isprintable() or ADMIN != ADMIN.strip()):
+    raise RuntimeError("Set ADMIN_KEY to a random token of at least 32 ASCII characters")
+if CHAT and not re.fullmatch(r"[1-9][0-9]{0,18}", CHAT):
+    raise RuntimeError("ADMIN_CHAT must be a positive private chat ID")
+protection.trusted_peers(os.getenv("FORWARDED_ALLOW_IPS", ""))
 app = FastAPI(title="OrderFlow", docs_url=None, redoc_url=None, openapi_url=None)
 protection.install(app)
 app.mount("/static", StaticFiles(directory="static"))
@@ -37,6 +58,11 @@ def connect():
 
 with connect() as db:
     db.executescript("""
+    CREATE TABLE IF NOT EXISTS owner_logins(digest TEXT PRIMARY KEY, expires INTEGER);
+    CREATE TABLE IF NOT EXISTS otp_clock(id INTEGER PRIMARY KEY, counter INTEGER);
+    CREATE TABLE IF NOT EXISTS intake_events(action TEXT, subject TEXT, expires INTEGER);
+    CREATE INDEX IF NOT EXISTS intake_subject ON intake_events(action, subject);
+    CREATE INDEX IF NOT EXISTS intake_expiry ON intake_events(expires);
     CREATE TABLE IF NOT EXISTS settings (id INTEGER PRIMARY KEY, value TEXT);
     CREATE TABLE IF NOT EXISTS orders (
       id INTEGER PRIMARY KEY AUTOINCREMENT, owner TEXT, request TEXT, body TEXT,
@@ -74,19 +100,23 @@ def identity(key, init):
     try:
         if len(init)>8192:
             raise ValueError()
-        parts=parse_qsl(init,keep_blank_values=True,max_num_fields=40)
+        parts=parse_qsl(init,keep_blank_values=True,max_num_fields=40,strict_parsing=True,errors="strict")
         params=dict(parts)
-        if len(params)!=len(parts):
+        if len(params)!=len(parts) or any(
+            not re.fullmatch("[A-Za-z0-9_]+", k) or "\n" in v or "\r" in v for k,v in parts
+        ):
             raise ValueError()
-        signature = params.pop("hash")
-        data = "\n".join(f"{k}={params[k]}" for k in sorted(params))
-        secret = hmac.digest(b"WebAppData", TOKEN.encode(), "sha256")
-        valid = hmac.compare_digest(
-            hmac.digest(secret, data.encode(), "sha256").hex(), signature
-        )
-        if TOKEN and valid and 0 <= time.time() - int(params["auth_date"]) < 86400:
-            return str(int(json.loads(params["user"])["id"]))
-    except (ValueError, KeyError, TypeError, OverflowError):
+        signature = params.pop("signature")
+        params.pop("hash", None)
+        if not BOT_ID or not re.fullmatch(r"[A-Za-z0-9_-]{86}(?:==)?", signature):
+            raise ValueError()
+        data = BOT_ID + ":WebAppData\n" + "\n".join(f"{k}={params[k]}" for k in sorted(params))
+        TELEGRAM_KEY.verify(base64.urlsafe_b64decode(signature.rstrip("=")+"=="), data.encode())
+        if 0 <= time.time() - int(params["auth_date"]) < 3600:
+            uid = json.loads(params["user"])["id"]
+            if type(uid) is int and 0 < uid < 2**53:
+                return str(uid)
+    except (InvalidSignature, ValueError, KeyError, TypeError, OverflowError, RecursionError):
         pass
     raise HTTPException(401, "Откройте приложение заново")
 
@@ -95,12 +125,59 @@ def config(db):
     return json.loads(db.execute("SELECT value FROM settings WHERE id=1").fetchone()[0])
 
 
+def invalid_key():
+    raise HTTPException(403, "Неверный ключ", headers={"X-Internal-Invalid-Key":"1"})
+
+
+def owner_digest(key):
+    # Rotation of either credential also invalidates all previously issued sessions.
+    return hashlib.sha256((ADMIN+"\0"+OTP+"\0"+key).encode()).hexdigest()
+
+
+def is_owner(key, db):
+    if not ADMIN or not key:
+        return False
+    if not OTP:
+        return secrets.compare_digest(key.encode(), ADMIN.encode())
+    return bool(db.execute("SELECT 1 FROM owner_logins WHERE digest=? AND expires>?",
+                           (owner_digest(key), int(time.time()))).fetchone())
+
+
 def admin(key):
-    check(
-        ADMIN and secrets.compare_digest(key.encode(), ADMIN.encode()),
-        "Неверный ключ",
-        403,
-    )
+    with connect() as db:
+        if not is_owner(key, db):
+            invalid_key()
+
+
+@app.post("/api/login")
+def login(data: dict, x_admin: str = Header("")):
+    if not ADMIN or not x_admin:
+        invalid_key()
+    with connect() as db:
+        if not OTP or not secrets.compare_digest(x_admin.encode(), ADMIN.encode()):
+            return {"member":authorize(db,x_admin)}
+        code = data.get("otp")
+        if not isinstance(code,str) or not re.fullmatch("[0-9]{6}", code):
+            invalid_key()
+        db.execute("BEGIN IMMEDIATE")
+        now = int(time.time())
+        totp = TOTP(base64.b32decode(OTP),6,hashes.SHA1(),30)
+        row = db.execute("SELECT counter FROM otp_clock WHERE id=1").fetchone()
+        for step in (now//30,now//30-1):
+            if (not row or step > row[0]) and secrets.compare_digest(totp.generate(step*30),code.encode()):
+                db.execute("INSERT OR REPLACE INTO otp_clock VALUES(1,?)",(step,))
+                db.execute("DELETE FROM owner_logins WHERE expires<=?",(now,))
+                token = secrets.token_urlsafe(32)
+                db.execute("INSERT INTO owner_logins VALUES(?,?)",(owner_digest(token),now+3600))
+                return {"member":authorize(db,token),"session":token}
+    invalid_key()
+
+
+@app.post("/api/logout")
+def logout(x_admin: str = Header("")):
+    with connect() as db:
+        db.execute("DELETE FROM owner_logins WHERE digest=?",(owner_digest(x_admin),))
+    return True
 
 
 class Employee(BaseModel):
@@ -113,12 +190,13 @@ def digest(key):
 
 
 def authorize(db, key):
-    if ADMIN and secrets.compare_digest(key.encode(), ADMIN.encode()):
+    if is_owner(key, db):
         return {"role": "owner", "name": "Владелец", "id": 0}
     row = db.execute(
         "SELECT id,name,role FROM employees WHERE digest=? AND active=1", (digest(key),)
     ).fetchone()
-    check(ADMIN and row, "Неверный ключ", 403)
+    if not ADMIN or not row:
+        invalid_key()
     return dict(row)
 
 
@@ -193,6 +271,7 @@ def storefront(db, c):
 @app.get("/api/menu")
 def menu():
     with connect() as db:
+        db.execute("BEGIN")
         c = config(db)
         c, _ = storefront(db, c)
         reason = intake(db, c)
@@ -214,7 +293,7 @@ def edit(c: dict, x_admin: str = Header("")):
     try:
         ZoneInfo(c["timezone"])
         venue.validate(c)
-        check(not c["promo"].upper().startswith("K-"), "Reserved prefix")
+        check(not c["promo"].strip().upper().startswith("K-"), "Reserved prefix")
         check(protection.validate_profile(c), "Invalid profile")
         check(set(c) <= set(json.loads(Path("business.json").read_text(encoding="utf8"))) |
               {"country","kind","tagline","about","language","accent","secondary",
@@ -299,7 +378,7 @@ def edit(c: dict, x_admin: str = Header("")):
 
 
 def enqueue(db, target, msg, buttons=None):
-    if TOKEN and target and str(target).lstrip("-").isdigit():
+    if BOT_ID and target and re.fullmatch(r"[1-9][0-9]{0,18}",str(target)):
         db.execute(
             "INSERT INTO outbox(target,message,buttons) VALUES(?,?,?)",
             (target, msg, json.dumps(buttons)),
@@ -333,6 +412,7 @@ def place(owner, o):
             )
             return row["id"]
         c = config(db)
+        protection.quota(db, "order", owner, 8)
         reason = intake(db, c)
         check(not reason, reason, 423)
         check(o.menuRevision is None or o.menuRevision == c.get("revision", 0),
@@ -392,15 +472,16 @@ def create(o: Order, x_key: str = Header(""), x_init: str = Header("")):
     return place(identity(x_key, x_init), o)
 
 
-def history(owner=None):
+def history(owner):
+    check(bool(owner), "Нет сессии", 401)
     with connect() as db:
         rows = db.execute(
-            "SELECT * FROM orders WHERE ? IS NULL OR owner=? ORDER BY id DESC LIMIT 200",
-            (owner, owner),
+            "SELECT * FROM orders WHERE owner=? ORDER BY id DESC LIMIT 200",
+            (owner,),
         )
         return [
             dict(
-                **{k:v for k,v in json.loads(r["body"]).items() if k != "dishSales"},
+                **{k:v for k,v in json.loads(r["body"]).items() if k not in ("dishSales", "promo")},
                 id=r["id"],
                 status=r["status"],
                 created=r["created"],
@@ -513,7 +594,11 @@ def orders(
     return history(identity(x_key, x_init))
 
 
-def change(n, s, owner=None, staff_key=None):
+def change(n, s, owner=None, staff_key=None, *, telegram_actor=None):
+    if telegram_actor is not None:
+        check(CHAT and telegram_actor == CHAT, "Недостаточно прав", 403)
+    else:
+        check(bool(owner) or bool(staff_key), "Недостаточно прав", 403)
     with connect() as db:
         db.execute("BEGIN IMMEDIATE")
         r = db.execute("SELECT * FROM orders WHERE id=?", (n,)).fetchone()
@@ -631,6 +716,7 @@ def reserve_table(data: dict, x_key: str = Header(""), x_init: str = Header(""))
     owner = identity(x_key, x_init)
     with connect() as db:
         db.execute("BEGIN IMMEDIATE")
+        protection.quota(db, "booking", owner, 3, 3600)
         return venue.book(db, config(db), owner, data)
 
 

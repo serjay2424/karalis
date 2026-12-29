@@ -47,7 +47,7 @@ Select **Пример данных** to populate the dashboard with fictional or
 
 The QR cards point to the public demo. Reissue them for a real venue. Delivery times are estimates. Payment is on receipt. The project targets one location.
 
-**v16.0** · Python · FastAPI · SQLite · JavaScript · Docker Compose · Telegram Mini App
+**v16.3** · Python · FastAPI · SQLite · JavaScript · Docker Compose · Telegram Mini App
 
 ## Verification
 
@@ -74,10 +74,12 @@ Clone the repository and run these commands from its root with Docker Compose in
 git clone https://github.com/serjay2424/karalis.git
 cd karalis
 cp .env.example .env
-python -c "import secrets; print(secrets.token_hex(32))"
+python -m backend.provision admin
 ```
 
-Set `ADMIN_KEY` in your local `.env` to the generated value. Keep that file private.
+Before upgrading an existing Docker volume, see [security and migration notes](docs/security-ru.md).
+
+Open `secrets/admin_key` privately to sign in. Keep this directory out of source control. To enable owner two-factor login run `python -m backend.provision otp`, enroll the secret in an authenticator and use `docker compose -f compose.yaml -f compose.otp.yaml` for every Compose command.
 
 ```sh
 docker compose up --build -d
@@ -85,13 +87,13 @@ docker compose up --build -d
 
 Open the [storefront](http://localhost:8000/) and [admin panel](http://localhost:8000/admin) in separate tabs. Place a pickup order and accept it in the panel. Outside opening hours, choose tomorrow at noon in the store's time zone. Stop with `docker compose down` to retain the database volume.
 
-For Telegram, configure `BOT_TOKEN`, `ADMIN_CHAT` and the HTTPS address of your own FastAPI deployment in `APP_URL`. Run `docker compose --profile telegram up --build -d`. The Pages demo cannot receive bot orders.
+For Telegram, run `python -m backend.provision bot` locally. Set the displayed numeric `BOT_ID`, private `ADMIN_CHAT` and HTTPS `APP_URL` in `.env`. Only the worker mounts the bot token. Run `docker compose --profile telegram up --build -d`. The Pages demo cannot receive bot orders.
 
 This is a single-location pilot. Payment is on receipt. Delivery times are estimates. Before serving customers, configure HTTPS, restrict staff access, test Telegram delivery and verify backups.
 
 ## Development and tests
 
-Use Python 3.12 in a virtual environment and Node.js 20 or newer. For a local server without Docker, export the environment variables first and run `python -m uvicorn backend.server:app`. Start the optional worker separately with `python -m backend.bot`.
+Use Python 3.12 in a virtual environment and Node.js 20 or newer. For a local server without Docker, export the environment variables first and run `python -m uvicorn backend.server:app`. Use `ADMIN_KEY_FILE` and optionally `ADMIN_TOTP_FILE` for the web service. Start the optional worker separately with `python -m backend.bot` and `BOT_TOKEN_FILE` in its own environment. Set `BOT_ID` and `ADMIN_CHAT` in both.
 
 ```sh
 python -m pip install -r requirements.txt

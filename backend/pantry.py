@@ -21,6 +21,7 @@ def initialize(db):
     CREATE TABLE IF NOT EXISTS pantry(id INTEGER PRIMARY KEY,data TEXT);
     CREATE TABLE IF NOT EXISTS costing(order_id INTEGER PRIMARY KEY, usage TEXT, cost REAL, posted INTEGER DEFAULT 0);
     """)
+    db.execute("BEGIN IMMEDIATE")
     if not db.execute("SELECT 1 FROM pantry WHERE id=1").fetchone():
         book=json.loads(Path("pantry.json").read_text(encoding="utf8"))
         row=db.execute("SELECT value FROM settings WHERE id=1").fetchone()

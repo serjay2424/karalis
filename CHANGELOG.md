@@ -1,5 +1,23 @@
 # Karalis releases
 
+## v16.3 · Release safeguards
+
+- Check tracked files and the Pages artifact for private files and common credential formats.
+- Restrict trusted proxy configuration to individual addresses. Keep Telegram transport details out of exceptions.
+- Verify that daily snapshots can be restored in isolation before rotating older copies.
+
+## v16.2 · Isolated credentials and backups
+
+- Verify Mini App data with Telegram's Ed25519 production public key and BOT_ID. Clients must supply a signature.
+- Restrict bot and owner secrets to their respective containers and verify bot identity and polling settings on startup.
+- Add optional time-based two-factor login for owners and daily SQLite snapshots in a network-isolated container.
+
+## v16.1 · Security and deployment
+
+- Enforce explicit actors, stronger administrator credentials, signed Telegram identity validation and a one-hour Mini App session window.
+- Apply transactional ordering and booking quotas, normalize phone numbers for overlapping reservations and restrict the container runtime.
+- See the migration notes before restarting an existing deployment.
+
 ## v16.0 · Reservations and venue operations
 
 - Reserve and cancel tables, set weekly opening hours and override individual dates.

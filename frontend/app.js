@@ -215,10 +215,12 @@ async function api(path, body, method) {
     return list[0].id;
   }
   const r = await fetch("/api/" + path, {
+    redirect: "error",
+    credentials: "omit",
     method: method || (body ? "POST" : "GET"),
     headers: {
       "Content-Type": "application/json",
-      "X-Key": staff ? "" : session,
+      "X-Key": staff || tg?.initData ? "" : session,
       "X-Init": staff ? "" : tg?.initData || "",
       "X-Admin": staff ? key : "",
     },
@@ -229,7 +231,7 @@ async function api(path, body, method) {
     r.status === 403 &&
     staff &&
     key &&
-    ["orders", "me", "records", "pantry", "pantry?available=true", "manage", "couriers"].includes(path)
+    ["orders", "login", "me", "records", "pantry", "pantry?available=true", "manage", "couriers", "team", "log", "bookings", "vouchers"].includes(path)
   ) {
     key = "";
     generation++;
@@ -693,7 +695,7 @@ async function start() {
           passive: true,
         });
       setInterval(() => {
-        if (key && Date.now() - lastActive >= 15 * 60 * 1000) location.reload();
+        if (key && Date.now() - lastActive >= 15 * 60 * 1000) logout();
       }, 15000);
       window.addEventListener("pageshow", (event) => {
         if (event.persisted) location.reload();
@@ -711,14 +713,14 @@ async function start() {
       );
     if (demo) return orders();
     root.innerHTML =
-      '<h2>Управление</h2><input id="pass" type="password" autocomplete="off" placeholder="Личный ключ"><button onclick="login()">Войти</button>';
+      '<h2>Управление</h2><input id="pass" type="password" autocomplete="off" placeholder="Личный ключ"><input id="ownerOtp" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="Код 2FA, если включён"><button onclick="login()">Войти</button>';
   } else {
     for (const k of Object.keys(cart)) if (!available(k)) delete cart[k];
     shop();
     const toolbar=document.createElement("div");
     toolbar.className="storeTools";
     root.before(toolbar);
-    if(demo)toolbar.innerHTML=`<span class="versionLabel">${lang==="ru"?"Демо":"Demo"} · v16.0</span><div class="demo"><button onclick="switchMode(true)">${tr("Управление")}</button></div>`;
+    if(demo)toolbar.innerHTML=`<span class="versionLabel">${lang==="ru"?"Демо":"Demo"} · v16.3</span><div class="demo"><button onclick="switchMode(true)">${tr("Управление")}</button></div>`;
     const language=document.querySelector(".language");
     toolbar.append($("theme"),language);
     if(location.hash==="#menu"){
@@ -1109,10 +1111,24 @@ const roleNames = {
   courier: "Курьер",
   kitchen: "Кухня",
 };
+async function logout() {
+  const ending = api("logout",{}).catch(()=>{});
+  key = "";
+  generation++;
+  modal.close();
+  root.replaceChildren();
+  await Promise.race([ending,new Promise(resolve=>setTimeout(resolve,1500))]);
+  location.reload();
+}
 async function login() {
   key = $("pass").value.trim();
+  $("pass").value = "";
   if (!key) return message("Введите ключ");
-  member = await api("me");
+  const otp = $("ownerOtp").value.trim();
+  $("ownerOtp").value = "";
+  const auth = await api("login",{otp});
+  key = auth.session || key;
+  member = auth.member;
   panelTab = "queue";
   if (member.role === "owner") c = await ownerProfile();
   await orders();
@@ -1148,7 +1164,7 @@ function renderPanel(list) {
       (load >= c.kitchenLimit ? "Кухня загружена" : "На кухне") + " · " + load + " / " + c.kitchenLimit : "";
   const controls = demo
     ? '<button onclick="switchMode(false)">В магазин</button><button onclick="samples()">Пример данных</button><button onclick="resetDemo()">Сбросить демо</button>'
-    : '<button onclick="location.reload()">Выйти</button>';
+    : '<button onclick="logout()">Выйти</button>';
   root.innerHTML = `<small>${owner ? esc(c.name) : esc(member.name)} · ${roleNames[member.role]}</small> <small id="sync"></small><div class="row"><h2>${kitchen ? "Кухня" : "Управление"}</h2><button onclick="orders()">Обновить</button></div>
  <nav>${tabs.map(([id, title]) => `<button class="${panelTab === id ? "on" : ""}" onclick="panelTab='${id}';searchTerm='';queueFilter='all';orders()">${title}</button>`).join("")}
  </nav><div class="actions">${demo&&owner?'<button onclick="qrMenu()">QR-меню</button>':""}${owner ? '<button onclick="intakeSettings()">Приём заказов</button><button onclick="bookingPanel()">Брони</button><button onclick="voucherPanel()">Промокоды и сертификаты</button><button onclick="hoursEditor()">График</button><button class="launchBuilder" onclick="wizard()">Конструктор</button><button onclick="openSettings()">Меню и город</button>' : ""}

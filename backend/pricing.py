@@ -2,22 +2,22 @@
 
 import re
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, StrictInt
 
 from .validation import check
 
 
 class Order(BaseModel):
     request: str = Field(min_length=8, max_length=80)
-    cart: dict[str, int] = Field(min_length=1, max_length=50)
+    cart: dict[str, StrictInt] = Field(min_length=1, max_length=50)
     name: str = Field(min_length=1, max_length=80)
     phone: str = Field(max_length=30)
-    delivery: bool
+    delivery: bool = Field(strict=True)
     address: str = Field("", max_length=250)
     comment: str = Field("", max_length=300)
     promo: str = Field("", max_length=40)
     slot: str = Field("",max_length=32)
-    card: bool = False
+    card: bool = Field(False, strict=True)
     menuRevision: int | None = Field(None, ge=0)
     expected: float | None = Field(None,ge=0,allow_inf_nan=False)
 
@@ -28,7 +28,7 @@ def toppings(c):
 
 def product(c, key):
     match = re.fullmatch(r"([0-9]+)(?:[+]|:(25|30|35):([01]):([0-9]{1,2}):([0-9]{1,3})(?::([01]):([0-9]+))?)?", key)
-    check(match, "Некорректный товар")
+    check(match and len(key)<=80, "Некорректный товар")
     code, size, dough, add, remove, crust, second = match.groups()
     item = next((i for i in c["items"] if str(i["id"]) == code), None)
     check(item and not item.get("hidden"), "Позиция недоступна")

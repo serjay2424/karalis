@@ -58,3 +58,6 @@ const margins=ctx.dishMargins([{total:32,fee:5,dishSales:[
 assert.equal(margins[0].revenue,1800);
 assert.equal(margins[0].cost,700);
 assert.equal(margins[1].cost,null);
+
+assert.equal(vm.runInContext(`esc("A & B <3 ' > " + String.fromCharCode(34))`,ctx),
+  "A &amp; B &lt;3 &#39; &gt; &quot;");

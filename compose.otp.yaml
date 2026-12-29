@@ -1,0 +1,8 @@
+services:
+  web:
+    environment:
+      ADMIN_TOTP_FILE: /run/secrets/admin_totp
+    secrets: [admin_totp]
+secrets:
+  admin_totp:
+    file: ./secrets/admin_totp

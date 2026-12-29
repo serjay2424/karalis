@@ -20,7 +20,7 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
     reg.addEventListener("updatefound",()=>{
       const worker=reg.installing;
       worker?.addEventListener("statechange",()=>{
-        if(worker.state==="installed")notify();
+        if(worker.state==="installed")setTimeout(notify,0);
       });
     });
     document.addEventListener("visibilitychange",()=>{

@@ -3,15 +3,19 @@ from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 from fastapi.testclient import TestClient
 
+import secrets
+TEST_ADMIN = secrets.token_hex(32)
 tmp = tempfile.TemporaryDirectory()
 os.environ.update(
-    DB=tmp.name + "/test.db", ADMIN_KEY="test", BOT_TOKEN="mock", ADMIN_CHAT="999"
+    ADMIN_KEY_FILE="", ADMIN_TOTP_FILE="", ADMIN_TOTP="", REQUIRE_OWNER_OTP="0",
+    BOT_TOKEN="", BOT_TOKEN_FILE="", APP_URL="", FORWARDED_ALLOW_IPS="",
+    DB=tmp.name + "/test.db", ADMIN_KEY=TEST_ADMIN, BOT_ID="23456", ADMIN_CHAT="999"
 )
 from backend import server, bot, pricing
 
 client = TestClient(server.app)
 user = {"X-Key": "a" * 32}
-admin = {"X-Admin": "test"}
+admin = {"X-Admin": TEST_ADMIN}
 slot = (datetime.now(ZoneInfo("Asia/Tbilisi")) + timedelta(days=1)).strftime(
     "%Y-%m-%dT12:00"
 )
@@ -29,8 +33,11 @@ data = dict(
 
 
 class Tests(unittest.TestCase):
+    def setUp(self):
+        self.headers = {"X-Key": secrets.token_hex(16)}
+
     def post(self, **extra):
-        return client.post("/api/orders", headers=user, json={**data, **extra})
+        return client.post("/api/orders", headers=self.headers, json={**data, **extra})
 
     def test_conflicting_retry(self):
         request = "retry-after-timeout"
@@ -71,7 +78,7 @@ class Tests(unittest.TestCase):
     def test_pickup_drops_previous_address(self):
         result = self.post(request="pickup-private", delivery=False, expected=19.8)
         self.assertEqual(result.status_code, 200)
-        row = next(o for o in client.get("/api/orders", headers=user).json()
+        row = next(o for o in client.get("/api/orders", headers=self.headers).json()
                    if o["id"] == result.json())
         self.assertEqual(row["address"], "")
 
@@ -116,7 +123,7 @@ class Tests(unittest.TestCase):
                 client.post(f"/api/orders/{n}/{s}", headers=admin).status_code, 200
             )
         self.assertEqual(
-            client.post(f"/api/orders/{n}/6", headers=user).status_code, 403
+            client.post(f"/api/orders/{n}/6", headers=self.headers).status_code, 403
         )
 
     def test_invalid(self):
@@ -228,7 +235,7 @@ class BotLanguage(unittest.TestCase):
             self.assertEqual(state["lang"],lang)
             self.assertTrue(bot.translate("Итого 20 ₾",lang).endswith("20 ₾"))
         with patch.object(bot,"telegram") as transport:
-            message = {"chat":{"type":"private"},"from":{"id":42,"language_code":"it","first_name":"Demo"},"text":"/start"}
+            message = {"chat":{"type":"private","id":42},"from":{"id":42,"language_code":"it","first_name":"Demo"},"text":"/start"}
             bot.handle({"message":message})
             self.assertIn("Scegli un prodotto",transport.call_args.kwargs["text"])
             self.assertEqual(transport.call_args.kwargs["reply_markup"]["inline_keyboard"][1][0]["text"],"Carrello")
@@ -416,7 +423,7 @@ class OperationsTests(unittest.TestCase):
     def test_settings(self):
         from backend.operations import readiness
         self.assertEqual(len(readiness({})), 4)
-        env = dict(ADMIN_KEY="abcd1234"*5, BOT_TOKEN="mock", ADMIN_CHAT="123",
+        env = dict(ADMIN_KEY="abcd1234"*5, BOT_ID="23456", ADMIN_CHAT="123",
                    APP_URL="https://shop.example.org")
         self.assertEqual(readiness(env), [])
         self.assertEqual(readiness(dict(env, APP_URL="https://serjay2424.github.io/karalis/")), ["APP_URL"])
@@ -480,10 +487,10 @@ class IntakeTests(unittest.TestCase):
             for name, grams in book["recipes"]["1"].items():
                 book["stock"][name]["qty"] = grams
             server.pantry.save(db, book)
-        self.profile = server.manage("test")
+        self.profile = server.manage(TEST_ADMIN)
 
     def test_capacity_and_pause(self):
-        self.profile = server.edit(dict(self.profile, kitchenLimit=1), "test")
+        self.profile = server.edit(dict(self.profile, kitchenLimit=1), TEST_ADMIN)
         order = pricing.Order(**data)
         n = server.place("guest1", order)
         self.assertEqual(n, server.place("guest1", order))
@@ -491,17 +498,17 @@ class IntakeTests(unittest.TestCase):
             server.place("guest2", order)
         self.assertEqual(exc.exception.status_code, 423)
         for status in (1, 2, 3):
-            server.change(n, status)
+            server.change(n, status, staff_key=TEST_ADMIN)
         self.assertNotIn("intakeNotice", server.menu())
-        self.profile = server.edit(dict(self.profile, paused=True), "test")
+        self.profile = server.edit(dict(self.profile, paused=True), TEST_ADMIN)
         self.assertIn("приостановлен", bot.flow("guest2", {}, "menu", "", "")[0])
         with self.assertRaises(server.HTTPException):
             server.place("guest2", order)
-        server.edit(dict(self.profile, paused=False), "test")
+        server.edit(dict(self.profile, paused=False), TEST_ADMIN)
         self.assertGreater(server.place("guest2", order), n)
 
     def test_last_portion(self):
-        self.profile = server.edit(dict(self.profile, autoStop=True), "test")
+        self.profile = server.edit(dict(self.profile, autoStop=True), TEST_ADMIN)
         def visible():
             return 1 in [i["id"] for i in server.menu()["items"]]
         self.assertTrue(visible())
@@ -515,12 +522,12 @@ class IntakeTests(unittest.TestCase):
         def remaining():
             return client.get(endpoint, headers=admin).json()["stock"]["Тесто"]["qty"]
         self.assertEqual(remaining(), 0)
-        self.assertGreater(server.inventory("test")["stock"]["Тесто"]["qty"], 0)
+        self.assertGreater(server.inventory(TEST_ADMIN)["stock"]["Тесто"]["qty"], 0)
         server.change(n, 6, "guest")
-        self.assertEqual(remaining(), server.inventory("test")["stock"]["Тесто"]["qty"])
+        self.assertEqual(remaining(), server.inventory(TEST_ADMIN)["stock"]["Тесто"]["qty"])
         self.assertTrue(visible())
         self.profile["items"][0]["stopped"] = True
-        server.edit(self.profile, "test")
+        server.edit(self.profile, TEST_ADMIN)
         self.assertFalse(visible())
         with self.assertRaises(server.HTTPException):
             server.place("other", pricing.Order(**data))
@@ -537,7 +544,7 @@ class IntakeTests(unittest.TestCase):
         url = f"/api/bookings/{n}/cancel"
         self.assertEqual(client.post(url,headers=other,json={}).status_code,403)
         for i in range(11):
-            self.assertEqual(reserve({"X-Key":f"{i:032x}"}).status_code,200)
+            self.assertEqual(reserve({"X-Key":f"{i:032x}"},phone=f"5555555{i}").status_code,200)
         self.assertEqual(reserve(other).status_code,400)
         self.assertEqual(reserve(other,slot=slot[:11]+"13:30").status_code,200)
         self.assertEqual(client.post(url,headers=user,json={}).status_code,200)
@@ -546,11 +553,11 @@ class IntakeTests(unittest.TestCase):
 
     def test_schedule_exception(self):
         weekday = str(datetime.fromisoformat(slot).weekday())
-        profile = server.edit(dict(self.profile,hours={weekday:[]}),"test")
+        profile = server.edit(dict(self.profile,hours={weekday:[]}),TEST_ADMIN)
         with self.assertRaises(server.HTTPException):
             server.place("guest",pricing.Order(**data))
         profile["hours"][slot[:10]] = [12,13]
-        server.edit(profile,"test")
+        server.edit(profile,TEST_ADMIN)
         self.assertTrue(server.place("guest",pricing.Order(**data)))
         with self.assertRaises(server.HTTPException):
             server.reserve_table(dict(slot=slot,guests=1,name="Test",phone="123456789"),user["X-Key"],"")
@@ -558,24 +565,24 @@ class IntakeTests(unittest.TestCase):
 
     def test_certificate_balance_retry_and_void(self):
         self.assertEqual(client.get("/api/vouchers").status_code,403)
-        code = server.create_voucher(dict(kind="gift",amount=40),"test")
+        code = server.create_voucher(dict(kind="gift",amount=40),TEST_ADMIN)
         self.assertNotIn(code,str(server.menu()))
         order = pricing.Order(**{**data,"promo":code,"expected":0})
         n = server.place("guest",order)
         self.assertEqual(n,server.place("guest",order))
-        self.assertEqual(server.vouchers("test")[0]["balance"],1300)
+        self.assertEqual(server.vouchers(TEST_ADMIN)[0]["balance"],1300)
         self.assertNotIn("dishSales", server.history("guest")[0])
-        self.assertGreater(server.records("test")[0]["dishSales"][0]["cost"],0)
+        self.assertGreater(server.records(TEST_ADMIN)[0]["dishSales"][0]["cost"],0)
         with self.assertRaises(server.HTTPException):
             server.place("other",order)
         server.change(n,6,"guest")
-        self.assertEqual(server.vouchers("test")[0]["balance"],4000)
-        server.create_voucher(dict(disable=code),"test")
+        self.assertEqual(server.vouchers(TEST_ADMIN)[0]["balance"],4000)
+        server.create_voucher(dict(disable=code),TEST_ADMIN)
         with self.assertRaises(server.HTTPException):
             server.place("other",order)
 
     def test_personal_code(self):
-        code = server.create_voucher(dict(kind="personal",phone="+123456789",amount=20),"test")
+        code = server.create_voucher(dict(kind="personal",phone="+123456789",amount=20),TEST_ADMIN)
         order = pricing.Order(**{**data,"promo":code,"expected":22.6})
         with self.assertRaises(server.HTTPException):
             server.place("guest",order.model_copy(update={"phone":"999999999"}))
@@ -584,3 +591,233 @@ class IntakeTests(unittest.TestCase):
             server.place("other",order)
         server.change(n,6,"guest")
         self.assertGreater(server.place("other",order),n)
+
+    def test_gift_balance_claimed_once(self):
+        from concurrent.futures import ThreadPoolExecutor
+        from threading import Barrier
+        code = server.create_voucher(dict(kind="gift",amount=27),TEST_ADMIN)
+        order = pricing.Order(**{**data,"promo":code,"expected":0})
+        gate = Barrier(2)
+        def submit(owner):
+            gate.wait(timeout=5)
+            try:
+                return server.place(owner,order)
+            except server.HTTPException as exc:
+                self.assertEqual(exc.status_code,400)
+                return None
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            ids = list(pool.map(submit,["guest-a","guest-b"]))
+        self.assertEqual(ids.count(None),1)
+        self.assertEqual(server.vouchers(TEST_ADMIN)[0]["balance"],0)
+
+    def test_booking_quota_survives_cancellation(self):
+        for _ in range(3):
+            n = server.reserve_table(dict(slot=slot, name="Test", guests=2, phone="123456789"),
+                                     "e"*32, "")
+            server.cancel_booking(n, "", "e"*32, "")
+        with self.assertRaises(server.HTTPException) as error:
+            server.reserve_table(dict(slot=slot, name="Test", guests=2, phone="123456789"),
+                                 "e"*32, "")
+        self.assertEqual(error.exception.status_code,429)
+
+    def test_order_quota_and_owner_isolation(self):
+        for i in range(8):
+            order = pricing.Order(**{**data,"request":f"quota-test-{i}"})
+            n = server.place("quota-owner",order)
+        self.assertEqual(n,server.place("quota-owner",order))
+        for kwargs in ({}, {"owner":"unrelated"}, {"telegram_actor":"123"}):
+            with self.assertRaises(server.HTTPException):
+                server.change(n,6,**kwargs)
+        with self.assertRaises(server.HTTPException) as error:
+            server.place("quota-owner",pricing.Order(**data))
+        self.assertEqual(error.exception.status_code,429)
+        self.assertEqual(server.history("unrelated"),[])
+        self.assertFalse(any("promo" in o for o in server.history("quota-owner")))
+
+    def test_concurrent_last_table(self):
+        from concurrent.futures import ThreadPoolExecutor
+        from threading import Barrier
+        gate = Barrier(2)
+        def book(index):
+            if index >= 11:
+                gate.wait(timeout=5)
+            try:
+                return server.reserve_table(dict(slot=slot,name="Test",guests=2,phone=f"1234567{index}"),
+                                            f"{index:032x}", "")
+            except server.HTTPException as exc:
+                self.assertEqual(exc.status_code,400)
+                return None
+        for i in range(11):
+            self.assertIsNotNone(book(i))
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            self.assertEqual(list(pool.map(book,[11,12])).count(None),1)
+        self.assertEqual(len({r["seat"] for r in server.bookings(TEST_ADMIN,"","")}),12)
+
+
+class SecurityTests(unittest.TestCase):
+    def test_two_processes_initialize(self):
+        import subprocess, sys, sqlite3
+        with tempfile.TemporaryDirectory() as folder:
+            path = folder+"/start.db"
+            env = dict(os.environ,DB=path)
+            jobs = [subprocess.Popen([sys.executable,"-c","import backend."+module],env=env)
+                    for module in ("server","bot")]
+            self.assertEqual([j.wait(timeout=30) for j in jobs],[0,0])
+            db = sqlite3.connect(path)
+            try:
+                self.assertEqual(db.execute("SELECT count(*) FROM pantry").fetchone()[0],1)
+                self.assertEqual(db.execute("SELECT count(*) FROM settings").fetchone()[0],1)
+            finally:
+                db.close()
+
+    def test_telegram_init_identity(self):
+        import base64, json, time
+        from unittest.mock import patch
+        from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+        signing = Ed25519PrivateKey.generate()
+        self.enterContext(patch.object(server, "TELEGRAM_KEY", signing.public_key()))
+        from urllib.parse import urlencode
+        now = int(time.time())
+        def signed(uid, stamp=now, bot_id="23456"):
+            fields = dict(auth_date=str(stamp),user=json.dumps({"id":uid}),query_id="sample")
+            payload = "\n".join(f"{k}={fields[k]}" for k in sorted(fields))
+            sig = signing.sign((bot_id+":WebAppData\n"+payload).encode())
+            return urlencode({**fields,"signature":base64.urlsafe_b64encode(sig).decode().rstrip("="),"hash":"ignored"})
+        valid = signed(123)
+        self.assertEqual(server.identity("",valid),"123")
+        for value in (signed(123,now-3601),signed(123,now+60),signed(False),signed(0),signed(123,bot_id="123"),
+                      valid+"&query_id=sample",valid.replace("sample","other")):
+            with self.assertRaises(server.HTTPException) as error:
+                server.identity("e"*32,value)
+            self.assertEqual(error.exception.status_code,401)
+
+    def test_admin_budget_cross_route(self):
+        from backend import protection
+        self.assertEqual(protection.network("2001:db8::1"),protection.network("2001:db8::2"))
+        self.assertEqual(protection.network("::ffff:192.0.2.3"),"192.0.2.3")
+        window = protection.Window()
+        for _ in range(20):
+            window.allowed(("local","failed-admin"),20)
+        self.assertTrue(window.blocked(("local","failed-admin"),20))
+        self.assertFalse(window.blocked(("other","failed-admin"),20))
+
+    def test_staff_scope(self):
+        staff = server.issue(server.Employee(name="Test",role="kitchen"),TEST_ADMIN)
+        h = {"X-Admin":staff["key"]}
+        for path in ("bookings","vouchers","records","log","manage","pantry?available=true"):
+            self.assertEqual(client.get("/api/"+path,headers=h).status_code,403)
+        server.revoke(staff["id"],TEST_ADMIN)
+        self.assertEqual(client.get("/api/me",headers=h).status_code,403)
+
+    def test_private_sender(self):
+        from unittest.mock import patch
+        with patch.object(bot,"telegram") as transport:
+            bot.handle({"message":{"chat":{"type":"private","id":10},"from":{"id":42}}})
+            transport.assert_not_called()
+
+    def test_auth_errors_share_budget(self):
+        isolated = TestClient(server.app, client=("192.0.2.1",4100))
+        for i in range(20):
+            response = isolated.get("/api/manage" if i%2 else "/api/team",
+                                    headers={"X-Admin":"invalid"})
+            self.assertEqual(response.status_code,403)
+            self.assertNotIn("X-Internal-Invalid-Key",response.headers)
+        self.assertEqual(isolated.get("/api/me",headers={"X-Admin":"invalid"}).status_code,429)
+        self.assertEqual(client.get("/api/me",headers=admin).status_code,200)
+
+    def test_bot_startup(self):
+        from unittest.mock import patch
+        self.enterContext(patch.object(bot,"TOKEN",server.BOT_ID+":"+secrets.token_urlsafe(32)))
+        self.enterContext(patch.object(bot,"URL","https://shop.example.org"))
+        self.enterContext(patch.dict(os.environ,APP_URL=bot.URL))
+        transport = self.enterContext(patch.object(bot,"telegram"))
+        account = {"id":int(server.BOT_ID),"is_bot":True}
+        transport.side_effect = [account,{"url":""},{"id":int(server.CHAT),"type":"private"}]
+        bot.verify_bot()
+        self.assertEqual([c.args[0] for c in transport.call_args_list],["getMe","getWebhookInfo","getChat"])
+        for responses in ([{"id":7,"is_bot":True}],[account,{"url":"https://example.org"}],
+                          [account,{"url":""},{"type":"group"}]):
+            transport.side_effect = responses
+            with self.assertRaises(RuntimeError):
+                bot.verify_bot()
+
+    def test_secret_files(self):
+        from backend.operations import secret
+        from pathlib import Path
+        with tempfile.TemporaryDirectory() as folder:
+            key = Path(folder)/"value"
+            key.write_text("sample\n")
+            self.assertEqual(secret("KEY",{"KEY_FILE":str(key)}),"sample")
+            with self.assertRaises(RuntimeError):
+                secret("KEY",{"KEY_FILE":str(key),"KEY":"other"})
+
+    def test_snapshot_restore(self):
+        from backend.snapshots import daily
+        from pathlib import Path
+        from datetime import date
+        import sqlite3
+        with tempfile.TemporaryDirectory() as folder:
+            source = Path(folder)/"source.db"
+            with sqlite3.connect(source) as db:
+                db.execute("CREATE TABLE settings(id INTEGER PRIMARY KEY)")
+                db.execute("INSERT INTO settings VALUES(1)")
+                for table in ("orders", "pantry", "bookings", "vouchers"):
+                    db.execute(f"CREATE TABLE {table}(id INTEGER PRIMARY KEY)")
+            for i in range(9):
+                path = daily(source,Path(folder),date(2026,12,1)+timedelta(days=i))
+            self.assertEqual(len(list(Path(folder).glob("karalis-*.db"))),7)
+            self.assertEqual(path.stat().st_mode & 0o777,0o600)
+            with sqlite3.connect(path) as saved, sqlite3.connect(":memory:") as restored:
+                saved.backup(restored)
+                self.assertEqual(restored.execute("SELECT id FROM settings").fetchone()[0],1)
+
+    def test_second_factor_and_logout(self):
+        import base64, time
+        from unittest.mock import patch
+        from cryptography.hazmat.primitives import hashes
+        from cryptography.hazmat.primitives.twofactor.totp import TOTP
+        raw = secrets.token_bytes(20)
+        with patch.object(server,"OTP",base64.b32encode(raw).decode()):
+            otp = TOTP(raw,6,hashes.SHA1(),30).generate(int(time.time())).decode()
+            with self.assertRaises(server.HTTPException):
+                server.manage(TEST_ADMIN)
+            with self.assertRaises(server.HTTPException):
+                server.login({}, TEST_ADMIN)
+            logged = server.login({"otp":otp}, TEST_ADMIN)
+            self.assertEqual(logged["member"]["role"],"owner")
+            self.assertTrue(server.manage(logged["session"])["items"])
+            with self.assertRaises(server.HTTPException):
+                server.login({"otp":otp}, TEST_ADMIN)
+            server.logout(logged["session"])
+            with self.assertRaises(server.HTTPException):
+                server.manage(logged["session"])
+
+    def test_transport_errors_hide_telegram_url(self):
+        import httpx
+        from unittest.mock import patch
+        marker = secrets.token_hex(16)
+        with patch.object(bot.httpx,"post",side_effect=httpx.ConnectError(marker)):
+            with self.assertRaises(bot.TelegramError) as failure:
+                bot.telegram("getMe")
+            self.assertNotIn(marker,str(failure.exception))
+            self.assertIsNone(failure.exception.__context__)
+        with patch.object(bot.httpx,"post",return_value=httpx.Response(429,json={"parameters":{"retry_after":70}})):
+            with self.assertRaises(bot.TelegramError) as limited:
+                bot.telegram("getMe")
+            self.assertEqual(limited.exception.retry_after,70)
+
+    def test_release_checks(self):
+        from backend.release_check import check
+        self.assertIsNone(check("static/1.webp",b"image",public=True))
+        self.assertTrue(check("static/internal.json",b"{}",public=True))
+        self.assertTrue(check("secrets/admin_key",b"test"))
+        self.assertTrue(check("notes.txt",b"12345678:"+b"A"*36))
+        self.assertTrue(check("archive",b"SQLite format 3\0"))
+
+    def test_trusted_proxy_addresses(self):
+        from backend.protection import trusted_peers
+        self.assertEqual(trusted_peers(""),[])
+        self.assertEqual(trusted_peers("192.0.2.1,::1"),["192.0.2.1","::1"])
+        for value in ("*", "0.0.0.0/0", "::/0", "0.0.0.0", "192.0.2.1,"):
+            with self.assertRaises(RuntimeError):
+                trusted_peers(value)

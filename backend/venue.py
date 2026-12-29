@@ -65,11 +65,11 @@ def book(db, c, owner, data):
     name, phone, guests = (data.get(k) for k in ("name", "phone", "guests"))
     check(isinstance(name, str) and 0 < len(name.strip()) <= 80 and
           type(guests) is int and 1 <= guests <= 6, "Проверьте бронь")
-    contact(phone)
+    phone = contact(phone)
     period = timedelta(minutes=90)
-    rows = db.execute("SELECT owner,seat FROM bookings WHERE cancelled=0 AND slot>? AND slot<?",
+    rows = db.execute("SELECT owner,seat,phone FROM bookings WHERE cancelled=0 AND slot>? AND slot<?",
                       ((slot-period).isoformat(timespec="minutes"), (slot+period).isoformat(timespec="minutes"))).fetchall()
-    check(all(r["owner"] != owner for r in rows), "У вас уже есть бронь на это время")
+    check(all(r["owner"] != owner and r["phone"].lstrip("+") != phone for r in rows), "У вас уже есть бронь на это время")
     free = set(range(1, 13)) - {r["seat"] for r in rows}
     check(free, "Нет свободных столиков")
     return db.execute("INSERT INTO bookings(owner,slot,guests,seat,name,phone) VALUES(?,?,?,?,?,?)",

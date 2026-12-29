@@ -1,14 +1,19 @@
 """One long-polling worker per bot. Shares SQLite with the HTTP process."""
 
-import json, os, secrets, time
+import json, os, secrets, time, logging
 import httpx, re
 from pathlib import Path
 from fastapi import HTTPException
 from pydantic import ValidationError
 from . import server as api
 from . import pricing
-from .operations import MAX_ATTEMPTS
+from .operations import MAX_ATTEMPTS, readiness, secret
 
+TOKEN = secret("BOT_TOKEN")
+# HTTP client logs can include request URLs. Bot API URLs contain the token.
+for logger in ("httpx", "httpcore"):
+    logging.getLogger(logger).setLevel(logging.WARNING)
+updates = api.protection.Window()
 URL = os.getenv("APP_URL", "")
 HOME = [("Меню", "menu"), ("Корзина", "cart"), ("Мои заказы", "history")]
 
@@ -31,12 +36,28 @@ def translate(text, lang):
     return "\n".join(line(v) for v in text.split("\n"))
 
 
+class TelegramError(RuntimeError):
+    def __init__(self, retry_after=0):
+        super().__init__("Telegram request failed")
+        self.retry_after = retry_after
+
+
 def telegram(method, **data):
-    r = httpx.post(
-        f"https://api.telegram.org/bot{api.TOKEN}/{method}", json=data, timeout=15
-    )
-    r.raise_for_status()
-    return r.json()["result"]
+    # The transport exception can contain the full URL. Never propagate it.
+    delay = 0
+    try:
+        response = httpx.post(
+            f"https://api.telegram.org/bot{TOKEN}/{method}", json=data, timeout=15,
+            follow_redirects=False, trust_env=False
+        )
+        payload = response.json()
+        if response.is_success and payload.get("ok") is True:
+            return payload["result"]
+        if response.status_code == 429:
+            delay = max(0, min(86400, int(payload["parameters"]["retry_after"])))
+    except (httpx.HTTPError, ValueError, TypeError, KeyError, AttributeError, OverflowError):
+        pass
+    raise TelegramError(delay)
 
 
 def send(target, msg, buttons=None):
@@ -68,8 +89,12 @@ def flow(user, state, action, text, name):
     cart = state.setdefault("cart", {})
     step = state.get("step")
     if action.startswith("s:"):
+        api.check(re.fullmatch(r"s:[1-9][0-9]{0,17}:[0-6]",action), "Недостаточно прав")
         _, n, s = action.split(":")
-        api.change(int(n), int(s), None if user == api.CHAT else user)
+        if user == api.CHAT:
+            api.change(int(n), int(s), telegram_actor=user)
+        else:
+            api.change(int(n), int(s), owner=user)
         return "Статус обновлён", HOME
     if text == "/id":
         return user, HOME
@@ -127,6 +152,9 @@ def flow(user, state, action, text, name):
         k = action.split(":",1)[1]
         if action.startswith("add:") and k.endswith(":30:0:0:0"):
             k = k.split(":")[0]
+        if action.startswith("add:"):
+            pricing.product(c,k)
+            api.check(k in cart or len(cart)<30, "Проверьте состав")
         cart[k] = min(50, cart.get(k, 0) + (1 if action.startswith("add") else -1))
         if cart[k] <= 0:
             del cart[k]
@@ -215,7 +243,11 @@ def handle(update):
     if msg.get("chat", {}).get("type") != "private":
         return
     sender = cb.get("from") or msg["from"]
+    if sender.get("is_bot") or msg["chat"].get("id") != sender.get("id"):
+        return
     user = str(sender["id"])
+    if not updates.allowed(user, 90):
+        return
     if cb:
         telegram("answerCallbackQuery", callback_query_id=cb["id"])
     with api.connect() as db:
@@ -233,7 +265,7 @@ def handle(update):
             )
         except HTTPException as e:
             result = e.detail, HOME
-        except ValidationError:
+        except (ValidationError, ValueError, IndexError):
             result = "Проверьте данные и повторите оформление", HOME
         db.execute(
             "INSERT OR REPLACE INTO sessions VALUES(?,?)", (user, json.dumps(state))
@@ -258,14 +290,11 @@ def flush():
         for r in rows:
             try:
                 send(r["target"], r["message"], json.loads(r["buttons"]))
-            except (httpx.HTTPError, ValueError, KeyError) as exc:
+            except (TelegramError, httpx.HTTPError, ValueError, KeyError) as exc:
                 attempts = r["attempts"] + 1
                 delay = min(3600, 30 * 2 ** (attempts - 1))
-                if isinstance(exc, httpx.HTTPStatusError) and exc.response.status_code == 429:
-                    try:
-                        delay = max(delay, int(exc.response.json()["parameters"]["retry_after"]))
-                    except (ValueError, KeyError, TypeError):
-                        pass
+                if isinstance(exc, TelegramError):
+                    delay = max(delay, exc.retry_after)
                 db.execute("UPDATE outbox SET attempts=?, retry_at=? WHERE id=?",
                            (attempts, int(time.time()) + delay, r["id"]))
                 print("Notification", r["id"], "attempt", attempts, type(exc).__name__)
@@ -274,9 +303,27 @@ def flush():
             db.commit()
 
 
+def verify_bot():
+    if not api.BOT_ID or not re.fullmatch(re.escape(api.BOT_ID)+r":[A-Za-z0-9_-]{24,128}", TOKEN):
+        raise RuntimeError("Check BOT_ID and BOT_TOKEN")
+    if URL and "APP_URL" in readiness(os.environ):
+        raise RuntimeError("APP_URL must be a private deployment HTTPS URL")
+    account = telegram("getMe")
+    if not account.get("is_bot") or str(account.get("id")) != api.BOT_ID:
+        raise RuntimeError("Unexpected Telegram bot account")
+    if telegram("getWebhookInfo").get("url") != "":
+        raise RuntimeError("Polling requires a bot without a webhook")
+    if api.CHAT:
+        target = telegram("getChat", chat_id=api.CHAT)
+        if target.get("type") != "private" or str(target.get("id")) != api.CHAT:
+            raise RuntimeError("Check ADMIN_CHAT")
+
+
 if __name__ == "__main__":
-    if not api.TOKEN or (api.CHAT and not api.CHAT.isdigit()):
-        raise SystemExit("Set BOT_TOKEN and positive private ADMIN_CHAT")
+    try:
+        verify_bot()
+    except Exception as exc:
+        raise SystemExit("Telegram startup check failed: " + type(exc).__name__) from None
     offset = 0
     while True:
         try:
