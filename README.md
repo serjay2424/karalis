@@ -1,0 +1,44 @@
+# Karalis · Pizzeria ordering demo
+
+[**Open the live demo ↗**](https://serjay2424.github.io/karalis/) · [Owner dashboard](https://serjay2424.github.io/karalis/#admin) · [Mobile screenshots](#mobile-experience)
+
+Karalis lets guests build a pizza and follow an order from the menu to the kitchen. Switch to the owner dashboard in the same browser to see the order arrive, update its status and explore the restaurant’s sales and inventory.
+
+[![Karalis desktop storefront with the Sardinian pizza menu](docs/menu.jpg)](https://serjay2424.github.io/karalis/)
+
+## Try a complete order
+
+1. Open **Margherita** and choose **Diavola** as the other half. Select a 30 cm pizza with a cheese crust. The demo menu prices it at **28 ₾** before delivery.
+2. Add it to the cart and choose delivery or pickup. Use the sample contact details. If the restaurant is closed, schedule the order for tomorrow at noon.
+3. Submit the demo order and open the [owner dashboard](https://serjay2424.github.io/karalis/#admin) in the same browser. Accept the order and return to **Orders** in the storefront to see the updated status.
+
+## Mobile experience
+
+| Browse the menu | Build a pizza | Review the order |
+| :---: | :---: | :---: |
+| ![Dark mode with favourites and search](docs/mobile.jpg) | ![Half Margherita, half Diavola with cheese crust](docs/pizza.jpg) | ![Delivery form with sample details](docs/cart.jpg) |
+
+- Search dish descriptions, include or exclude ingredients, and save favourites.
+- Adjust the size, dough, crust and toppings with live pricing.
+- Repeat a previous order at current prices.
+- Switch between light and dark themes. The storefront supports English, Italian, Ukrainian, Georgian and Russian.
+
+## Owner dashboard
+
+The dashboard is in Russian. Select **Пример данных** to populate sample orders, then explore order status, courier assignments, recipe costs and sales reports. Open **Конструктор** to change the branding, menu and delivery settings.
+
+![Karalis order dashboard showing sample orders and status filters](docs/admin.jpg)
+
+## Run locally
+
+This repository contains the static portfolio demo. It uses HTML, CSS and JavaScript with WebP images loaded as they approach the viewport. No build step or API keys are required.
+
+```sh
+git clone https://github.com/serjay2424/karalis.git
+cd karalis
+python -m http.server 8000 --bind 127.0.0.1
+```
+
+Open [localhost:8000](http://localhost:8000/). Keep the `static` directory alongside `index.html`.
+
+> **Demo only.** Orders and settings stay in this browser. The dashboard is open for evaluation. Use fictional contact details. No real orders, payments or Telegram messages are sent. Nutrition and allergen information is illustrative.
