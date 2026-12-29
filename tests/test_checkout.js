@@ -2,7 +2,7 @@
 const assert = require("node:assert/strict");
 const vm = require("node:vm");
 const src = require("node:fs").readFileSync(__dirname+"/../frontend/app.js","utf8");
-async function checkout(method, demo) {
+async function checkout(method, demo, conflict=false) {
   const nodes = {}, sent = [];
   const fields = {};
   const $ = key => nodes[key];
@@ -19,7 +19,7 @@ async function checkout(method, demo) {
   }
   const noop = () => "";
   const ctx = vm.createContext({
-    $,popup, demo, tableNo:7, area:1,zones:["A","B"],lang:"ru",tg:null,
+    $,popup, demo, TypeError, sessionStorage:{}, tableNo:7, area:1,zones:["A","B"],lang:"ru",tg:null,
     c:{delivery:true,pickup:true,minimum:10,free:50,promo:"OK",percent:10},
     cart:{"1":2},variant:()=>({price:15}),request:"test",uid:noop,count:noop,
     tr:String, label:String, money:String, rewardLabel:noop,comboBase:()=>0,
@@ -50,11 +50,30 @@ async function checkout(method, demo) {
   $("continueOrder").onclick();
   assert.equal(fields.comment.value,"<note>");
   await submit();
+  if (!demo) {
+    const send = ctx.api;
+    ctx.api = async () => {throw new TypeError("timeout")};
+    await submit();
+    assert.match($("err").textContent,/Не удалось подтвердить/);
+    assert.equal(ctx.sessionStorage.pendingOrder, "test");
+    ctx.request = "new-page";
+    ctx.api = send;
+    if (conflict) {
+      ctx.api = async () => {throw Object.assign(new Error(), {status:409})};
+      await submit();
+      assert(screen.includes("Проверьте историю заказов"));
+      assert.equal(ctx.cart["1"],2);
+      assert.equal(ctx.sessionStorage.pendingOrder,undefined);
+      return;
+    }
+  }
   await Promise.all([submit(),submit()]);
+  assert.equal(sent[0].request,"test");
+  assert.equal(ctx.sessionStorage.pendingOrder,undefined);
   assert.equal(sent.length,1);
   assert.equal(sent[0].expected,method==="d"?32:27);
   if(method==="t")assert.equal(sent[0].tableNo,7);
   assert(screen.includes("orderDone") && screen.includes("123"));
 }
-Promise.all([checkout("d",true),checkout("p",false),checkout("t",true)])
+Promise.all([checkout("d",true),checkout("p",false),checkout("t",true),checkout("d",false,true)])
   .then(()=>console.log("Checkout checks passed"));

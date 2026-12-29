@@ -32,6 +32,42 @@ class Tests(unittest.TestCase):
     def post(self, **extra):
         return client.post("/api/orders", headers=user, json={**data, **extra})
 
+    def test_conflicting_retry(self):
+        request = "retry-after-timeout"
+        original = self.post(request=request).json()
+        for change in (dict(address="New address"), dict(cart={"1": 2}), dict(card=True)):
+            response = self.post(request=request, **change)
+            self.assertEqual(response.status_code, 409)
+        self.assertEqual(self.post(request=request).json(), original)
+
+    def test_concurrent_retry(self):
+        from concurrent.futures import ThreadPoolExecutor
+        from threading import Barrier
+        gate = Barrier(2)
+        def submit():
+            gate.wait(timeout=5)
+            return server.place("retry-user", server.Order(**data))
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            jobs = [pool.submit(submit) for _ in range(2)]
+            ids = [job.result(timeout=15) for job in jobs]
+        self.assertEqual(ids[0], ids[1])
+        self.assertEqual(len(server.history("retry-user")), 1)
+        with server.connect() as db:
+            count = db.execute("SELECT COUNT(*) FROM outbox WHERE message LIKE ?",
+                               (f"#{ids[0]} · %",)).fetchone()[0]
+            self.assertEqual(count, 1)
+
+    def test_connection_closed_after_rollback(self):
+        import sqlite3
+        with self.assertRaises(RuntimeError):
+            with server.connect() as db:
+                db.execute("INSERT INTO sessions VALUES('rollback-test','{}')")
+                raise RuntimeError()
+        with self.assertRaises(sqlite3.ProgrammingError):
+            db.execute("SELECT 1")
+        with server.connect() as fresh:
+            self.assertIsNone(fresh.execute("SELECT 1 FROM sessions WHERE id='rollback-test'").fetchone())
+
     def test_duplicate(self):
         n = self.post().json()
         self.assertIsInstance(n, int)

@@ -515,6 +515,11 @@ async function api(path, body, method) {
     root.innerHTML =
       '<p>Доступ закрыт. Проверьте ключ.</p><button onclick="location.reload()">Вернуться ко входу</button>';
   }
+  if (path === "orders" && body && r.status === 409) {
+    const conflict = new Error("Order conflict");
+    conflict.status = 409;
+    throw conflict;
+  }
   if (!r.ok)
     throw Error(
       typeof data.detail === "string" ? data.detail : "Проверьте поля формы",
@@ -1027,19 +1032,26 @@ function renderBasket(rewards, removed = null, draft = null, scroll = 0) {
     }
     next.disabled = back.disabled = true;
     const receipt = $("reviewStep").innerHTML;
+    // Retain only the attempt ID across reloads if the response is lost.
+    const submittedRequest = request;
     try {
+      const attempt = demo ? request : sessionStorage.pendingOrder || request;
+      if (!demo) sessionStorage.pendingOrder = attempt;
       const id = await api("orders", {
         ...Object.fromEntries(new FormData(f)),
         ...(demo?{tableNo:f.elements.namedItem("method").value==="t"?tableNo:0,area:delivery?area:null}:{}),
         cart,
-        request,
+        request: attempt,
         delivery,
         promo,
         expected,
         card: f.payment.selectedIndex === 1,
       });
-      cart = {};
-      request = uid();
+      if (!demo) delete sessionStorage.pendingOrder;
+      if (request === submittedRequest) {
+        cart = {};
+        request = uid();
+      }
       count();
       popup(
         `<div class="orderDone"><span aria-hidden="true">✓</span>
@@ -1050,6 +1062,16 @@ function renderBasket(rewards, removed = null, draft = null, scroll = 0) {
         <button class="red" onclick="orders()">${tr("Отследить заказ")}</button>
         ${demo ? `<button onclick="switchMode(true)">${tr("Открыть панель")}</button>` : ""}</div>`,
       );
+    } catch (error) {
+      if (!demo && (error instanceof TypeError || error instanceof SyntaxError)) {
+        return message(tr("Не удалось подтвердить заказ. Проверьте историю или повторите отправку в этой вкладке."));
+      }
+      if (error.status !== 409) throw error;
+      delete sessionStorage.pendingOrder;
+      request = uid();
+      popup(`<h2>${tr("Проверьте историю заказов")}</h2>
+        <p>${tr("Предыдущий заказ уже принят. Изменения не отправлены. Корзина сохранена.")}</p>
+        <button class="red" onclick="orders()">${tr("Мои заказы")}</button>`);
     } finally {
       next.disabled = back.disabled = false;
     }
@@ -1281,7 +1303,7 @@ async function start() {
     const toolbar=document.createElement("div");
     toolbar.className="storeTools";
     root.before(toolbar);
-    if(demo)toolbar.innerHTML=`<span class="versionLabel">${lang==="ru"?"Демо":"Demo"} · v14.7</span><div class="demo"><button onclick="switchMode(true)">${tr("Управление")}</button></div>`;
+    if(demo)toolbar.innerHTML=`<span class="versionLabel">${lang==="ru"?"Демо":"Demo"} · v14.8</span><div class="demo"><button onclick="switchMode(true)">${tr("Управление")}</button></div>`;
     const language=document.querySelector(".language");
     toolbar.append($("theme"),language);
     if(location.hash==="#menu"){

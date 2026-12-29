@@ -1,4 +1,4 @@
-const CACHE="karalis-demo-v14-7";
+const CACHE="karalis-demo-v14-8";
 const scope=self.registration.scope;
 self.addEventListener("install",event=>event.waitUntil(
   caches.open(CACHE).then(cache=>cache.addAll(["./","./manifest.webmanifest","./icon-192.png","./icon-512.png","./static/hero.webp"]))

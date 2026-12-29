@@ -12,7 +12,7 @@ Karalis lets guests build a pizza and follow an order from the menu to the kitch
 
 [![Karalis desktop storefront with the Sardinian pizza menu](docs/menu.jpg)](https://serjay2424.github.io/karalis/)
 
-**v14.7** · Python · FastAPI · SQLite · Telegram · HTML · CSS · JavaScript · Web App Manifest · Service Worker · [Changelog](CHANGELOG.md)
+**v14.8** · Python · FastAPI · SQLite · Telegram · HTML · CSS · JavaScript · Web App Manifest · Service Worker · [Changelog](CHANGELOG.md)
 
 ## Table service and delivery
 

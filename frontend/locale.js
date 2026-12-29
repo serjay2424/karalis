@@ -1,4 +1,17 @@
 const translations = {
+  "Не удалось подтвердить заказ. Проверьте историю или повторите отправку в этой вкладке.": [
+    "We could not confirm your order. Check your orders or retry in this tab.",
+    "Не вдалося підтвердити замовлення. Перевірте історію або повторіть спробу в цій вкладці.",
+    "Conferma non ricevuta. Controlla i tuoi ordini o riprova in questa scheda.",
+    "შეკვეთის დადასტურება ვერ მოხერხდა. შეამოწმეთ ისტორია ან სცადეთ ხელახლა ამავე ჩანართში."
+  ],
+  "Проверьте историю заказов": ["Check your orders", "Перевірте історію замовлень", "Controlla i tuoi ordini", "შეამოწმეთ შეკვეთების ისტორია"],
+  "Предыдущий заказ уже принят. Изменения не отправлены. Корзина сохранена.": [
+    "Your previous order was accepted. The changes were not sent. Your cart is saved.",
+    "Попереднє замовлення вже прийнято. Зміни не надіслано. Кошик збережено.",
+    "Il tuo ordine precedente è stato accettato. Le modifiche non sono state inviate. Il carrello è stato salvato.",
+    "წინა შეკვეთა მიღებულია. ცვლილებები არ გაიგზავნა. კალათა შენახულია."
+  ],
   "Получение": ["Order details", "Отримання", "Consegna e ritiro", "მიღება"],
   "Проверка заказа": ["Review order", "Перевірка замовлення", "Riepilogo ordine", "შეკვეთის შემოწმება"],
   "Далее": ["Continue", "Далі", "Avanti", "შემდეგი"],

@@ -1,5 +1,6 @@
 from . import pantry, protection
 import hashlib, hmac, json, os, re, secrets, sqlite3, time
+from contextlib import contextmanager
 from datetime import datetime, timedelta
 from pathlib import Path
 from urllib.parse import parse_qsl
@@ -21,10 +22,15 @@ app.mount("/frontend", StaticFiles(directory="frontend"))
 statuses = ["Новый", "Принят", "Готовится", "Готов", "В пути", "Выполнен", "Отменён"]
 
 
+@contextmanager
 def connect():
     db = sqlite3.connect(DB, timeout=10)
     db.row_factory = sqlite3.Row
-    return db
+    try:
+        with db:
+            yield db
+    finally:
+        db.close()
 
 
 with connect() as db:
@@ -369,10 +375,17 @@ def place(owner, o):
     with connect() as db:
         db.execute("BEGIN IMMEDIATE")
         row = db.execute(
-            "SELECT id FROM orders WHERE owner=? AND request=?", (owner, o.request)
+            "SELECT id, body FROM orders WHERE owner=? AND request=?", (owner, o.request)
         ).fetchone()
         if row:
-            return row[0]
+            saved = json.loads(row["body"])
+            # Ignore computed totals and reviews, compare the submitted fields only.
+            check(
+                all(saved.get(k) == v for k, v in o.model_dump().items()),
+                "Заказ уже принят с другими данными. Проверьте историю заказов.",
+                409,
+            )
+            return row["id"]
         c = config(db)
         check(
             o.name.strip() and re.fullmatch(r"\+?\d{7,15}", o.phone),
