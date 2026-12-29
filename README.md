@@ -120,3 +120,18 @@ python demo.py Karalis.html
 ```
 
 Keep the public demo separate from a running server and its private data. Never commit an environment file, a working database or backups.
+
+## Browser tests
+
+GitHub Actions exercises the generated demo and a temporary FastAPI server in Chromium and WebKit. Each run saves screenshots for seven days. The mobile viewports simulate touch input. The tests check layout dimensions and customer actions without comparing screenshots pixel by pixel.
+
+Run from the project root with ports 8764 and 8765 available.
+
+```sh
+python -m pip install -r requirements.txt playwright==1.56.0
+python -m playwright install --with-deps chromium webkit
+python -m tests.browser chromium
+python -m tests.browser webkit
+```
+
+Results are saved in `browser-results/`. The tests use a disposable database and generated administrator key. Telegram delivery is disabled.

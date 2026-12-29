@@ -1,0 +1,167 @@
+"""Run from the project root with python -m tests.browser chromium or webkit."""
+
+import os
+import secrets
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+from contextlib import contextmanager
+from datetime import datetime, timedelta
+from pathlib import Path
+from urllib.error import URLError
+from urllib.request import urlopen
+from zoneinfo import ZoneInfo
+
+from playwright.sync_api import expect, sync_playwright
+
+
+@contextmanager
+def serve(command, url, **settings):
+    proc = subprocess.Popen([sys.executable, "-m", *command], env={**os.environ, **settings})
+    try:
+        for _ in range(100):
+            if proc.poll() is not None:
+                raise RuntimeError(f"Server stopped with code {proc.returncode}")
+            try:
+                with urlopen(url, timeout=1):
+                    break
+            except URLError:
+                time.sleep(0.1)
+        else:
+            raise RuntimeError(f"Startup timeout at {url}")
+        yield url
+    finally:
+        if proc.poll() is None:
+            proc.terminate()
+        proc.wait(timeout=10)
+
+
+def snapshot(page, path):
+    page.screenshot(path=path, animations="disabled", timeout=5000)
+
+
+def check_width(page):
+    overflow = page.evaluate("""() => {
+      const elements = [document.documentElement, ...document.querySelectorAll('dialog[open], #quick, .storeTools, .checkoutActions')];
+      return elements.filter(e => e.scrollWidth > e.clientWidth + 1)
+        .map(e => [e.id || e.tagName, e.scrollWidth, e.clientWidth]);
+    }""")
+    assert not overflow, f"Horizontal overflow: {overflow}"
+
+
+def check_demo(browser, url, out):
+    for lang, width in [("ru", 375), ("en", 390), ("uk", 360), ("it", 440), ("ka", 320)]:
+        print(f"Demo: {lang} {width}px", flush=True)
+        page = browser.new_page(viewport={"width": width, "height": 780}, has_touch=True,
+                                is_mobile=True, reduced_motion="reduce")
+        errors = []
+        page.on("pageerror", lambda exc: errors.append(str(exc)))
+        page.add_init_script(f"localStorage.language = '{lang}'")
+        try:
+            page.goto(url)
+            expect(page.locator(".language")).to_have_value(lang)
+            expect(page.locator("#fav1")).to_be_visible()
+            for theme in ("light", "dark"):
+                if theme == "dark":
+                    page.locator("#theme").tap()
+                    expect(page.locator("body.night")).to_have_count(1)
+                check_width(page)
+                for selector in ("#quickFav", "#theme", "#fav1"):
+                    box = page.locator(selector).bounding_box()
+                    assert box and box["width"] >= 40 and abs(box["width"] - box["height"]) < 1, (selector, box)
+                snapshot(page, out / f"{lang}-{width}-{theme}.png")
+            page.locator("#fav1").tap()
+            page.locator("#quickFav").tap()
+            expect(page.locator("section article:visible")).to_have_count(1)
+            page.locator("#brandHome").tap()
+            expect(page.locator("section article:visible")).to_have_count(30)
+            expect(page.locator("#fav1")).to_have_attribute("aria-pressed", "true")
+            check_width(page)
+            assert not errors, errors
+        except Exception:
+            snapshot(page, out / f"failure-{lang}.png")
+            raise
+        finally:
+            page.close()
+
+
+def check_order(browser, url, key, out):
+    guest = browser.new_page(viewport={"width": 393, "height": 852}, is_mobile=True,
+                             has_touch=True, reduced_motion="reduce")
+    owner = browser.new_page(viewport={"width": 1280, "height": 900})
+    errors = []
+    for page in (guest, owner):
+        page.set_default_timeout(10000)
+        page.on("pageerror", lambda exc: errors.append(str(exc)))
+    try:
+        guest.goto(url)
+        guest.locator("article").filter(has=guest.locator("#fav1")).locator("footer button").tap()
+        guest.locator("#buy").tap()
+        guest.locator("#quickBag").tap()
+        guest.locator(".removeLine").tap()
+        guest.locator("#restoreItem").tap()
+        guest.locator("#continueOrder").tap()
+        guest.locator('[name="method"]').select_option("d")
+        for field, value in (("address", "Example 1"), ("name", "Test"), ("phone", "000000000"),
+                             ("comment", "Playwright"), ("promo", "KARALIS10")):
+            guest.locator(f'#pay [name="{field}"]').fill(value)
+        tomorrow = datetime.now(ZoneInfo("Asia/Tbilisi")) + timedelta(days=1)
+        guest.locator('[name="slot"]').fill(tomorrow.strftime("%Y-%m-%dT12:00"))
+        check_width(guest)
+        guest.locator("#stepNext").tap()
+        expect(guest.locator("#reviewStep")).to_contain_text("Playwright")
+        guest.locator("#stepBack").tap()
+        expect(guest.locator('[name="comment"]')).to_have_value("Playwright")
+        guest.locator("#stepNext").tap()
+        check_width(guest)
+        snapshot(guest, out / "review.png")
+        guest.locator("#stepNext").tap()
+        guest.locator(".orderDone .red").tap()
+        expect(guest.locator('.trail [aria-current] span')).to_have_text("1")
+        owner.goto(url + "admin")
+        owner.locator("#pass").fill(key)
+        owner.locator("main button").click()
+        expect(owner.locator(".ticket")).to_have_count(1)
+        expect(owner.locator(".ticket")).to_contain_text("Playwright")
+        owner.locator(".ticket .red").click()
+        expect(owner.locator(".ticket .status1")).to_be_visible()
+        snapshot(owner, out / "dashboard.png")
+        guest.bring_to_front()
+        expect(guest.locator('.trail [aria-current] span')).to_have_text("2", timeout=20000)
+        check_width(guest)
+        snapshot(guest, out / "tracking.png")
+        assert not errors, errors
+    except Exception:
+        snapshot(guest, out / "failure-guest.png")
+        snapshot(owner, out / "failure-owner.png")
+        raise
+    finally:
+        guest.close()
+        owner.close()
+
+
+def run(engine):
+    out = Path("browser-results") / engine
+    out.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory() as tmp, sync_playwright() as playwright:
+        browser = getattr(playwright, engine).launch()
+        demo = Path(tmp) / "demo"
+        demo.mkdir()
+        for filename in ("index.html", "manifest.webmanifest", "sw.js", "icon-192.png",
+                         "icon-512.png", "share.jpg"):
+            shutil.copy(filename, demo)
+        shutil.copytree("static", demo / "static")
+        with serve(["http.server", "8764", "--bind", "127.0.0.1", "--directory", str(demo)],
+                   "http://127.0.0.1:8764/") as url:
+            check_demo(browser, url, out)
+        key = secrets.token_hex(32)
+        with serve(["uvicorn", "backend.server:app", "--port", "8765"], "http://127.0.0.1:8765/",
+                   DB=str(Path(tmp) / "orders.db"), ADMIN_KEY=key, BOT_TOKEN="", ADMIN_CHAT="") as url:
+            check_order(browser, url, key, out)
+        browser.close()
+
+
+if __name__ == "__main__":
+    run(sys.argv[1])
