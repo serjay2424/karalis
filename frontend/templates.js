@@ -1,6 +1,6 @@
 // A preset only changes the wizard draft. Keep existing IDs for recipes and order history.
 const menuPresets = {
-  pizza: {items:[1,2,3,4,9,5,6,24]},
+  pizza: {items:[31,1,2,3,4,9,5,6,24]},
   cafe: {items:[22,23,5,19,20,21,24]},
   bakery: {items:[15,20,21,22,23], extra:[
     ["Круассан","Выпечка",6,"Слоёное тесто, сливочное масло"],
@@ -21,7 +21,7 @@ const menuPresets = {
 function presetItems(items, kind) {
   const preset = menuPresets[kind];
   const next = items.map(item => ({...item, hidden:true}));
-  let id = Math.max(30,...next.map(i=>i.id));
+  let id = Math.max(31,...next.map(i=>i.id));
   for (const code of preset.items) {
     const original = next.find(i => i.id === code && i.name === sampleFood[code]?.name);
     if (original) original.hidden = false;

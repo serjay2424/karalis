@@ -1,4 +1,58 @@
 const translations = {
+  "Осьминог на гриле, креветки, мидии, боттарга, Сан-Марцано, лимонная цедра, петрушка, оливковое масло": [
+    "Grilled octopus, prawns, mussels, bottarga, San Marzano tomatoes, lemon zest, parsley, olive oil",
+    "Восьминіг на грилі, креветки, мідії, ботарга, томати Сан-Марцано, лимонна цедра, петрушка, оливкова олія",
+    "Polpo alla griglia, gamberi, cozze, bottarga, pomodori San Marzano, scorza di limone, prezzemolo, olio d’oliva",
+    "გრილზე შემწვარი რვაფეხა, კრევეტები, მიდიები, ბოტარგა, სან-მარცანოს პომიდორი, ლიმონის ცედრა, ოხრახუში, ზეითუნის ზეთი"
+  ],
+  "моллюски": [
+    "molluscs",
+    "молюски",
+    "molluschi",
+    "მოლუსკები"
+  ],
+  "Фирменная": [
+    "Signature",
+    "Фірмова",
+    "Specialità",
+    "საფირმო"
+  ],
+  "Цедру и боттаргу из икры кефали добавляем после печи, чтобы сохранить аромат лимона и вкус моря.": [
+    "We finish the pizza with lemon zest and grey mullet bottarga straight out of the oven for a bright, briny finish.",
+    "Цедру й ботаргу з ікри кефалі додаємо після випікання, щоб зберегти аромат лимона та смак моря.",
+    "Aggiungiamo la scorza di limone e la bottarga di muggine appena sfornata la pizza, per conservare il profumo degli agrumi e il sapore del mare.",
+    "ლიმონის ცედრასა და კეფალის ქვირითის ბოტარგას პიცის ღუმლიდან გამოღების შემდეგ ვამატებთ, რომ ლიმონის სურნელი და ზღვის გემო შევინარჩუნოთ."
+  ],
+  "Осьминог на гриле": [
+    "Grilled octopus",
+    "Восьминіг на грилі",
+    "Polpo alla griglia",
+    "გრილზე შემწვარი რვაფეხა"
+  ],
+  "Мидии": [
+    "mussels",
+    "мідії",
+    "cozze",
+    "მიდიები"
+  ],
+  "Боттарга": [
+    "bottarga",
+    "ботарга",
+    "bottarga",
+    "ბოტარგა"
+  ],
+  "Сан-марцано": [
+    "San Marzano tomatoes",
+    "томати Сан-Марцано",
+    "pomodori San Marzano",
+    "სან-მარცანოს პომიდორი"
+  ],
+  "Лимонная цедра": [
+    "lemon zest",
+    "лимонна цедра",
+    "scorza di limone",
+    "ლიმონის ცედრა"
+  ],
   "Приём заказов приостановлен": [
     "Ordering is paused",
     "Прийом замовлень призупинено",
@@ -611,9 +665,14 @@ const dishNamesRu = [
   "Прошутто","Наполи","Фисташковая","Овощная","Буррата","Креветки",
   "Брускетта","Капрезе","Фокачча","Карбонара","Аррабиата","Лазанья","Панна-котта",
   "Канноли","Шоколадный кекс","Эспрессо","Апельсиновый фреш","Газированная вода",
-  "Капричоза","Груша и горгонзола","Тунец","Ризотто с грибами","Паста с песто","Равиоли"
+  "Капричоза","Груша и горгонзола","Тунец","Ризотто с грибами","Паста с песто","Равиоли","Марина"
 ];
+function isMarina(i) {
+  return i?.id === 31 && i.name === sampleFood[31].name && i.description === sampleFood[31].description;
+}
 function dishName(i){
+  if (isMarina(i) && lang === "uk") return "Марина";
+  if (isMarina(i) && lang === "ka") return "მარინა";
   const original=sampleFood[i.id];
   return lang==="ru" && original?.name===i.name && original.description===i.description
     ? dishNamesRu[i.id-1] : i.name;

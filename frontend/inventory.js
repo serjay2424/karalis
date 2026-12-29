@@ -65,6 +65,12 @@ function localPantry(cmd, list) {
   const b =
     JSON.parse(localStorage.pantry8 || "null") ||
     structuredClone(window.pantrySeed);
+  if (!b.recipes[31] && isMarina((JSON.parse(localStorage.demoConfig || "null") || window.seed).items.find(i => i.id === 31))) {
+    b.recipes[31] = structuredClone(window.pantrySeed.recipes[31]);
+    for (const name of Object.keys(b.recipes[31])) {
+      b.stock[name] ??= structuredClone(window.pantrySeed.stock[name]);
+    }
+  }
   if (cmd) {
     if (cmd.rev !== b.rev) throw Error("Обновите склад");
     if (cmd.action === "stock") {

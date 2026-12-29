@@ -1576,6 +1576,26 @@ dialog .basketLine {
   0%, 66% { opacity: 1 }
   100% { opacity: 0; visibility: hidden }
 }
+
+.signature {
+  position: absolute;
+  top: 10px;
+  left: 8px;
+  padding: 5px 8px;
+  border-radius: 18px;
+  color: #ffdf9f;
+  background: #14372f;
+  font: bold clamp(10px, 2.7vw, 13px)/1.4 Arial, sans-serif;
+  pointer-events: none;
+}
+dialog .seaPizza { max-width: min(100%, 42vh); margin: 0 auto 14px }
+dialog .seaPizza .dish { height: auto; aspect-ratio: 1 }
+.marinaNote {
+  margin: 10px 0;
+  padding-left: 12px;
+  border-left: 3px solid #d69545;
+  font: italic 17px/1.4 Georgia, serif;
+}
 </style>
 <meta name="theme-color" content="#153c2c">
 <meta name="description" content="Демо пиццерии Karalis в Тбилиси. Соберите пиццу из двух половинок, выберите комбо и проследите за тестовым заказом от кухни до доставки.">
@@ -1825,6 +1845,13 @@ dialog .basketLine {
       "price": 26,
       "category": "Паста и ризотто",
       "description": "Рикотта, шалфей, сливочное масло"
+    },
+    {
+      "id": 31,
+      "name": "Marina",
+      "price": 49,
+      "category": "Пицца",
+      "description": "Осьминог на гриле, креветки, мидии, боттарга, Сан-Марцано, лимонная цедра, петрушка, оливковое масло"
     }
   ]
 };window.pantrySeed={
@@ -2139,6 +2166,26 @@ dialog .basketLine {
       "qty": 2000,
       "low": 500,
       "price": 25
+    },
+    "Осьминог на гриле": {
+      "qty": 1400,
+      "low": 280,
+      "price": 90
+    },
+    "Мидии": {
+      "qty": 1200,
+      "low": 240,
+      "price": 32
+    },
+    "Боттарга": {
+      "qty": 120,
+      "low": 24,
+      "price": 380
+    },
+    "Лимонная цедра": {
+      "qty": 100,
+      "low": 15,
+      "price": 45
     }
   },
   "recipes": {
@@ -2300,11 +2347,22 @@ dialog .basketLine {
       "Шалфей": 4,
       "Сливочное масло": 25,
       "Тесто": 120
+    },
+    "31": {
+      "Осьминог на гриле": 70,
+      "Креветки": 90,
+      "Мидии": 60,
+      "Боттарга": 6,
+      "Сан-марцано": 80,
+      "Лимонная цедра": 2,
+      "Петрушка": 4,
+      "Оливковое масло": 8,
+      "Тесто": 250
     }
   },
   "expenses": [],
   "moves": []
-};window.photos={"1": "./static/1.webp", "1-small": "./static/1-small.webp", "10": "./static/10.webp", "11": "./static/11.webp", "12": "./static/12.webp", "13": "./static/13.webp", "14": "./static/14.webp", "15": "./static/15.webp", "16": "./static/16.webp", "17": "./static/17.webp", "18": "./static/18.webp", "19": "./static/19.webp", "2": "./static/2.webp", "2-small": "./static/2-small.webp", "20": "./static/20.webp", "21": "./static/21.webp", "22": "./static/22.webp", "23": "./static/23.webp", "24": "./static/24.webp", "25": "./static/25.webp", "26": "./static/26.webp", "27": "./static/27.webp", "28": "./static/28.webp", "29": "./static/29.webp", "3": "./static/3.webp", "3-small": "./static/3-small.webp", "30": "./static/30.webp", "4": "./static/4.webp", "4-small": "./static/4-small.webp", "5": "./static/5.webp", "6": "./static/6.webp", "7": "./static/7.webp", "8": "./static/8.webp", "9": "./static/9.webp", "about": "./static/about.webp", "hero": "./static/hero.webp", "hero-mobile": "./static/hero-mobile.webp"};</script><script>const $ = (id) => document.getElementById(id);
+};window.photos={"1": "./static/1.webp", "1-small": "./static/1-small.webp", "10": "./static/10.webp", "11": "./static/11.webp", "12": "./static/12.webp", "13": "./static/13.webp", "14": "./static/14.webp", "15": "./static/15.webp", "16": "./static/16.webp", "17": "./static/17.webp", "18": "./static/18.webp", "19": "./static/19.webp", "2": "./static/2.webp", "2-small": "./static/2-small.webp", "20": "./static/20.webp", "21": "./static/21.webp", "22": "./static/22.webp", "23": "./static/23.webp", "24": "./static/24.webp", "25": "./static/25.webp", "26": "./static/26.webp", "27": "./static/27.webp", "28": "./static/28.webp", "29": "./static/29.webp", "3": "./static/3.webp", "3-small": "./static/3-small.webp", "30": "./static/30.webp", "31": "./static/31.webp", "31-small": "./static/31-small.webp", "4": "./static/4.webp", "4-small": "./static/4-small.webp", "5": "./static/5.webp", "6": "./static/6.webp", "7": "./static/7.webp", "8": "./static/8.webp", "9": "./static/9.webp", "about": "./static/about.webp", "hero": "./static/hero.webp", "hero-mobile": "./static/hero-mobile.webp"};</script><script>const $ = (id) => document.getElementById(id);
 const esc = (s) =>
     String(s ?? "")
       .replaceAll("&", "&amp;")
@@ -2314,6 +2372,60 @@ const esc = (s) =>
       .replaceAll('"', "&quot;");
 
 const translations = {
+  "Осьминог на гриле, креветки, мидии, боттарга, Сан-Марцано, лимонная цедра, петрушка, оливковое масло": [
+    "Grilled octopus, prawns, mussels, bottarga, San Marzano tomatoes, lemon zest, parsley, olive oil",
+    "Восьминіг на грилі, креветки, мідії, ботарга, томати Сан-Марцано, лимонна цедра, петрушка, оливкова олія",
+    "Polpo alla griglia, gamberi, cozze, bottarga, pomodori San Marzano, scorza di limone, prezzemolo, olio d’oliva",
+    "გრილზე შემწვარი რვაფეხა, კრევეტები, მიდიები, ბოტარგა, სან-მარცანოს პომიდორი, ლიმონის ცედრა, ოხრახუში, ზეითუნის ზეთი"
+  ],
+  "моллюски": [
+    "molluscs",
+    "молюски",
+    "molluschi",
+    "მოლუსკები"
+  ],
+  "Фирменная": [
+    "Signature",
+    "Фірмова",
+    "Specialità",
+    "საფირმო"
+  ],
+  "Цедру и боттаргу из икры кефали добавляем после печи, чтобы сохранить аромат лимона и вкус моря.": [
+    "We finish the pizza with lemon zest and grey mullet bottarga straight out of the oven for a bright, briny finish.",
+    "Цедру й ботаргу з ікри кефалі додаємо після випікання, щоб зберегти аромат лимона та смак моря.",
+    "Aggiungiamo la scorza di limone e la bottarga di muggine appena sfornata la pizza, per conservare il profumo degli agrumi e il sapore del mare.",
+    "ლიმონის ცედრასა და კეფალის ქვირითის ბოტარგას პიცის ღუმლიდან გამოღების შემდეგ ვამატებთ, რომ ლიმონის სურნელი და ზღვის გემო შევინარჩუნოთ."
+  ],
+  "Осьминог на гриле": [
+    "Grilled octopus",
+    "Восьминіг на грилі",
+    "Polpo alla griglia",
+    "გრილზე შემწვარი რვაფეხა"
+  ],
+  "Мидии": [
+    "mussels",
+    "мідії",
+    "cozze",
+    "მიდიები"
+  ],
+  "Боттарга": [
+    "bottarga",
+    "ботарга",
+    "bottarga",
+    "ბოტარგა"
+  ],
+  "Сан-марцано": [
+    "San Marzano tomatoes",
+    "томати Сан-Марцано",
+    "pomodori San Marzano",
+    "სან-მარცანოს პომიდორი"
+  ],
+  "Лимонная цедра": [
+    "lemon zest",
+    "лимонна цедра",
+    "scorza di limone",
+    "ლიმონის ცედრა"
+  ],
   "Приём заказов приостановлен": [
     "Ordering is paused",
     "Прийом замовлень призупинено",
@@ -2926,9 +3038,14 @@ const dishNamesRu = [
   "Прошутто","Наполи","Фисташковая","Овощная","Буррата","Креветки",
   "Брускетта","Капрезе","Фокачча","Карбонара","Аррабиата","Лазанья","Панна-котта",
   "Канноли","Шоколадный кекс","Эспрессо","Апельсиновый фреш","Газированная вода",
-  "Капричоза","Груша и горгонзола","Тунец","Ризотто с грибами","Паста с песто","Равиоли"
+  "Капричоза","Груша и горгонзола","Тунец","Ризотто с грибами","Паста с песто","Равиоли","Марина"
 ];
+function isMarina(i) {
+  return i?.id === 31 && i.name === sampleFood[31].name && i.description === sampleFood[31].description;
+}
 function dishName(i){
+  if (isMarina(i) && lang === "uk") return "Марина";
+  if (isMarina(i) && lang === "ka") return "მარინა";
   const original=sampleFood[i.id];
   return lang==="ru" && original?.name===i.name && original.description===i.description
     ? dishNamesRu[i.id-1] : i.name;
@@ -2979,7 +3096,7 @@ function languageButton() {
 
 // A preset only changes the wizard draft. Keep existing IDs for recipes and order history.
 const menuPresets = {
-  pizza: {items:[1,2,3,4,9,5,6,24]},
+  pizza: {items:[31,1,2,3,4,9,5,6,24]},
   cafe: {items:[22,23,5,19,20,21,24]},
   bakery: {items:[15,20,21,22,23], extra:[
     ["Круассан","Выпечка",6,"Слоёное тесто, сливочное масло"],
@@ -3000,7 +3117,7 @@ const menuPresets = {
 function presetItems(items, kind) {
   const preset = menuPresets[kind];
   const next = items.map(item => ({...item, hidden:true}));
-  let id = Math.max(30,...next.map(i=>i.id));
+  let id = Math.max(31,...next.map(i=>i.id));
   for (const code of preset.items) {
     const original = next.find(i => i.id === code && i.name === sampleFood[code]?.name);
     if (original) original.hidden = false;
@@ -3288,7 +3405,7 @@ function showWizard() {
  <img alt="Своё фото" ${safePhoto(i.image)?`src="${i.image}"`:'hidden'}>
  <button type="button" ${safePhoto(i.image)?"":"hidden"}>Вернуть фото из каталога</button>
  </div>
- <label>Фото из каталога<select data-product="${j}" data-field="photo"><option value="0" ${i.photo===0?"selected":""}>Значок категории</option>${Array.from({ length: 30 }, (_, n) => `<option value="${n + 1}" ${(i.photo ?? i.id) === n + 1 ? "selected" : ""}>${n + 1} · ${esc(c.items.find((v) => v.id === n + 1)?.name || "Фото")}</option>`).join("")}</select></label></details></div>`,
+ <label>Фото из каталога<select data-product="${j}" data-field="photo"><option value="0" ${i.photo===0?"selected":""}>Значок категории</option>${Array.from({ length: 31 }, (_, n) => `<option value="${n + 1}" ${(i.photo ?? i.id) === n + 1 ? "selected" : ""}>${n + 1} · ${esc(c.items.find((v) => v.id === n + 1)?.name || "Фото")}</option>`).join("")}</select></label></details></div>`,
    )
    .join("")}`;
   if (wizardStep === 3)
@@ -3400,7 +3517,7 @@ function showWizard() {
   if ($("createProduct"))
     $("createProduct").onclick = () => {
       draft.items.unshift({
-        id: Math.max(30, ...draft.items.map((i) => i.id)) + 1,
+        id: Math.max(31, ...draft.items.map((i) => i.id)) + 1,
         name: "Новый товар",
         category: "Каталог",
         price: 1,
@@ -3907,6 +4024,14 @@ const sampleFood = {
     tags: ["пшеница", "молоко", "яйца"],
     weights: [80, 4, 25],
   },
+  31: {
+    name: "Marina",
+    description: "Осьминог на гриле, креветки, мидии, боттарга, Сан-Марцано, лимонная цедра, петрушка, оливковое масло",
+    g: 570,
+    k: 950,
+    tags: ["пшеница", "моллюски", "ракообразные", "рыба"],
+    weights: [70, 90, 60, 6, 80, 2, 4, 8],
+  },
 };
 
 function recentDishes() {
@@ -4352,6 +4477,12 @@ function localPantry(cmd, list) {
   const b =
     JSON.parse(localStorage.pantry8 || "null") ||
     structuredClone(window.pantrySeed);
+  if (!b.recipes[31] && isMarina((JSON.parse(localStorage.demoConfig || "null") || window.seed).items.find(i => i.id === 31))) {
+    b.recipes[31] = structuredClone(window.pantrySeed.recipes[31]);
+    for (const name of Object.keys(b.recipes[31])) {
+      b.stock[name] ??= structuredClone(window.pantrySeed.stock[name]);
+    }
+  }
   if (cmd) {
     if (cmd.rev !== b.rev) throw Error("Обновите склад");
     if (cmd.action === "stock") {
@@ -5294,12 +5425,13 @@ async function api(path, body, method) {
       const saved = JSON.parse(localStorage.demoConfig || "null");
       if (
         saved &&
-        saved.items.length === 6 &&
+        [6, 30].includes(saved.items.length) &&
+        saved.name === window.seed.name &&
         saved.items.every(
           (v, j) => v.id === j + 1 && v.name === window.seed.items[j].name,
         )
       ) {
-        saved.items.push(...window.seed.items.slice(6));
+        saved.items.push(...window.seed.items.slice(saved.items.length));
         localStorage.demoConfig = JSON.stringify(saved);
       }
       const profile = saved || window.seed;
@@ -5442,7 +5574,7 @@ function loadDishes() {
   const load = (img) => {
     const dish = item(img.dataset.dish);
     const photoId = dish.photo || dish.id;
-    if (!safePhoto(dish.image) && dish.photo !== 0 && [1, 2, 3, 4].includes(Number(photoId)) && matchMedia("(max-width: 480px)").matches) {
+    if (!safePhoto(dish.image) && dish.photo !== 0 && [1, 2, 3, 4, 31].includes(Number(photoId)) && matchMedia("(max-width: 480px)").matches) {
       img.src = imageFor({id: photoId + "-small"});
     } else {
       img.src = imageFor(dish);
@@ -5501,9 +5633,10 @@ function shop() {
          i.category === cat ||
          (cat === "♡" && fav.includes(i.id))),
    )
+   .sort((a,b) => Number(isMarina(b)) - Number(isMarina(a)))
    .map(
      (i) =>
-       `<article>${photo(i)}<button class="fav" id="fav${i.id}" aria-label="${tr("Избранное")} · ${esc(dishName(i))}" aria-pressed="${fav.includes(i.id)}" onclick="like(${i.id})">${heartIcon}</button><div><h3 class="${dishName(i).split(/\s+/).some(w=>w.length>=11)?"longDish":""}">${esc(displayTitle(dishName(i)))}${dishName(i)!==i.name?`<small class="originalName">${esc(i.name)}</small>`:""}</h3><p>${esc(tr(i.description))}</p></div><footer><b>${money(i.price)}</b><button class="red" onclick="detail(${i.id})">+ ${tr(i.category === "Пицца" ? "Выбрать" : "Добавить")}</button></footer></article>`,
+       `<article>${photo(i)}${isMarina(i) ? `<span class="signature">✦ ${tr("Фирменная")}</span>` : ""}<button class="fav" id="fav${i.id}" aria-label="${tr("Избранное")} · ${esc(dishName(i))}" aria-pressed="${fav.includes(i.id)}" onclick="like(${i.id})">${heartIcon}</button><div><h3 class="${dishName(i).split(/\s+/).some(w=>w.length>=11)?"longDish":""}">${esc(displayTitle(dishName(i)))}${dishName(i)!==i.name?`<small class="originalName">${esc(i.name)}</small>`:""}</h3><p>${esc(tr(i.description))}</p></div><footer><b>${money(i.price)}</b><button class="red" onclick="detail(${i.id})">+ ${tr(i.category === "Пицца" ? "Выбрать" : "Добавить")}</button></footer></article>`,
    )
    .join("")}</section><p id="nothing" hidden>${tr("Здесь пока пусто")}</p>`;
   if(installButton)document.querySelector(".hero").append(installButton);
@@ -5546,7 +5679,7 @@ function detail(id) {
     "><span>" +
     esc(text) +
     "</span></label>";
-  popup(`<div class="dishPreview"><img class="dish" src="${imageFor(i)}" alt=""><img class="dish" id="halfPhoto" alt="" hidden></div><h2>${esc(displayTitle(dishName(i)))}</h2><p>${esc(tr(i.description))}</p>
+  popup(`<div class="dishPreview${isMarina(i) ? " seaPizza" : ""}"><img class="dish" src="${imageFor(i)}" alt=""><img class="dish" id="halfPhoto" alt="" hidden></div><h2>${esc(displayTitle(dishName(i)))}</h2>${isMarina(i) ? `<div class="marinaNote">${tr("Цедру и боттаргу из икры кефали добавляем после печи, чтобы сохранить аромат лимона и вкус моря.")}</div>` : ""}<p>${esc(tr(i.description))}</p>
  <div id="facts"></div><form id="options">${
    pizza
      ? `<label class="halfLabel">${tr("Две половинки")}<select name="half" id="half"><option value="0">${tr("Один вкус")}</option>${c.items
@@ -5885,6 +6018,12 @@ async function start() {
     if(demo)toolbar.innerHTML=`<span class="versionLabel">${lang==="ru"?"Демо":"Demo"} · v16.5</span><div class="demo"><button onclick="switchMode(true)">${tr("Управление")}</button></div>`;
     const language=document.querySelector(".language");
     toolbar.append($("theme"),language);
+    if (location.hash === "#marina" && isMarina(item(31)) && !item(31).hidden) {
+      detail(31);
+      modal.addEventListener("close", () => {
+        if (location.hash === "#marina") history.replaceState(null, "", location.pathname + location.search);
+      }, {once:true});
+    }
     if(location.hash==="#menu"){
       history.replaceState(null,"",location.pathname+location.search);
       requestAnimationFrame(()=>openMenu());

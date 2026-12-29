@@ -99,6 +99,23 @@ def check_telegram_language(browser, url):
         page.close()
 
 
+def check_marina(browser, url):
+    page = browser.new_page(locale="uk-UA", viewport={"width": 360, "height": 780},
+                            is_mobile=True, has_touch=True, reduced_motion="reduce")
+    try:
+        page.goto(url + "#marina")
+        expect(page.locator("dialog h2")).to_have_text("Марина")
+        expect(page.locator("#facts")).to_contain_text("молюски")
+        expect(page.locator("#buy")).to_contain_text("49")
+        page.wait_for_function("() => document.querySelector('.seaPizza img')?.naturalWidth > 0")
+        check_width(page)
+        page.locator("#buy").tap()
+        expect(page.locator("#quickBag")).to_contain_text("1")
+        expect(page.locator("section article").first.locator(".signature")).to_contain_text("Фірмова")
+    finally:
+        page.close()
+
+
 def check_demo(browser, url, out):
     for locale, width in [("ru-RU", 375), ("en-GB", 390), ("uk-UA", 360), ("it-IT", 440), ("ka-GE", 320)]:
         lang = locale.split("-")[0]
@@ -140,7 +157,7 @@ def check_demo(browser, url, out):
             page.locator("#quickFav").tap()
             expect(page.locator("section article:visible")).to_have_count(1)
             page.locator("#brandHome").tap()
-            expect(page.locator("section article:visible")).to_have_count(30)
+            expect(page.locator("section article:visible")).to_have_count(31)
             expect(page.locator("#fav1")).to_have_attribute("aria-pressed", "true")
             check_width(page)
             assert not errors, errors
@@ -319,7 +336,7 @@ def check_demo_handoff(browser, url, out):
         expect(owner.locator(".dishUpload img").first).to_be_visible()
         owner.locator(".dishUpload button").first.click()
         expect(owner.locator(".dishUpload img").first).to_be_hidden()
-        expect(owner.locator(".catalogLine input[data-show]:checked")).to_have_count(30)
+        expect(owner.locator(".catalogLine input[data-show]:checked")).to_have_count(31)
 
         # Keep a checkout open while the owner switches the menu in another tab.
         guest.bring_to_front()
@@ -425,6 +442,7 @@ def run(engine):
         shutil.copytree("static", demo / "static")
         with serve(["http.server", "8764", "--bind", "127.0.0.1", "--directory", str(demo)],
                    "http://127.0.0.1:8764/") as url:
+            check_marina(browser, url)
             check_launch(browser, url)
             check_telegram_language(browser, url)
             check_demo(browser, url, out)

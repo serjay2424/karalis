@@ -243,7 +243,7 @@ function showWizard() {
  <img alt="Своё фото" ${safePhoto(i.image)?`src="${i.image}"`:'hidden'}>
  <button type="button" ${safePhoto(i.image)?"":"hidden"}>Вернуть фото из каталога</button>
  </div>
- <label>Фото из каталога<select data-product="${j}" data-field="photo"><option value="0" ${i.photo===0?"selected":""}>Значок категории</option>${Array.from({ length: 30 }, (_, n) => `<option value="${n + 1}" ${(i.photo ?? i.id) === n + 1 ? "selected" : ""}>${n + 1} · ${esc(c.items.find((v) => v.id === n + 1)?.name || "Фото")}</option>`).join("")}</select></label></details></div>`,
+ <label>Фото из каталога<select data-product="${j}" data-field="photo"><option value="0" ${i.photo===0?"selected":""}>Значок категории</option>${Array.from({ length: 31 }, (_, n) => `<option value="${n + 1}" ${(i.photo ?? i.id) === n + 1 ? "selected" : ""}>${n + 1} · ${esc(c.items.find((v) => v.id === n + 1)?.name || "Фото")}</option>`).join("")}</select></label></details></div>`,
    )
    .join("")}`;
   if (wizardStep === 3)
@@ -355,7 +355,7 @@ function showWizard() {
   if ($("createProduct"))
     $("createProduct").onclick = () => {
       draft.items.unshift({
-        id: Math.max(30, ...draft.items.map((i) => i.id)) + 1,
+        id: Math.max(31, ...draft.items.map((i) => i.id)) + 1,
         name: "Новый товар",
         category: "Каталог",
         price: 1,

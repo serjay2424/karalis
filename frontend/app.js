@@ -148,12 +148,13 @@ async function api(path, body, method) {
       const saved = JSON.parse(localStorage.demoConfig || "null");
       if (
         saved &&
-        saved.items.length === 6 &&
+        [6, 30].includes(saved.items.length) &&
+        saved.name === window.seed.name &&
         saved.items.every(
           (v, j) => v.id === j + 1 && v.name === window.seed.items[j].name,
         )
       ) {
-        saved.items.push(...window.seed.items.slice(6));
+        saved.items.push(...window.seed.items.slice(saved.items.length));
         localStorage.demoConfig = JSON.stringify(saved);
       }
       const profile = saved || window.seed;
@@ -296,7 +297,7 @@ function loadDishes() {
   const load = (img) => {
     const dish = item(img.dataset.dish);
     const photoId = dish.photo || dish.id;
-    if (!safePhoto(dish.image) && dish.photo !== 0 && [1, 2, 3, 4].includes(Number(photoId)) && matchMedia("(max-width: 480px)").matches) {
+    if (!safePhoto(dish.image) && dish.photo !== 0 && [1, 2, 3, 4, 31].includes(Number(photoId)) && matchMedia("(max-width: 480px)").matches) {
       img.src = imageFor({id: photoId + "-small"});
     } else {
       img.src = imageFor(dish);
@@ -355,9 +356,10 @@ function shop() {
          i.category === cat ||
          (cat === "♡" && fav.includes(i.id))),
    )
+   .sort((a,b) => Number(isMarina(b)) - Number(isMarina(a)))
    .map(
      (i) =>
-       `<article>${photo(i)}<button class="fav" id="fav${i.id}" aria-label="${tr("Избранное")} · ${esc(dishName(i))}" aria-pressed="${fav.includes(i.id)}" onclick="like(${i.id})">${heartIcon}</button><div><h3 class="${dishName(i).split(/\s+/).some(w=>w.length>=11)?"longDish":""}">${esc(displayTitle(dishName(i)))}${dishName(i)!==i.name?`<small class="originalName">${esc(i.name)}</small>`:""}</h3><p>${esc(tr(i.description))}</p></div><footer><b>${money(i.price)}</b><button class="red" onclick="detail(${i.id})">+ ${tr(i.category === "Пицца" ? "Выбрать" : "Добавить")}</button></footer></article>`,
+       `<article>${photo(i)}${isMarina(i) ? `<span class="signature">✦ ${tr("Фирменная")}</span>` : ""}<button class="fav" id="fav${i.id}" aria-label="${tr("Избранное")} · ${esc(dishName(i))}" aria-pressed="${fav.includes(i.id)}" onclick="like(${i.id})">${heartIcon}</button><div><h3 class="${dishName(i).split(/\s+/).some(w=>w.length>=11)?"longDish":""}">${esc(displayTitle(dishName(i)))}${dishName(i)!==i.name?`<small class="originalName">${esc(i.name)}</small>`:""}</h3><p>${esc(tr(i.description))}</p></div><footer><b>${money(i.price)}</b><button class="red" onclick="detail(${i.id})">+ ${tr(i.category === "Пицца" ? "Выбрать" : "Добавить")}</button></footer></article>`,
    )
    .join("")}</section><p id="nothing" hidden>${tr("Здесь пока пусто")}</p>`;
   if(installButton)document.querySelector(".hero").append(installButton);
@@ -400,7 +402,7 @@ function detail(id) {
     "><span>" +
     esc(text) +
     "</span></label>";
-  popup(`<div class="dishPreview"><img class="dish" src="${imageFor(i)}" alt=""><img class="dish" id="halfPhoto" alt="" hidden></div><h2>${esc(displayTitle(dishName(i)))}</h2><p>${esc(tr(i.description))}</p>
+  popup(`<div class="dishPreview${isMarina(i) ? " seaPizza" : ""}"><img class="dish" src="${imageFor(i)}" alt=""><img class="dish" id="halfPhoto" alt="" hidden></div><h2>${esc(displayTitle(dishName(i)))}</h2>${isMarina(i) ? `<div class="marinaNote">${tr("Цедру и боттаргу из икры кефали добавляем после печи, чтобы сохранить аромат лимона и вкус моря.")}</div>` : ""}<p>${esc(tr(i.description))}</p>
  <div id="facts"></div><form id="options">${
    pizza
      ? `<label class="halfLabel">${tr("Две половинки")}<select name="half" id="half"><option value="0">${tr("Один вкус")}</option>${c.items
@@ -739,6 +741,12 @@ async function start() {
     if(demo)toolbar.innerHTML=`<span class="versionLabel">${lang==="ru"?"Демо":"Demo"} · v16.5</span><div class="demo"><button onclick="switchMode(true)">${tr("Управление")}</button></div>`;
     const language=document.querySelector(".language");
     toolbar.append($("theme"),language);
+    if (location.hash === "#marina" && isMarina(item(31)) && !item(31).hidden) {
+      detail(31);
+      modal.addEventListener("close", () => {
+        if (location.hash === "#marina") history.replaceState(null, "", location.pathname + location.search);
+      }, {once:true});
+    }
     if(location.hash==="#menu"){
       history.replaceState(null,"",location.pathname+location.search);
       requestAnimationFrame(()=>openMenu());

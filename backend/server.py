@@ -348,7 +348,7 @@ def edit(c: dict, x_admin: str = Header("")):
             check(set(i) <= {"id","name","price","description","category","hidden","photo","image","stopped"},
                   "Invalid item")
             check(type(i.get("hidden",False)) is bool and type(i.get("photo",1)) is int
-                  and 0<=i.get("photo",1)<=30 and len(i["name"])<=80 and len(i["category"])<=60
+                  and 0<=i.get("photo",1)<=31 and len(i["name"])<=80 and len(i["category"])<=60
                   and len(i["description"])<=500 and i["name"].strip(),"Invalid item")
             check(
                 type(i["id"]) is int

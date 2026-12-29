@@ -1575,3 +1575,23 @@ dialog .basketLine {
   0%, 66% { opacity: 1 }
   100% { opacity: 0; visibility: hidden }
 }
+
+.signature {
+  position: absolute;
+  top: 10px;
+  left: 8px;
+  padding: 5px 8px;
+  border-radius: 18px;
+  color: #ffdf9f;
+  background: #14372f;
+  font: bold clamp(10px, 2.7vw, 13px)/1.4 Arial, sans-serif;
+  pointer-events: none;
+}
+dialog .seaPizza { max-width: min(100%, 42vh); margin: 0 auto 14px }
+dialog .seaPizza .dish { height: auto; aspect-ratio: 1 }
+.marinaNote {
+  margin: 10px 0;
+  padding-left: 12px;
+  border-left: 3px solid #d69545;
+  font: italic 17px/1.4 Georgia, serif;
+}
