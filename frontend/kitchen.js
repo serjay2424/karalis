@@ -123,14 +123,7 @@ function demoAvailability(profile, list, orderCart) {
   const reason = profile.paused ? "Приём заказов приостановлен" :
     profile.kitchenLimit && kitchenLoad(list) >= profile.kitchenLimit ?
     "Кухня загружена. Попробуйте позже" : "";
-  const stock = profile.autoStop && localPantry(null, list.filter(o => !o.sample));
-  if (stock) {
-    for (const o of list) {
-      if (o.sample || o.status >= 5) continue;
-      for (const [name, grams] of Object.entries(o.usage || {}))
-        stock.stock[name].qty -= grams;
-    }
-  }
+  const stock = profile.autoStop && demoRemaining(list);
   function enough(cart) {
     if (!stock) return true;
     const {usage} = costPlan(cart, stock, profile);
@@ -149,13 +142,55 @@ function demoAvailability(profile, list, orderCart) {
   return {...profile, items, intakeNotice:reason};
 }
 
+function demoRemaining(list) {
+  const orders = list.filter(o => !o.sample);
+  const stock = localPantry(null, orders);
+  for (const o of orders) {
+    if (o.status >= 5) continue;
+    for (const [name, grams] of Object.entries(o.usage || {}))
+      stock.stock[name].qty -= grams;
+  }
+  return stock;
+}
+
+function kitchenOverview(list, limit) {
+  const counts = [0, 0, 0];
+  for (const o of list)
+    if (!o.sample && o.status < 3) counts[o.status]++;
+  const total = counts.reduce((a,b) => a + b, 0);
+  const remaining = Math.max(0, limit - total);
+  return `<section class="loadPanel" aria-label="Загрузка кухни">
+    <div><b>Загрузка кухни</b><span>${limit ? (remaining ? "Свободно мест · " + remaining : "Лимит достигнут") : "Без лимита"}</span></div>
+    ${limit ? `<progress aria-label="Занятые места" value="${Math.min(total,limit)}" max="${limit}"></progress>` : ""}
+    <div>${["Новые","Приняты","Готовятся"].map((label,i) =>
+      `<span>${label} <b>${counts[i]}</b></span>`).join("")}</div>
+    ${list.some(o=>o.sample) ? "<small>Примеры заказов не учитываются</small>" : ""}
+  </section>`;
+}
+
+function portionInfo(dish, stock, profile) {
+  const {usage} = costPlan({[dish.id]:1}, stock, profile);
+  if (!usage || !Object.keys(usage).length) return {problem:true, note:"Нет рецепта"};
+  let portions = Infinity;
+  const missing = [];
+  for (const [name, grams] of Object.entries(usage)) {
+    if (!grams) continue;
+    const qty = stock.stock[name].qty;
+    portions = Math.min(portions, Math.floor(qty / grams));
+    if (grams > qty) missing.push(name + " · " + (grams - qty) + " г");
+  }
+  return missing.length ? {problem:true, note:"Не хватает — " + missing.join(", ")} :
+    {problem:false, note:Number.isFinite(portions) ? "Доступно порций · " + portions : ""};
+}
+
 async function intakeSettings() {
-  const [profile, list, menu, pantry] = await Promise.all([
-    ownerProfile(), api("orders"), api("menu"), api("pantry")
+  const [profile, list, pantry] = await Promise.all([
+    ownerProfile(), api("orders"), api("pantry?available=true")
   ]);
-  const visible = new Set(menu.items.map(i => i.id));
+  const rows = profile.items.map(i => ({dish:i, ...portionInfo(i, pantry, profile)}));
   popup(`<h2>Приём заказов</h2>
     <form id="intakeForm">
+      <div id="loadPreview" aria-live="polite">${kitchenOverview(list, profile.kitchenLimit)}</div>
       <label><input type="checkbox" id="paused" ${profile.paused?"checked":""}> Поставить на паузу</label>
       <p>Меню останется открытым. Чтобы возобновить приём, снимите галочку и сохраните.</p>
       <label>Лимит заказов на кухне · сейчас ${kitchenLoad(list)}
@@ -164,16 +199,35 @@ async function intakeSettings() {
       <label><input type="checkbox" id="autoStop" ${profile.autoStop?"checked":""}> Учитывать остатки склада</label>
       <p>Скрывает блюда без рецепта и те, для которых не хватает ингредиентов на стандартную порцию.</p>
       <details><summary>Стоп-лист · ${profile.items.filter(i=>i.stopped).length} вручную</summary>
-        <p>Отметьте блюда, которые нужно временно убрать из меню.</p>
-        ${profile.items.map(i => {
-          const note = i.hidden ? "Скрыто в каталоге" : !pantry.recipes[i.id] ? "Нет рецепта" :
-            !i.stopped && !visible.has(i.id) ? "Не хватает ингредиентов" : "";
-          return `<label><input type="checkbox" data-stop="${i.id}" ${i.stopped?"checked":""}>
-            ${esc(i.name)} ${note?`<small>· ${note}</small>`:""}</label>`;
-        }).join("")}
+        <p>Отметьте блюда, которые нужно убрать из меню. Расчёт для каждого блюда отдельно, с учётом резервов. Для пиццы — 30 см.</p>
+        <input type="search" id="stopSearch" placeholder="Блюдо или ингредиент" aria-label="Поиск в стоп-листе">
+        <label><input type="checkbox" id="issuesOnly"> Только дефицит и нет рецепта</label>
+        <small id="stopCount" role="status"></small>
+        ${rows.map(({dish:i, note, problem}) =>
+          `<label class="stopRow" data-problem="${problem}" data-ingredients="${esc(Object.keys(pantry.recipes[i.id] || {}).join(" "))}">
+            <input type="checkbox" data-stop="${i.id}" ${i.stopped?"checked":""}>
+            ${esc(i.name)} ${i.hidden?"· Скрыто в каталоге":""}
+            <small>${esc(note)}</small></label>`).join("")}
       </details>
       <button class="red" type="submit">Сохранить</button>
     </form>`);
+  $("kitchenLimit").oninput = e => {
+    if (e.target.validity.valid)
+      $("loadPreview").innerHTML = kitchenOverview(list, e.target.valueAsNumber);
+  };
+  function filterStop() {
+    const query = $("stopSearch").value.trim().toLowerCase();
+    let count = 0;
+    for (const row of $("intakeForm").querySelectorAll(".stopRow")) {
+      row.hidden = ($("issuesOnly").checked && row.dataset.problem !== "true") ||
+        !(row.textContent + " " + row.dataset.ingredients).toLowerCase().includes(query);
+      if (!row.hidden) count++;
+    }
+    $("stopCount").textContent = count ? "Найдено · " + count : "Нет совпадений";
+  }
+  $("stopSearch").oninput = $("issuesOnly").onchange = filterStop;
+  $("stopSearch").onkeydown = e => { if (e.key === "Enter") e.preventDefault(); };
+  filterStop();
   $("intakeForm").onsubmit = async e => {
     e.preventDefault();
     const form = e.currentTarget;

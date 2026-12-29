@@ -584,9 +584,13 @@ def feedback(n: int, review: Review, x_key: str = Header(""), x_init: str = Head
     return True
 
 @app.get("/api/pantry")
-def inventory(x_admin: str = Header("")):
+def inventory(x_admin: str = Header(""), available: bool = False):
     admin(x_admin)
     with connect() as db:
+        if available:
+            db.execute("BEGIN")
+            book = pantry.remaining(db)
+            return {key: book[key] for key in ("recipes", "stock")}
         return pantry.load(db)
 
 @app.post("/api/pantry")

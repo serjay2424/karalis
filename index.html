@@ -1500,6 +1500,15 @@ dialog .basketLine {
   #prepSlip ul {padding:0;list-style:none}
   #prepSlip li {break-inside:avoid;margin:6px 0}
 }
+
+.loadPanel {display:block;border:1px solid currentColor;border-radius:18px;padding:14px;margin:14px 0}
+.loadPanel > div {display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px}
+.loadPanel > div:last-of-type {margin-top:10px;font-size:.92rem}
+.loadPanel progress {display:block;width:100%;height:10px;margin-top:10px;accent-color:var(--accent,#b94026)}
+.loadPanel small, .stopRow small {display:block;margin-top:5px}
+#intakeForm .stopRow {border-bottom:1px solid #8886;padding-bottom:10px;overflow-wrap:anywhere}
+#intakeForm .stopRow[hidden] {display:none}
+.stopRow[data-problem=true] small {font-weight:bold}
 </style>
 <meta name="theme-color" content="#153c2c">
 <meta name="description" content="Демо пиццерии Karalis в Тбилиси. Соберите пиццу из двух половинок, выберите комбо и проследите за тестовым заказом от кухни до доставки.">
@@ -4619,14 +4628,7 @@ function demoAvailability(profile, list, orderCart) {
   const reason = profile.paused ? "Приём заказов приостановлен" :
     profile.kitchenLimit && kitchenLoad(list) >= profile.kitchenLimit ?
     "Кухня загружена. Попробуйте позже" : "";
-  const stock = profile.autoStop && localPantry(null, list.filter(o => !o.sample));
-  if (stock) {
-    for (const o of list) {
-      if (o.sample || o.status >= 5) continue;
-      for (const [name, grams] of Object.entries(o.usage || {}))
-        stock.stock[name].qty -= grams;
-    }
-  }
+  const stock = profile.autoStop && demoRemaining(list);
   function enough(cart) {
     if (!stock) return true;
     const {usage} = costPlan(cart, stock, profile);
@@ -4645,13 +4647,55 @@ function demoAvailability(profile, list, orderCart) {
   return {...profile, items, intakeNotice:reason};
 }
 
+function demoRemaining(list) {
+  const orders = list.filter(o => !o.sample);
+  const stock = localPantry(null, orders);
+  for (const o of orders) {
+    if (o.status >= 5) continue;
+    for (const [name, grams] of Object.entries(o.usage || {}))
+      stock.stock[name].qty -= grams;
+  }
+  return stock;
+}
+
+function kitchenOverview(list, limit) {
+  const counts = [0, 0, 0];
+  for (const o of list)
+    if (!o.sample && o.status < 3) counts[o.status]++;
+  const total = counts.reduce((a,b) => a + b, 0);
+  const remaining = Math.max(0, limit - total);
+  return `<section class="loadPanel" aria-label="Загрузка кухни">
+    <div><b>Загрузка кухни</b><span>${limit ? (remaining ? "Свободно мест · " + remaining : "Лимит достигнут") : "Без лимита"}</span></div>
+    ${limit ? `<progress aria-label="Занятые места" value="${Math.min(total,limit)}" max="${limit}"></progress>` : ""}
+    <div>${["Новые","Приняты","Готовятся"].map((label,i) =>
+      `<span>${label} <b>${counts[i]}</b></span>`).join("")}</div>
+    ${list.some(o=>o.sample) ? "<small>Примеры заказов не учитываются</small>" : ""}
+  </section>`;
+}
+
+function portionInfo(dish, stock, profile) {
+  const {usage} = costPlan({[dish.id]:1}, stock, profile);
+  if (!usage || !Object.keys(usage).length) return {problem:true, note:"Нет рецепта"};
+  let portions = Infinity;
+  const missing = [];
+  for (const [name, grams] of Object.entries(usage)) {
+    if (!grams) continue;
+    const qty = stock.stock[name].qty;
+    portions = Math.min(portions, Math.floor(qty / grams));
+    if (grams > qty) missing.push(name + " · " + (grams - qty) + " г");
+  }
+  return missing.length ? {problem:true, note:"Не хватает — " + missing.join(", ")} :
+    {problem:false, note:Number.isFinite(portions) ? "Доступно порций · " + portions : ""};
+}
+
 async function intakeSettings() {
-  const [profile, list, menu, pantry] = await Promise.all([
-    ownerProfile(), api("orders"), api("menu"), api("pantry")
+  const [profile, list, pantry] = await Promise.all([
+    ownerProfile(), api("orders"), api("pantry?available=true")
   ]);
-  const visible = new Set(menu.items.map(i => i.id));
+  const rows = profile.items.map(i => ({dish:i, ...portionInfo(i, pantry, profile)}));
   popup(`<h2>Приём заказов</h2>
     <form id="intakeForm">
+      <div id="loadPreview" aria-live="polite">${kitchenOverview(list, profile.kitchenLimit)}</div>
       <label><input type="checkbox" id="paused" ${profile.paused?"checked":""}> Поставить на паузу</label>
       <p>Меню останется открытым. Чтобы возобновить приём, снимите галочку и сохраните.</p>
       <label>Лимит заказов на кухне · сейчас ${kitchenLoad(list)}
@@ -4660,16 +4704,35 @@ async function intakeSettings() {
       <label><input type="checkbox" id="autoStop" ${profile.autoStop?"checked":""}> Учитывать остатки склада</label>
       <p>Скрывает блюда без рецепта и те, для которых не хватает ингредиентов на стандартную порцию.</p>
       <details><summary>Стоп-лист · ${profile.items.filter(i=>i.stopped).length} вручную</summary>
-        <p>Отметьте блюда, которые нужно временно убрать из меню.</p>
-        ${profile.items.map(i => {
-          const note = i.hidden ? "Скрыто в каталоге" : !pantry.recipes[i.id] ? "Нет рецепта" :
-            !i.stopped && !visible.has(i.id) ? "Не хватает ингредиентов" : "";
-          return `<label><input type="checkbox" data-stop="${i.id}" ${i.stopped?"checked":""}>
-            ${esc(i.name)} ${note?`<small>· ${note}</small>`:""}</label>`;
-        }).join("")}
+        <p>Отметьте блюда, которые нужно убрать из меню. Расчёт для каждого блюда отдельно, с учётом резервов. Для пиццы — 30 см.</p>
+        <input type="search" id="stopSearch" placeholder="Блюдо или ингредиент" aria-label="Поиск в стоп-листе">
+        <label><input type="checkbox" id="issuesOnly"> Только дефицит и нет рецепта</label>
+        <small id="stopCount" role="status"></small>
+        ${rows.map(({dish:i, note, problem}) =>
+          `<label class="stopRow" data-problem="${problem}" data-ingredients="${esc(Object.keys(pantry.recipes[i.id] || {}).join(" "))}">
+            <input type="checkbox" data-stop="${i.id}" ${i.stopped?"checked":""}>
+            ${esc(i.name)} ${i.hidden?"· Скрыто в каталоге":""}
+            <small>${esc(note)}</small></label>`).join("")}
       </details>
       <button class="red" type="submit">Сохранить</button>
     </form>`);
+  $("kitchenLimit").oninput = e => {
+    if (e.target.validity.valid)
+      $("loadPreview").innerHTML = kitchenOverview(list, e.target.valueAsNumber);
+  };
+  function filterStop() {
+    const query = $("stopSearch").value.trim().toLowerCase();
+    let count = 0;
+    for (const row of $("intakeForm").querySelectorAll(".stopRow")) {
+      row.hidden = ($("issuesOnly").checked && row.dataset.problem !== "true") ||
+        !(row.textContent + " " + row.dataset.ingredients).toLowerCase().includes(query);
+      if (!row.hidden) count++;
+    }
+    $("stopCount").textContent = count ? "Найдено · " + count : "Нет совпадений";
+  }
+  $("stopSearch").oninput = $("issuesOnly").onchange = filterStop;
+  $("stopSearch").onkeydown = e => { if (e.key === "Enter") e.preventDefault(); };
+  filterStop();
   $("intakeForm").onsubmit = async e => {
     e.preventDefault();
     const form = e.currentTarget;
@@ -4843,6 +4906,7 @@ async function api(path, body, method) {
       const profile = saved || window.seed;
       return body || path === "manage" ? profile : demoAvailability(profile, list);
     }
+    if (path === "pantry?available=true") return demoRemaining(list);
     if (path === "pantry") return localPantry(body, list);
     if (path === "rewards") {
       const count = list.filter((o) => o.status === 5 && !o.sample).length;
@@ -4909,7 +4973,7 @@ async function api(path, body, method) {
     r.status === 403 &&
     staff &&
     key &&
-    ["orders", "me", "records", "pantry", "manage", "couriers"].includes(path)
+    ["orders", "me", "records", "pantry", "pantry?available=true", "manage", "couriers"].includes(path)
   ) {
     key = "";
     generation++;
@@ -5389,7 +5453,7 @@ async function start() {
     const toolbar=document.createElement("div");
     toolbar.className="storeTools";
     root.before(toolbar);
-    if(demo)toolbar.innerHTML=`<span class="versionLabel">${lang==="ru"?"Демо":"Demo"} · v15.2</span><div class="demo"><button onclick="switchMode(true)">${tr("Управление")}</button></div>`;
+    if(demo)toolbar.innerHTML=`<span class="versionLabel">${lang==="ru"?"Демо":"Demo"} · v15.3</span><div class="demo"><button onclick="switchMode(true)">${tr("Управление")}</button></div>`;
     const language=document.querySelector(".language");
     toolbar.append($("theme"),language);
     if(location.hash==="#menu"){
@@ -5811,7 +5875,7 @@ function renderPanel(list) {
 
   const load = kitchenLoad(active);
   const notice = c.paused ? "Приём заказов приостановлен" :
-    c.kitchenLimit && ["queue","kitchen","delivery"].includes(panelTab) ?
+    c.kitchenLimit && panelTab === "delivery" ?
       (load >= c.kitchenLimit ? "Кухня загружена" : "На кухне") + " · " + load + " / " + c.kitchenLimit : "";
   const controls = demo
     ? '<button onclick="switchMode(false)">В магазин</button><button onclick="samples()">Пример данных</button><button onclick="resetDemo()">Сбросить демо</button>'
@@ -5819,7 +5883,7 @@ function renderPanel(list) {
   root.innerHTML = `<small>${owner ? esc(c.name) : esc(member.name)} · ${roleNames[member.role]}</small> <small id="sync"></small><div class="row"><h2>${kitchen ? "Кухня" : "Управление"}</h2><button onclick="orders()">Обновить</button></div>
  <nav>${tabs.map(([id, title]) => `<button class="${panelTab === id ? "on" : ""}" onclick="panelTab='${id}';searchTerm='';queueFilter='all';orders()">${title}</button>`).join("")}
  </nav><div class="actions">${demo&&owner?'<button onclick="qrMenu()">QR-меню</button>':""}${owner ? '<button onclick="intakeSettings()">Приём заказов</button><button class="launchBuilder" onclick="wizard()">Конструктор</button><button onclick="openSettings()">Меню и город</button>' : ""}
- ${owner && !demo ? '<button onclick="team()">Сотрудники</button><button onclick="audit()">Журнал</button>' : ""}${controls}</div>${owner && notice ? `<div class="intakeNotice" role="status">${esc(notice)}</div>` : ""}<div id="view"></div>`;
+ ${owner && !demo ? '<button onclick="team()">Сотрудники</button><button onclick="audit()">Журнал</button>' : ""}${controls}</div>${owner && notice ? `<div class="intakeNotice" role="status">${esc(notice)}</div>` : ""}${owner && ["queue","kitchen"].includes(panelTab) ? kitchenOverview(active,c.kitchenLimit) : ""}<div id="view"></div>`;
   if (kitchen || panelTab === "kitchen") return kitchenBoard(list);
   kitchenSeen = null;
   if (owner && panelTab === "stock") return inventory();

@@ -1499,3 +1499,12 @@ dialog .basketLine {
   #prepSlip ul {padding:0;list-style:none}
   #prepSlip li {break-inside:avoid;margin:6px 0}
 }
+
+.loadPanel {display:block;border:1px solid currentColor;border-radius:18px;padding:14px;margin:14px 0}
+.loadPanel > div {display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px}
+.loadPanel > div:last-of-type {margin-top:10px;font-size:.92rem}
+.loadPanel progress {display:block;width:100%;height:10px;margin-top:10px;accent-color:var(--accent,#b94026)}
+.loadPanel small, .stopRow small {display:block;margin-top:5px}
+#intakeForm .stopRow {border-bottom:1px solid #8886;padding-bottom:10px;overflow-wrap:anywhere}
+#intakeForm .stopRow[hidden] {display:none}
+.stopRow[data-problem=true] small {font-weight:bold}

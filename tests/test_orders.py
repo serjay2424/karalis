@@ -510,7 +510,14 @@ class IntakeTests(unittest.TestCase):
         self.assertEqual(exc.exception.status_code, 423)
         n = server.place("guest", pricing.Order(**data))
         self.assertFalse(visible())
+        endpoint = "/api/pantry?available=true"
+        self.assertEqual(client.get(endpoint).status_code, 403)
+        def remaining():
+            return client.get(endpoint, headers=admin).json()["stock"]["Тесто"]["qty"]
+        self.assertEqual(remaining(), 0)
+        self.assertGreater(server.inventory("test")["stock"]["Тесто"]["qty"], 0)
         server.change(n, 6, "guest")
+        self.assertEqual(remaining(), server.inventory("test")["stock"]["Тесто"]["qty"])
         self.assertTrue(visible())
         self.profile["items"][0]["stopped"] = True
         server.edit(self.profile, "test")

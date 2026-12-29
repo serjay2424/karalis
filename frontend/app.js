@@ -152,6 +152,7 @@ async function api(path, body, method) {
       const profile = saved || window.seed;
       return body || path === "manage" ? profile : demoAvailability(profile, list);
     }
+    if (path === "pantry?available=true") return demoRemaining(list);
     if (path === "pantry") return localPantry(body, list);
     if (path === "rewards") {
       const count = list.filter((o) => o.status === 5 && !o.sample).length;
@@ -218,7 +219,7 @@ async function api(path, body, method) {
     r.status === 403 &&
     staff &&
     key &&
-    ["orders", "me", "records", "pantry", "manage", "couriers"].includes(path)
+    ["orders", "me", "records", "pantry", "pantry?available=true", "manage", "couriers"].includes(path)
   ) {
     key = "";
     generation++;
@@ -698,7 +699,7 @@ async function start() {
     const toolbar=document.createElement("div");
     toolbar.className="storeTools";
     root.before(toolbar);
-    if(demo)toolbar.innerHTML=`<span class="versionLabel">${lang==="ru"?"Демо":"Demo"} · v15.2</span><div class="demo"><button onclick="switchMode(true)">${tr("Управление")}</button></div>`;
+    if(demo)toolbar.innerHTML=`<span class="versionLabel">${lang==="ru"?"Демо":"Demo"} · v15.3</span><div class="demo"><button onclick="switchMode(true)">${tr("Управление")}</button></div>`;
     const language=document.querySelector(".language");
     toolbar.append($("theme"),language);
     if(location.hash==="#menu"){
@@ -1120,7 +1121,7 @@ function renderPanel(list) {
 
   const load = kitchenLoad(active);
   const notice = c.paused ? "Приём заказов приостановлен" :
-    c.kitchenLimit && ["queue","kitchen","delivery"].includes(panelTab) ?
+    c.kitchenLimit && panelTab === "delivery" ?
       (load >= c.kitchenLimit ? "Кухня загружена" : "На кухне") + " · " + load + " / " + c.kitchenLimit : "";
   const controls = demo
     ? '<button onclick="switchMode(false)">В магазин</button><button onclick="samples()">Пример данных</button><button onclick="resetDemo()">Сбросить демо</button>'
@@ -1128,7 +1129,7 @@ function renderPanel(list) {
   root.innerHTML = `<small>${owner ? esc(c.name) : esc(member.name)} · ${roleNames[member.role]}</small> <small id="sync"></small><div class="row"><h2>${kitchen ? "Кухня" : "Управление"}</h2><button onclick="orders()">Обновить</button></div>
  <nav>${tabs.map(([id, title]) => `<button class="${panelTab === id ? "on" : ""}" onclick="panelTab='${id}';searchTerm='';queueFilter='all';orders()">${title}</button>`).join("")}
  </nav><div class="actions">${demo&&owner?'<button onclick="qrMenu()">QR-меню</button>':""}${owner ? '<button onclick="intakeSettings()">Приём заказов</button><button class="launchBuilder" onclick="wizard()">Конструктор</button><button onclick="openSettings()">Меню и город</button>' : ""}
- ${owner && !demo ? '<button onclick="team()">Сотрудники</button><button onclick="audit()">Журнал</button>' : ""}${controls}</div>${owner && notice ? `<div class="intakeNotice" role="status">${esc(notice)}</div>` : ""}<div id="view"></div>`;
+ ${owner && !demo ? '<button onclick="team()">Сотрудники</button><button onclick="audit()">Журнал</button>' : ""}${controls}</div>${owner && notice ? `<div class="intakeNotice" role="status">${esc(notice)}</div>` : ""}${owner && ["queue","kitchen"].includes(panelTab) ? kitchenOverview(active,c.kitchenLimit) : ""}<div id="view"></div>`;
   if (kitchen || panelTab === "kitchen") return kitchenBoard(list);
   kitchenSeen = null;
   if (owner && panelTab === "stock") return inventory();

@@ -1,5 +1,10 @@
 # Karalis releases
 
+## v15.3 · Kitchen capacity and recipe availability
+
+- Show new, accepted and cooking orders with a preview of the kitchen limit.
+- Search dishes and ingredients, filter shortages and show missing grams per serving after reservations.
+
 ## v15.2 · Order intake and kitchen slips
 
 - Pause ordering, cap concurrent kitchen work and temporarily remove dishes from sale.

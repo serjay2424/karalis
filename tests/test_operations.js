@@ -34,3 +34,13 @@ assert(!ctx.demoAvailability(profile,[reserved]).items.some(i=>i.id===1));
 assert(ctx.demoAvailability(profile,[{...reserved,status:6}]).items.some(i=>i.id===1));
 assert.throws(()=>ctx.demoAvailability(profile,[reserved],{"1":1}),{status:423});
 assert.throws(()=>ctx.demoAvailability({...profile,kitchenLimit:1},[reserved],{"1":1}),/загружена/);
+
+const pizza = profile.items.find(i => i.id === 1);
+const shortage = ctx.portionInfo(pizza,ctx.demoRemaining([reserved]),profile);
+assert.equal(shortage.problem,true);
+assert.match(shortage.note,/Тесто · 250 г/);
+const released = ctx.portionInfo(pizza,ctx.demoRemaining([{...reserved,status:6}]),profile);
+assert.equal(released.problem,false);
+assert.match(released.note,/порций/);
+assert.match(ctx.kitchenOverview([{status:1},{status:3},{status:2,sample:true}],4),/Свободно мест · 3/);
+assert.match(ctx.kitchenOverview([{status:2}],1),/Лимит достигнут/);
