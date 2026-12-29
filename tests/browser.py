@@ -70,7 +70,7 @@ def check_launch(browser, url):
         page.wait_for_function("() => window.sawLaunch === true", timeout=5000)
         expect(page.locator(".launch")).to_have_count(0)
         page.reload()
-        expect(page.locator(".language")).to_be_visible()
+        expect(page.locator(".language")).to_have_text("IT")
         expect(page.locator(".launch")).to_have_count(0)
         page.keyboard.press("Tab")
         assert page.evaluate("""() => document.activeElement.matches(':focus-visible') &&
@@ -111,7 +111,7 @@ def check_demo(browser, url, out):
                     assert box and box["width"] >= 40 and abs(box["width"] - box["height"]) < 1, (selector, box)
                 snapshot(page, out / f"{lang}-{width}-{theme}.png")
             page.locator(".language").tap()
-            expect(page.locator("#languageList button span:first-of-type")).to_have_text(["ქართული","Русский","Українська","Italiano","English"])
+            expect(page.locator("#languageList button span:first-of-type")).to_have_text(["Italiano","ქართული","Українська","English","Русский"])
             expect(page.locator("#languageList .on")).to_have_attribute("lang",lang)
             check_width(page)
             page.locator("#languageList .on").tap()

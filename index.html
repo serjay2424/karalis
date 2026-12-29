@@ -2940,11 +2940,11 @@ function displayTitle(title) {
 
 // Keep the translation column order independent of the order in the picker.
 const menuLanguages = {
-  ka: ["ქართული", '<path fill="#fff" d="M0 0h30v20H0z"/><path stroke="#e21a2c" stroke-width="4" d="M15 0v20M0 10h30"/><path stroke="#e21a2c" stroke-width="1.6" d="M6.5 1.5v5M4 4h5M23.5 1.5v5M21 4h5M6.5 13.5v5M4 16h5M23.5 13.5v5M21 16h5"/>'],
-  ru: ["Русский", '<path fill="#fff" d="M0 0h30v20H0z"/><path fill="#1743a0" d="M0 6.67h30v7H0z"/><path fill="#d72f32" d="M0 13.33h30V20H0z"/>'],
-  uk: ["Українська", '<path fill="#0057b7" d="M0 0h30v10H0z"/><path fill="#ffda22" d="M0 10h30v10H0z"/>'],
   it: ["Italiano", '<path fill="#009246" d="M0 0h10v20H0z"/><path fill="#fff" d="M10 0h10v20H10z"/><path fill="#ce2b37" d="M20 0h10v20H20z"/>'],
+  ka: ["ქართული", '<path fill="#fff" d="M0 0h30v20H0z"/><path stroke="#e21a2c" stroke-width="4" d="M15 0v20M0 10h30"/><path stroke="#e21a2c" stroke-width="1.6" d="M6.5 1.5v5M4 4h5M23.5 1.5v5M21 4h5M6.5 13.5v5M4 16h5M23.5 13.5v5M21 16h5"/>'],
+  uk: ["Українська", '<path fill="#0057b7" d="M0 0h30v10H0z"/><path fill="#ffda22" d="M0 10h30v10H0z"/>'],
   en: ["English", '<path fill="#123276" d="M0 0h30v20H0z"/><path stroke="white" stroke-width="4" d="M0 0l30 20M30 0L0 20"/><path stroke="#c8102e" stroke-width="1.8" d="M0 0l15 10M30 20L15 10M30 0L15 10M0 20l15-10"/><path stroke="white" stroke-width="7" d="M15 0v20M0 10h30"/><path stroke="#c8102e" stroke-width="4" d="M15 0v20M0 10h30"/>'],
+  ru: ["Русский", '<path fill="#fff" d="M0 0h30v20H0z"/><path fill="#1743a0" d="M0 6.67h30v7H0z"/><path fill="#d72f32" d="M0 13.33h30V20H0z"/>'],
 };
 
 function menuFlag(code) {
@@ -3149,7 +3149,7 @@ const types = {
 const defaults = {
   country: "Грузия",
   kind: "pizza",
-  language: "ru",
+  language: "it",
   phonePrefix: "+995",
   logo: "",
   cover: "",
@@ -3261,7 +3261,7 @@ function showWizard() {
     html = `<div id="miniBrand"></div>${select("kind", "Тип заведения", Object.fromEntries(Object.entries(types).map(([k, v]) => [k, v[0]])))}<p>Тип меняет оформление. На шаге 3 можно применить пример меню или сохранить свой каталог.</p>${fields("name", "Название")}${fields("tagline", "Подпись над заголовком", "text", 80)}<div class="duo">${fields("headline", "Заголовок", "text", 55)}${fields("subtitle", "Вторая строка", "text", 55)}${fields("accent", "Кнопки", "color")}${fields("secondary", "Второй цвет", "color")}</div>${upload("logo", "Логотип")}${upload("cover", "Обложка")}<label>О нас<textarea data-prop="about" maxlength="1800" placeholder="Для Karalis оставьте пустым, чтобы использовать историю на пяти языках">${esc(draft.about)}</textarea></label>`;
   if (wizardStep === 1)
     html = `<div class="duo">${fields("country", "Страна")}${fields("city", "Город", "text", 80)}</div>${fields("address", "Адрес", "text", 200)}${fields("timezone", "Часовой пояс, например Europe/Rome", "text", 80)}
- <div class="duo">${select("language", "Язык витрины", { ru: "Русский", uk: "Українська", en: "English", it: "Italiano", ka: "ქართული" })}${fields("phonePrefix", "Код телефона", "text", 5)}${fields("currency", "Валюта", "text", 8)}${fields("open", "Открытие, час", "number")}${fields("close", "Закрытие, час", "number")}</div><p>Смена валюты не пересчитывает цены и склад. Для другой компании используйте отдельную базу.</p>
+ <div class="duo">${select("language", "Язык витрины", { it: "Italiano", ka: "ქართული", uk: "Українська", en: "English", ru: "Русский" })}${fields("phonePrefix", "Код телефона", "text", 5)}${fields("currency", "Валюта", "text", 8)}${fields("open", "Открытие, час", "number")}${fields("close", "Закрытие, час", "number")}</div><p>Смена валюты не пересчитывает цены и склад. Для другой компании используйте отдельную базу.</p>
  ${["delivery", "pickup"].map((k, i) => `<label><input type="checkbox" data-prop="${k}" ${draft[k] ? "checked" : ""}> ${i ? "Самовывоз" : "Доставка"}</label>`).join("")}
  <div class="duo">${fields("fee", "Доставка", "number")}${fields("minimum", "Мин. заказ", "number")}${fields("free", "Бесплатно от", "number")}${fields("promo", "Промокод", "text", 40)}${fields("percent", "Скидка, %", "number")}</div>`;
   if (wizardStep === 2)

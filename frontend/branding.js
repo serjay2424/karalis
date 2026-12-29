@@ -104,7 +104,7 @@ const types = {
 const defaults = {
   country: "Грузия",
   kind: "pizza",
-  language: "ru",
+  language: "it",
   phonePrefix: "+995",
   logo: "",
   cover: "",
@@ -216,7 +216,7 @@ function showWizard() {
     html = `<div id="miniBrand"></div>${select("kind", "Тип заведения", Object.fromEntries(Object.entries(types).map(([k, v]) => [k, v[0]])))}<p>Тип меняет оформление. На шаге 3 можно применить пример меню или сохранить свой каталог.</p>${fields("name", "Название")}${fields("tagline", "Подпись над заголовком", "text", 80)}<div class="duo">${fields("headline", "Заголовок", "text", 55)}${fields("subtitle", "Вторая строка", "text", 55)}${fields("accent", "Кнопки", "color")}${fields("secondary", "Второй цвет", "color")}</div>${upload("logo", "Логотип")}${upload("cover", "Обложка")}<label>О нас<textarea data-prop="about" maxlength="1800" placeholder="Для Karalis оставьте пустым, чтобы использовать историю на пяти языках">${esc(draft.about)}</textarea></label>`;
   if (wizardStep === 1)
     html = `<div class="duo">${fields("country", "Страна")}${fields("city", "Город", "text", 80)}</div>${fields("address", "Адрес", "text", 200)}${fields("timezone", "Часовой пояс, например Europe/Rome", "text", 80)}
- <div class="duo">${select("language", "Язык витрины", { ru: "Русский", uk: "Українська", en: "English", it: "Italiano", ka: "ქართული" })}${fields("phonePrefix", "Код телефона", "text", 5)}${fields("currency", "Валюта", "text", 8)}${fields("open", "Открытие, час", "number")}${fields("close", "Закрытие, час", "number")}</div><p>Смена валюты не пересчитывает цены и склад. Для другой компании используйте отдельную базу.</p>
+ <div class="duo">${select("language", "Язык витрины", { it: "Italiano", ka: "ქართული", uk: "Українська", en: "English", ru: "Русский" })}${fields("phonePrefix", "Код телефона", "text", 5)}${fields("currency", "Валюта", "text", 8)}${fields("open", "Открытие, час", "number")}${fields("close", "Закрытие, час", "number")}</div><p>Смена валюты не пересчитывает цены и склад. Для другой компании используйте отдельную базу.</p>
  ${["delivery", "pickup"].map((k, i) => `<label><input type="checkbox" data-prop="${k}" ${draft[k] ? "checked" : ""}> ${i ? "Самовывоз" : "Доставка"}</label>`).join("")}
  <div class="duo">${fields("fee", "Доставка", "number")}${fields("minimum", "Мин. заказ", "number")}${fields("free", "Бесплатно от", "number")}${fields("promo", "Промокод", "text", 40)}${fields("percent", "Скидка, %", "number")}</div>`;
   if (wizardStep === 2)

@@ -625,11 +625,11 @@ function displayTitle(title) {
 
 // Keep the translation column order independent of the order in the picker.
 const menuLanguages = {
-  ka: ["ქართული", '<path fill="#fff" d="M0 0h30v20H0z"/><path stroke="#e21a2c" stroke-width="4" d="M15 0v20M0 10h30"/><path stroke="#e21a2c" stroke-width="1.6" d="M6.5 1.5v5M4 4h5M23.5 1.5v5M21 4h5M6.5 13.5v5M4 16h5M23.5 13.5v5M21 16h5"/>'],
-  ru: ["Русский", '<path fill="#fff" d="M0 0h30v20H0z"/><path fill="#1743a0" d="M0 6.67h30v7H0z"/><path fill="#d72f32" d="M0 13.33h30V20H0z"/>'],
-  uk: ["Українська", '<path fill="#0057b7" d="M0 0h30v10H0z"/><path fill="#ffda22" d="M0 10h30v10H0z"/>'],
   it: ["Italiano", '<path fill="#009246" d="M0 0h10v20H0z"/><path fill="#fff" d="M10 0h10v20H10z"/><path fill="#ce2b37" d="M20 0h10v20H20z"/>'],
+  ka: ["ქართული", '<path fill="#fff" d="M0 0h30v20H0z"/><path stroke="#e21a2c" stroke-width="4" d="M15 0v20M0 10h30"/><path stroke="#e21a2c" stroke-width="1.6" d="M6.5 1.5v5M4 4h5M23.5 1.5v5M21 4h5M6.5 13.5v5M4 16h5M23.5 13.5v5M21 16h5"/>'],
+  uk: ["Українська", '<path fill="#0057b7" d="M0 0h30v10H0z"/><path fill="#ffda22" d="M0 10h30v10H0z"/>'],
   en: ["English", '<path fill="#123276" d="M0 0h30v20H0z"/><path stroke="white" stroke-width="4" d="M0 0l30 20M30 0L0 20"/><path stroke="#c8102e" stroke-width="1.8" d="M0 0l15 10M30 20L15 10M30 0L15 10M0 20l15-10"/><path stroke="white" stroke-width="7" d="M15 0v20M0 10h30"/><path stroke="#c8102e" stroke-width="4" d="M15 0v20M0 10h30"/>'],
+  ru: ["Русский", '<path fill="#fff" d="M0 0h30v20H0z"/><path fill="#1743a0" d="M0 6.67h30v7H0z"/><path fill="#d72f32" d="M0 13.33h30V20H0z"/>'],
 };
 
 function menuFlag(code) {
