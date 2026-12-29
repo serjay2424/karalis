@@ -1,3 +1,5 @@
+[![Karalis · Pizzeria Sardegna](share.jpg)](https://serjay2424.github.io/karalis/)
+
 # Karalis · Pizzeria ordering demo
 
 [**Open the live demo ↗**](https://serjay2424.github.io/karalis/) · [Owner dashboard](https://serjay2424.github.io/karalis/#admin) · [Mobile screenshots](#mobile-experience)
@@ -5,6 +7,8 @@
 Karalis lets guests build a pizza and follow an order from the menu to the kitchen. Switch to the owner dashboard in the same browser to see the order arrive, update its status and explore the restaurant’s sales and inventory.
 
 [![Karalis desktop storefront with the Sardinian pizza menu](docs/menu.jpg)](https://serjay2424.github.io/karalis/)
+
+**v12** · HTML · CSS · JavaScript · Web App Manifest · Service Worker · [Changelog](CHANGELOG.md)
 
 ## Try a complete order
 
@@ -29,6 +33,20 @@ The dashboard is in Russian. Select **Пример данных** to populate sa
 
 ![Karalis order dashboard showing sample orders and status filters](docs/admin.jpg)
 
+## Pricing and rewards
+
+- Add Margherita + Limonata or Diavola + Tiramisù to get 10% off each complete pair of standard items. Customised pizzas are priced separately.
+- Complete three orders for a 5% loyalty discount or ten for 10%. Only completed customer orders count. Sample dashboard data is excluded.
+- The cart compares bundle savings, loyalty and a valid promo code. It applies the largest saving once, before adding delivery.
+
+## Installation and offline use
+
+Open the live demo and use the install option if offered by your browser. On iPhone, use Safari’s Share menu and choose Add to Home Screen. After the first online visit, the service worker can reopen the menu offline. Previously viewed images are cached on demand.
+
+## How it works
+
+The storefront and owner dashboard share browser storage on the same origin. HTML, CSS and application logic ship together in `index.html`. The `static` directory holds the menu photography. The service worker prefers the network for the page and the cache for images. Screenshots in `docs` are for this README only.
+
 ## Run locally
 
 This repository contains the static portfolio demo. It uses HTML, CSS and JavaScript with WebP images loaded as they approach the viewport. No build step or API keys are required.
@@ -39,6 +57,6 @@ cd karalis
 python -m http.server 8000 --bind 127.0.0.1
 ```
 
-Open [localhost:8000](http://localhost:8000/). Keep the `static` directory alongside `index.html`.
+Open [localhost:8000](http://localhost:8000/). Keep the project directory structure intact.
 
 > **Demo only.** Orders and settings stay in this browser. The dashboard is open for evaluation. Use fictional contact details. No real orders, payments or Telegram messages are sent. Nutrition and allergen information is illustrative.

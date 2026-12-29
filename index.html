@@ -1,4 +1,4 @@
-<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; base-uri 'none'; form-action 'none'"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Karalis</title>
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Karalis</title>
 <style>* {
   box-sizing: border-box;
 }
@@ -1214,7 +1214,48 @@ section article[hidden] {
     }
   }
 }
+
+.sets,.loyal{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:14px 0;font-size:14px}
+.sets strong{color:var(--accent)}
+.night .sets strong{color:#ffc884}
+.sets button{font-size:13px;padding:10px 14px;border:1px solid #a681594f}
+.sets b{margin-left:5px}
+.loyal progress{width:100%;height:7px;accent-color:var(--accent)}
+#quick{display:none}
+article img[data-dish]{background:linear-gradient(100deg,#95764312,#95764324,#95764312);background-size:200%}
+@media(prefers-reduced-motion:no-preference){
+ dialog[open]{animation:appear .19s ease-out}
+ section article{animation:appear .22s ease-out}
+ article img[data-dish]{animation:loading 1.4s linear infinite}
+ @keyframes appear{from{opacity:0;translate:0 6px}to{opacity:1;translate:0 0}}
+ @keyframes loading{to{background-position:200%}}
+}
+@media(max-width:700px){
+ body:not(.management){padding-bottom:calc(90px + env(safe-area-inset-bottom))}
+ #dock,body:not(.management) header button{display:none}
+ #quick{display:flex;justify-content:space-evenly;align-items:center;position:fixed;z-index:8;bottom:0;left:0;right:0;background:#fffaf1;border-top:1px solid #99744333;padding:9px 4px calc(9px + env(safe-area-inset-bottom))}
+ .night #quick{background:#16221e}
+ #quick button{padding:10px 7px;font-size:13px;min-height:44px}
+ #quick button:nth-child(2){font-size:21px}
+ .sets:not(.suggestions){overflow:auto;flex-wrap:nowrap;white-space:nowrap;scrollbar-width:thin}
+ .sets:not(.suggestions) strong{font-size:12px}
+ .menuhead{scroll-margin-top:12px}
+}
 </style>
+<meta name="theme-color" content="#153c2c">
+<meta name="description" content="Build a half-and-half pizza, choose a combo and explore a restaurant dashboard in this interactive Karalis demo.">
+<meta property="og:title" content="Karalis · Pizzeria Sardegna">
+<meta property="og:type" content="website">
+<meta property="og:description" content="Create your own pizza and try the ordering experience in five languages.">
+<meta property="og:url" content="https://serjay2424.github.io/karalis/">
+<meta property="og:image" content="https://serjay2424.github.io/karalis/share.jpg">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="640">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="./icon-192.png">
+<link rel="apple-touch-icon" href="./icon-192.png">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="preload" href="./static/hero.webp" as="image">
 <header><svg aria-hidden="true" viewBox="0 0 48 48" width="42" height="42" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="24" cy="24" r="22"/><path d="M7 26Q12 22 18 26T30 26T41 26M10 32Q15 28 20 32T32 32T38 32M16 21a8 8 0 0 1 16 0M24 6v5M12 11l4 4M36 11l-4 4M7 19l5 1M41 19l-5 1"/></svg><strong id="brand">Karalis</strong><span id="city"></span><button onclick="orders()">Заказы</button><button class="red" id="bag" onclick="basket()">Корзина</button></header>
 <main id="root"></main><dialog id="modal"></dialog><aside id="toast"></aside>
 <script>window.seed={
@@ -2802,6 +2843,53 @@ function showWizard() {
   };
 }
 
+Object.assign(translations,{
+ "Комбо":["Combos","Комбо","Combo","კომბო"],
+ "К заказу":["Pairs well with","До замовлення","Da abbinare","დაამატეთ"],
+ "Скидка на пару":["Pair discount","Знижка на пару","Sconto sulla coppia","ფასდაკლება წყვილზე"],
+ "Лучшая скидка":["Best discount","Найкраща знижка","Sconto migliore","საუკეთესო ფასდაკლება"],
+ "Выполнено":["Completed","Виконано","Completati","დასრულებული"],
+ "Моя скидка":["My discount","Моя знижка","Il mio sconto","ჩემი ფასდაკლება"],
+ "До бесплатной доставки":["Until free delivery","До безкоштовної доставки","Alla consegna gratuita mancano","უფასო მიწოდებამდე"],
+ "Установить":["Install","Встановити","Installa","დაყენება"]
+});
+function combos(){
+  return [[1,6],[2,5]].filter(pair=>pair.every(id=>{
+    const dish=item(id);
+    return dish&&!dish.hidden&&dish.name===sampleFood[id].name;
+  }));
+}
+function comboBase(){
+  return combos().reduce((total,[a,b])=>total+
+    Math.min(cart[a]||0,cart[b]||0)*(item(a).price+item(b).price),0);
+}
+function offers(){
+  if(!combos().length)return "";
+  return `<div class="sets"><strong>${tr("Комбо")} −10%</strong>${combos().map(([a,b])=>
+    `<button onclick="addPair(${a},${b})">${esc(item(a).name)} + ${esc(item(b).name)} <b>${money((item(a).price+item(b).price)*.9)}</b></button>`
+  ).join("")}</div>`;
+}
+function addPair(a,b){
+  if([a,b].some(id=>cart[id]>=50))return message("Max 50");
+  add(a);add(b);message(tr("В корзине"));
+}
+function suggest(){
+  const ids=Object.keys(cart).map(Number.parseFloat);
+  const pairs=combos().flatMap(([a,b])=>cart[a]&&!cart[b]?[b]:cart[b]&&!cart[a]?[a]:[]);
+  const choices=[...new Set([...pairs,...fav,...(ids.some(id=>item(id)?.category==="Пицца")?[6,5]:[22,6])])].
+    filter(id=>!ids.includes(id)&&item(id)&&!item(id).hidden&&item(id).name===sampleFood[id]?.name&&item(id).category!=="Пицца").slice(0,2);
+  return choices.length?`<div class="sets suggestions"><strong>${tr("К заказу")}</strong>${choices.map(id=>
+    `<button onclick="add('${id}');basket()">+ ${esc(item(id).name)} · ${money(item(id).price)}${pairs.includes(id)?" · "+tr("Скидка на пару")+" 10%":""}</button>`).join("")}</div>`:"";
+}
+function shortcuts(){
+  if(staff||$("quick"))return;
+  document.body.insertAdjacentHTML("beforeend",`<div id="quick">
+  <button onclick="cat='Все';shop();document.querySelector('.menuhead').scrollIntoView()">${tr("Меню")}</button>
+  <button aria-label="${tr("Избранное")}" onclick="cat='♡';shop();document.querySelector('.menuhead').scrollIntoView()">♡</button>
+  <button onclick="orders()">${tr("Заказы")}</button>
+  <button class="red" id="quickBag" onclick="basket()"></button></div>`);
+}
+
 let includeFood = "",
   excludeFood = "";
 function foodFilters() {
@@ -3246,7 +3334,7 @@ async function api(path, body, method) {
     if (path === "pantry") return localPantry(body, list);
     if (path === "rewards") {
       const count = list.filter((o) => o.status === 5 && !o.sample).length;
-      return { count, discount: count >= 3 ? 5 : 0 };
+      return { count, discount: count >= 10 ? 10 : count >= 3 ? 5 : 0 };
     }
     if (path.endsWith("/feedback/new")) {
       list.find((o) => o.id == path.split("/")[1]).review = body;
@@ -3320,6 +3408,7 @@ async function api(path, body, method) {
 }
 window.onunhandledrejection = (e) => message(e.reason.message);
 function count() {
+  if($("quickBag"))$("quickBag").textContent=tr("Корзина")+" · "+Object.values(cart).reduce((a,b)=>a+b,0);
   localStorage.cart = JSON.stringify(cart);
   const dock = $("dock");
   if (dock) {
@@ -3328,7 +3417,7 @@ function count() {
       tr("Корзина") +
       " · " +
       money(
-        Object.keys(cart).reduce((a, k) => a + variant(k).price * cart[k], 0),
+        Object.keys(cart).reduce((a, k) => a + variant(k).price * cart[k], 0)-comboBase()/10,
       );
   }
   bag.textContent =
@@ -3370,6 +3459,7 @@ function loadDishes() {
   images.forEach((img) => menuObserver.observe(img));
 }
 function shop() {
+  shortcuts();
   const previousSearch = $("findDish")?.value || "";
   count();
   const cats = [
@@ -3378,7 +3468,7 @@ function shop() {
     "♡",
   ];
   root.innerHTML = `<div class="hero">${heroPhoto(c) ? `<img fetchpriority="high" src="${heroPhoto(c)}" alt="">` : ""}<small>${esc(c.tagline)}</small><br><small>${esc(tr(c.city).toUpperCase())} · ${c.open}:00 — ${c.close}:00</small><h1>${esc(tr(c.headline))}<br><i>${esc(tr(c.subtitle))}</i></h1><button onclick="info()">${tr("Доставка и адрес")}</button> <button class="story" onclick="story()">${tr("О нас")}</button></div>
- <div class="menuhead"><h2>${tr("Меню")}</h2><input type="search" id="findDish" placeholder="${tr("Поиск по меню")}" oninput="filterMenu()"></div>
+ ${offers()}<div class="menuhead"><h2>${tr("Меню")}</h2><input type="search" id="findDish" placeholder="${tr("Поиск по меню")}" oninput="filterMenu()"></div>
  ${foodFilters()}<nav>${cats.map((v, j) => `<button data-cat="${j}" class="${v === cat ? "on" : ""}">${esc(v === "♡" ? "♡ " + tr("Избранное") : tr(v))}</button>`).join("")}</nav>
  <section>${c.items
    .filter(
@@ -3585,7 +3675,7 @@ async function basket() {
         )
         .join("") +
       `
- <form id="pay"><select name="method">${c.delivery ? `<option value="d">${tr("Доставка")}</option>` : ""}${c.pickup ? `<option value="p">${tr("Самовывоз")}</option>` : ""}</select>
+ ${suggest()}<form id="pay"><select name="method">${c.delivery ? `<option value="d">${tr("Доставка")}</option>` : ""}${c.pickup ? `<option value="p">${tr("Самовывоз")}</option>` : ""}</select>
  <input name="address" placeholder="${tr("Улица, дом, квартира")}" maxlength="250">
  <input name="name" placeholder="${tr("Имя")}" required maxlength="80" value="${esc(tg?.initDataUnsafe?.user?.first_name)}">
  <input name="phone" type="tel" placeholder="${esc(c.phonePrefix)}…" required pattern="[+]?[0-9]{7,15}">
@@ -3628,16 +3718,12 @@ async function basket() {
     );
     let fee = delivery && sum < c.free ? c.fee : 0,
       promo = f.promo.value.trim().toUpperCase();
-    const expected =
-      (sum *
-        (100 -
-          Math.max(
-            rewards.discount,
-            promo && promo === c.promo.toUpperCase() ? c.percent : 0,
-          ))) /
-        100 +
-      fee;
+    const rate=Math.max(rewards.discount,promo && promo===c.promo.toUpperCase()?c.percent:0);
+    const saving=Math.max(sum*rate,comboBase()*10);
+    const expected=(sum*100-saving)/100+fee;
     summary.innerHTML =
+      (saving?tr("Лучшая скидка")+" −"+money(saving/100)+"<br>":"")+
+      (fee?tr("До бесплатной доставки")+" · "+money(c.free-sum)+"<br>":"")+
       rewardLabel(rewards) +
       "<br>" +
       tr("Доставка") +
@@ -3888,11 +3974,8 @@ function switchMode(admin) {
   location.reload();
 }
 function rewardLabel(r) {
-  return r.discount
-    ? tr("Скидка 5% · С промокодом действует большая скидка")
-    : tr("До постоянной скидки 5% осталось выполнить заказов:") +
-        " " +
-        (3 - r.count);
+  const goal=r.count<3?3:10;
+  return `<span class="loyal">${tr("Моя скидка")} · ${r.discount}% · ${tr("Выполнено")} ${r.count}${r.count<10?"/"+goal+" → "+(goal===3?5:10)+"%":""}<progress aria-label="${tr("Выполнено")}" max="${goal}" value="${Math.min(goal,r.count)}"></progress></span>`;
 }
 function review(n) {
   popup(
@@ -4661,5 +4744,17 @@ function resetDemo() {
   for (const k of ["demoOrders", "demoConfig", "cart", "fav", "pantry8"])
     localStorage.removeItem(k);
   switchMode(false);
+}
+
+if ("serviceWorker" in navigator && location.protocol !== "file:") {
+  navigator.serviceWorker.register("./sw.js").catch(()=>{});
+  window.addEventListener("beforeinstallprompt",event=>{
+    if(staff||!document.querySelector(".demo"))return;
+    event.preventDefault();
+    const button=document.createElement("button");
+    button.textContent=tr("Установить");
+    button.onclick=async()=>{button.remove();await event.prompt()};
+    document.querySelector(".hero").append(button);
+  });
 }
 </script></html>
