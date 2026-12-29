@@ -590,6 +590,24 @@ class IntakeTests(unittest.TestCase):
         server.change(n,6,"guest")
         self.assertGreater(server.place("other",order),n)
 
+    def test_gift_balance_claimed_once(self):
+        from concurrent.futures import ThreadPoolExecutor
+        from threading import Barrier
+        code = server.create_voucher(dict(kind="gift",amount=27),TEST_ADMIN)
+        order = pricing.Order(**{**data,"promo":code,"expected":0})
+        gate = Barrier(2)
+        def submit(owner):
+            gate.wait(timeout=5)
+            try:
+                return server.place(owner,order)
+            except server.HTTPException as exc:
+                self.assertEqual(exc.status_code,400)
+                return None
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            ids = list(pool.map(submit,["guest-a","guest-b"]))
+        self.assertEqual(ids.count(None),1)
+        self.assertEqual(server.vouchers(TEST_ADMIN)[0]["balance"],0)
+
     def test_booking_quota_survives_cancellation(self):
         for _ in range(3):
             n = server.reserve_table(dict(slot=slot, name="Test", guests=2, phone="123456789"),
@@ -635,6 +653,21 @@ class IntakeTests(unittest.TestCase):
 
 
 class SecurityTests(unittest.TestCase):
+    def test_two_processes_initialize(self):
+        import subprocess, sys, sqlite3
+        with tempfile.TemporaryDirectory() as folder:
+            path = folder+"/start.db"
+            env = dict(os.environ,DB=path)
+            jobs = [subprocess.Popen([sys.executable,"-c","import backend."+module],env=env)
+                    for module in ("server","bot")]
+            self.assertEqual([j.wait(timeout=30) for j in jobs],[0,0])
+            db = sqlite3.connect(path)
+            try:
+                self.assertEqual(db.execute("SELECT count(*) FROM pantry").fetchone()[0],1)
+                self.assertEqual(db.execute("SELECT count(*) FROM settings").fetchone()[0],1)
+            finally:
+                db.close()
+
     def test_telegram_init_identity(self):
         import hmac, json, time
         from urllib.parse import urlencode
