@@ -132,7 +132,10 @@ function ink(hex) {
     : "#ffffff";
 }
 function paintBrand(profile) {
-  brand.textContent = document.title = profile.name;
+  brand.textContent = profile.name;
+  document.title = demo && profile.kind === "pizza"
+    ? [profile.name, tr("Демо пиццерии"), tr(profile.city)].join(" · ")
+    : profile.name;
   city.textContent = tr(profile.city);
   const logo = safePhoto(profile.logo);
   document.querySelector("header svg").style.display = logo ? "none" : "";

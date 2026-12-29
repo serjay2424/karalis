@@ -63,9 +63,16 @@ def check_demo(browser, url, out):
             page.goto(url)
             expect(page.locator(".language")).to_have_value(lang)
             expect(page.locator("#fav1")).to_be_visible()
+            expect(page.locator("#theme")).to_have_attribute("aria-pressed", "false")
+            expect(page.locator("#findDish")).to_have_attribute("aria-label", page.locator("#findDish").get_attribute("placeholder"))
+            page.wait_for_function("""() => {
+              const img = document.querySelector('.hero img');
+              return img?.naturalWidth > 0 && img.currentSrc.endsWith('/hero-mobile.webp');
+            }""", timeout=5000)
             for theme in ("light", "dark"):
                 if theme == "dark":
                     page.locator("#theme").tap()
+                    expect(page.locator("#theme")).to_have_attribute("aria-pressed", "true")
                     expect(page.locator("body.night")).to_have_count(1)
                 check_width(page)
                 for selector in ("#quickFav", "#theme", "#fav1"):

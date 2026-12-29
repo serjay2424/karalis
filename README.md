@@ -12,7 +12,7 @@ Karalis lets guests build a pizza and follow an order from the menu to the kitch
 
 [![Karalis desktop storefront with the Sardinian pizza menu](docs/menu.jpg)](https://serjay2424.github.io/karalis/)
 
-**v14.8** · Python · FastAPI · SQLite · Telegram · HTML · CSS · JavaScript · Web App Manifest · Service Worker · [Changelog](CHANGELOG.md)
+**v14.9** · Python · FastAPI · SQLite · Telegram · HTML · CSS · JavaScript · Web App Manifest · Service Worker · [Changelog](CHANGELOG.md)
 
 ## Table service and delivery
 
@@ -135,3 +135,9 @@ python -m tests.browser webkit
 ```
 
 Results are saved in `browser-results/`. The tests use a disposable database and generated administrator key. Telegram delivery is disabled.
+
+## Mobile audit
+
+The Lighthouse workflow runs against a temporary local copy of the Pages demo. Read the job summary for scores or download the HTML and JSON reports from Actions within seven days. Hosting, cache state and device speed affect results.
+
+For screens up to 480 CSS pixels, the banner uses `static/hero-mobile.webp` and the first four menu photos use `static/1-small.webp` through `static/4-small.webp`. When replacing these photos, update both sizes, rebuild the demo and bump the cache version in `sw.js`. Set the canonical and social URLs in `frontend/head.html` for your deployment.

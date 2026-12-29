@@ -1,7 +1,7 @@
-const CACHE="karalis-demo-v14-8";
+const CACHE="karalis-demo-v14-9";
 const scope=self.registration.scope;
 self.addEventListener("install",event=>event.waitUntil(
-  caches.open(CACHE).then(cache=>cache.addAll(["./","./manifest.webmanifest","./icon-192.png","./icon-512.png","./static/hero.webp"]))
+  caches.open(CACHE).then(cache=>cache.addAll(["./","./manifest.webmanifest","./icon-192.png","./icon-512.png","./static/hero-mobile.webp"]))
 ));
 self.addEventListener("activate",event=>event.waitUntil((async()=>{
   for(const name of await caches.keys())
@@ -13,7 +13,7 @@ self.addEventListener("fetch",event=>{
   if(req.method!=="GET"||!req.url.startsWith(scope))return;
   const path=req.url.slice(scope.length).split("?")[0];
   const home=path===""||path==="index.html";
-  if(!home&&!/^(static\/(\d+|hero|about)\.webp|icon-(192|512)\.png|manifest\.webmanifest)$/.test(path))return;
+  if(!home&&!/^(static\/(\d+(-small)?|hero(-mobile)?|about)\.webp|icon-(192|512)\.png|manifest\.webmanifest)$/.test(path))return;
   event.respondWith((async()=>{
     const cache=await caches.open(CACHE);
     const key=home?scope:req.url;
@@ -25,6 +25,7 @@ self.addEventListener("fetch",event=>{
       return response;
     }catch(err){
       if(cached)return cached;
+      if(path==="static/hero.webp")return cache.match(scope+"static/hero-mobile.webp");
       if(path.endsWith(".webp"))return cache.match(scope+"icon-192.png");
       throw err;
     }

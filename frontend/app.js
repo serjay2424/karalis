@@ -100,9 +100,9 @@ function message(s) {
 }
 function popup(html) {
   modal.innerHTML =
-    '<button class="close" onclick="modal.close()">✕</button>' +
+    `<button class="close" aria-label="${tr("Закрыть")}" onclick="modal.close()">✕</button>` +
     html +
-    '<p id="err" class="error"></p>';
+    '<p id="err" class="error" role="alert"></p>';
   if (!modal.open) modal.showModal();
   modal.scrollTop = 0;
 }
@@ -259,7 +259,13 @@ function loadDishes() {
   menuObserver?.disconnect();
   const images = root.querySelectorAll("img[data-dish]");
   const load = (img) => {
-    img.src = imageFor(item(img.dataset.dish));
+    const dish = item(img.dataset.dish);
+    const photoId = dish.photo || dish.id;
+    if ([1, 2, 3, 4].includes(Number(photoId)) && matchMedia("(max-width: 480px)").matches) {
+      img.src = imageFor({id: photoId + "-small"});
+    } else {
+      img.src = imageFor(dish);
+    }
     img.removeAttribute("data-dish");
   };
   if (!window.IntersectionObserver) return images.forEach(load);
@@ -284,6 +290,13 @@ function openMenu(category="Все") {
   menu.focus({preventScroll:true});
   menu.scrollIntoView({block:"start",behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"instant":"smooth"});
 }
+function banner(profile) {
+  const src = heroPhoto(profile);
+  if (!src) return "";
+  const image = `<img fetchpriority="high" src="${src}" alt="">`;
+  if (src !== imageFor({id: "hero"})) return image;
+  return `<picture><source media="(max-width: 480px)" srcset="${imageFor({id:"hero-mobile"})}">${image}</picture>`;
+}
 function shop() {
   shortcuts();
   $("quickFav")?.setAttribute("aria-pressed", String(cat==="♡"));
@@ -295,8 +308,8 @@ function shop() {
     ...new Set(c.items.filter((i) => !i.hidden).map((i) => i.category)),
     "♡",
   ];
-  root.innerHTML = `${tableBar()}<div class="hero">${heroPhoto(c) ? `<img fetchpriority="high" src="${heroPhoto(c)}" alt="">` : ""}<small>${esc(c.tagline)}</small><br><small>${esc(tr(c.city).toUpperCase())} · ${c.open}:00 — ${c.close}:00</small><h1>${esc(tr(c.headline))}<br><i>${esc(tr(c.subtitle))}</i></h1><button onclick="info()">${tr("Доставка и адрес")}</button> <button class="story" onclick="story()">${tr("О нас")}</button></div>
- ${offers()}<div class="menuhead" id="menu" tabindex="-1"><h2>${tr("Меню")}</h2><input type="search" id="findDish" placeholder="${tr("Поиск по меню")}" oninput="filterMenu()"></div>
+  root.innerHTML = `${tableBar()}<div class="hero">${banner(c)}<small>${esc(c.tagline)}</small><br><small>${esc(tr(c.city).toUpperCase())} · ${c.open}:00 — ${c.close}:00</small><h1>${esc(tr(c.headline))}<br><i>${esc(tr(c.subtitle))}</i></h1><button onclick="info()">${tr("Доставка и адрес")}</button> <button class="story" onclick="story()">${tr("О нас")}</button></div>
+ ${offers()}<div class="menuhead" id="menu" tabindex="-1"><h2>${tr("Меню")}</h2><input type="search" id="findDish" aria-label="${tr("Поиск по меню")}" placeholder="${tr("Поиск по меню")}" oninput="filterMenu()"></div>
  ${foodFilters()}<details class="foodfilter" id="personal" hidden><summary>${tr("Для вас")}</summary><div id="pickList"></div></details><nav>${cats.map((v, j) => `<button data-cat="${j}" class="${v === cat ? "on" : ""}">${v==="♡"?heartIcon+" "+esc(tr("Избранное")):esc(tr(v))}</button>`).join("")}</nav>
  <section>${c.items
    .filter(
@@ -423,6 +436,7 @@ function detail(id) {
 }
 function theme() {
   document.body.classList.toggle("night");
+  $("theme").setAttribute("aria-pressed", String(document.body.classList.contains("night")));
   localStorage.night = document.body.classList.contains("night") ? "1" : "0";
 }
 function filterMenu() {
@@ -610,7 +624,7 @@ async function start() {
     document.querySelector("header button").textContent = tr("Заказы");
     const select = document.createElement("select");
     select.className = "language";
-    select.setAttribute("aria-label", "Language");
+    select.setAttribute("aria-label", tr("Язык меню"));
     for (const code of languages)
       select.add(new Option(code.toUpperCase(), code));
     select.value = lang;
@@ -621,7 +635,7 @@ async function start() {
     document.querySelector("header").after(select);
     select.insertAdjacentHTML(
       "afterend",
-      '<button id="theme" aria-label="Theme" onclick="theme()">◐</button>',
+      `<button id="theme" aria-label="${tr("Тёмная тема")}" aria-pressed="${localStorage.night === "1"}" onclick="theme()">◐</button>`,
     );
     if (localStorage.night === "1") document.body.classList.add("night");
     root.insertAdjacentHTML(
@@ -651,7 +665,7 @@ async function start() {
       .querySelector("header")
       .insertAdjacentHTML(
         "beforeend",
-        '<button id="theme" aria-label="Theme" onclick="theme()">◐</button>',
+        `<button id="theme" aria-label="${tr("Тёмная тема")}" aria-pressed="${localStorage.night === "1"}" onclick="theme()">◐</button>`,
       );
     if (demo) return orders();
     root.innerHTML =
@@ -662,7 +676,7 @@ async function start() {
     const toolbar=document.createElement("div");
     toolbar.className="storeTools";
     root.before(toolbar);
-    if(demo)toolbar.innerHTML=`<span class="versionLabel">${lang==="ru"?"Демо":"Demo"} · v14.8</span><div class="demo"><button onclick="switchMode(true)">${tr("Управление")}</button></div>`;
+    if(demo)toolbar.innerHTML=`<span class="versionLabel">${lang==="ru"?"Демо":"Demo"} · v14.9</span><div class="demo"><button onclick="switchMode(true)">${tr("Управление")}</button></div>`;
     const language=document.querySelector(".language");
     toolbar.append($("theme"),language);
     if(location.hash==="#menu"){

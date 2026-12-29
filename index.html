@@ -1461,7 +1461,9 @@ dialog .basketLine {
 .orderDone h2 {margin:14px 0;padding:0}
 </style>
 <meta name="theme-color" content="#153c2c">
-<meta name="description" content="Build a half-and-half pizza, choose a combo and explore a restaurant dashboard in this interactive Karalis demo.">
+<meta name="description" content="Демо пиццерии Karalis в Тбилиси. Соберите пиццу из двух половинок, выберите комбо и проследите за тестовым заказом от кухни до доставки.">
+<link rel="canonical" href="https://serjay2424.github.io/karalis/">
+<meta property="og:image:alt" content="Karalis · Pizzeria Sardegna">
 <meta property="og:title" content="Karalis · Pizzeria Sardegna">
 <meta property="og:type" content="website">
 <meta property="og:description" content="Create your own pizza and try the ordering experience in five languages.">
@@ -1473,9 +1475,10 @@ dialog .basketLine {
 <link rel="icon" href="./icon-192.png">
 <link rel="apple-touch-icon" href="./icon-192.png">
 <link rel="manifest" href="./manifest.webmanifest">
-<link rel="preload" href="./static/hero.webp" as="image">
+<link rel="preload" href="./static/hero-mobile.webp" as="image" media="(max-width: 480px)" fetchpriority="high">
+<link rel="preload" href="./static/hero.webp" as="image" media="(width > 480px)" fetchpriority="high">
 <header><a id="brandHome" href="#menu"><svg aria-hidden="true" viewBox="0 0 48 48" width="42" height="42" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="24" cy="24" r="22"/><path d="M7 26Q12 22 18 26T30 26T41 26M10 32Q15 28 20 32T32 32T38 32M16 21a8 8 0 0 1 16 0M24 6v5M12 11l4 4M36 11l-4 4M7 19l5 1M41 19l-5 1"/></svg><strong id="brand">Karalis</strong></a><span id="city"></span><button onclick="orders()">Заказы</button><button class="red" id="bag" onclick="basket()">Корзина</button></header>
-<main id="root"></main><dialog id="modal"></dialog><aside id="toast"></aside>
+<main id="root"></main><dialog id="modal"></dialog><aside id="toast" role="status"></aside>
 <script>window.seed={
   "headline": "Вкус",
   "subtitle": "Сардинии",
@@ -2184,7 +2187,7 @@ dialog .basketLine {
   },
   "expenses": [],
   "moves": []
-};window.photos={"1": "./static/1.webp", "10": "./static/10.webp", "11": "./static/11.webp", "12": "./static/12.webp", "13": "./static/13.webp", "14": "./static/14.webp", "15": "./static/15.webp", "16": "./static/16.webp", "17": "./static/17.webp", "18": "./static/18.webp", "19": "./static/19.webp", "2": "./static/2.webp", "20": "./static/20.webp", "21": "./static/21.webp", "22": "./static/22.webp", "23": "./static/23.webp", "24": "./static/24.webp", "25": "./static/25.webp", "26": "./static/26.webp", "27": "./static/27.webp", "28": "./static/28.webp", "29": "./static/29.webp", "3": "./static/3.webp", "30": "./static/30.webp", "4": "./static/4.webp", "5": "./static/5.webp", "6": "./static/6.webp", "7": "./static/7.webp", "8": "./static/8.webp", "9": "./static/9.webp", "about": "./static/about.webp", "hero": "./static/hero.webp"};</script><script>const $ = (id) => document.getElementById(id);
+};window.photos={"1": "./static/1.webp", "1-small": "./static/1-small.webp", "10": "./static/10.webp", "11": "./static/11.webp", "12": "./static/12.webp", "13": "./static/13.webp", "14": "./static/14.webp", "15": "./static/15.webp", "16": "./static/16.webp", "17": "./static/17.webp", "18": "./static/18.webp", "19": "./static/19.webp", "2": "./static/2.webp", "2-small": "./static/2-small.webp", "20": "./static/20.webp", "21": "./static/21.webp", "22": "./static/22.webp", "23": "./static/23.webp", "24": "./static/24.webp", "25": "./static/25.webp", "26": "./static/26.webp", "27": "./static/27.webp", "28": "./static/28.webp", "29": "./static/29.webp", "3": "./static/3.webp", "3-small": "./static/3-small.webp", "30": "./static/30.webp", "4": "./static/4.webp", "4-small": "./static/4-small.webp", "5": "./static/5.webp", "6": "./static/6.webp", "7": "./static/7.webp", "8": "./static/8.webp", "9": "./static/9.webp", "about": "./static/about.webp", "hero": "./static/hero.webp", "hero-mobile": "./static/hero-mobile.webp"};</script><script>const $ = (id) => document.getElementById(id);
 const esc = (s) =>
     String(s ?? "")
       .replaceAll("&", "&amp;")
@@ -2192,6 +2195,10 @@ const esc = (s) =>
       .replaceAll('"', "&quot;");
 
 const translations = {
+  "Закрыть": ["Close", "Закрити", "Chiudi", "დახურვა"],
+  "Тёмная тема": ["Dark mode", "Темна тема", "Tema scuro", "მუქი თემა"],
+  "Язык меню": ["Menu language", "Мова меню", "Lingua del menu", "მენიუს ენა"],
+  "Демо пиццерии": ["Pizzeria demo", "Демо піцерії", "Demo pizzeria", "პიცერიის დემო"],
   "Не удалось подтвердить заказ. Проверьте историю или повторите отправку в этой вкладке.": [
     "We could not confirm your order. Check your orders or retry in this tab.",
     "Не вдалося підтвердити замовлення. Перевірте історію або повторіть спробу в цій вкладці.",
@@ -2915,7 +2922,10 @@ function ink(hex) {
     : "#ffffff";
 }
 function paintBrand(profile) {
-  brand.textContent = document.title = profile.name;
+  brand.textContent = profile.name;
+  document.title = demo && profile.kind === "pizza"
+    ? [profile.name, tr("Демо пиццерии"), tr(profile.city)].join(" · ")
+    : profile.name;
   city.textContent = tr(profile.city);
   const logo = safePhoto(profile.logo);
   document.querySelector("header svg").style.display = logo ? "none" : "";
@@ -4343,9 +4353,9 @@ function message(s) {
 }
 function popup(html) {
   modal.innerHTML =
-    '<button class="close" onclick="modal.close()">✕</button>' +
+    `<button class="close" aria-label="${tr("Закрыть")}" onclick="modal.close()">✕</button>` +
     html +
-    '<p id="err" class="error"></p>';
+    '<p id="err" class="error" role="alert"></p>';
   if (!modal.open) modal.showModal();
   modal.scrollTop = 0;
 }
@@ -4502,7 +4512,13 @@ function loadDishes() {
   menuObserver?.disconnect();
   const images = root.querySelectorAll("img[data-dish]");
   const load = (img) => {
-    img.src = imageFor(item(img.dataset.dish));
+    const dish = item(img.dataset.dish);
+    const photoId = dish.photo || dish.id;
+    if ([1, 2, 3, 4].includes(Number(photoId)) && matchMedia("(max-width: 480px)").matches) {
+      img.src = imageFor({id: photoId + "-small"});
+    } else {
+      img.src = imageFor(dish);
+    }
     img.removeAttribute("data-dish");
   };
   if (!window.IntersectionObserver) return images.forEach(load);
@@ -4527,6 +4543,13 @@ function openMenu(category="Все") {
   menu.focus({preventScroll:true});
   menu.scrollIntoView({block:"start",behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"instant":"smooth"});
 }
+function banner(profile) {
+  const src = heroPhoto(profile);
+  if (!src) return "";
+  const image = `<img fetchpriority="high" src="${src}" alt="">`;
+  if (src !== imageFor({id: "hero"})) return image;
+  return `<picture><source media="(max-width: 480px)" srcset="${imageFor({id:"hero-mobile"})}">${image}</picture>`;
+}
 function shop() {
   shortcuts();
   $("quickFav")?.setAttribute("aria-pressed", String(cat==="♡"));
@@ -4538,8 +4561,8 @@ function shop() {
     ...new Set(c.items.filter((i) => !i.hidden).map((i) => i.category)),
     "♡",
   ];
-  root.innerHTML = `${tableBar()}<div class="hero">${heroPhoto(c) ? `<img fetchpriority="high" src="${heroPhoto(c)}" alt="">` : ""}<small>${esc(c.tagline)}</small><br><small>${esc(tr(c.city).toUpperCase())} · ${c.open}:00 — ${c.close}:00</small><h1>${esc(tr(c.headline))}<br><i>${esc(tr(c.subtitle))}</i></h1><button onclick="info()">${tr("Доставка и адрес")}</button> <button class="story" onclick="story()">${tr("О нас")}</button></div>
- ${offers()}<div class="menuhead" id="menu" tabindex="-1"><h2>${tr("Меню")}</h2><input type="search" id="findDish" placeholder="${tr("Поиск по меню")}" oninput="filterMenu()"></div>
+  root.innerHTML = `${tableBar()}<div class="hero">${banner(c)}<small>${esc(c.tagline)}</small><br><small>${esc(tr(c.city).toUpperCase())} · ${c.open}:00 — ${c.close}:00</small><h1>${esc(tr(c.headline))}<br><i>${esc(tr(c.subtitle))}</i></h1><button onclick="info()">${tr("Доставка и адрес")}</button> <button class="story" onclick="story()">${tr("О нас")}</button></div>
+ ${offers()}<div class="menuhead" id="menu" tabindex="-1"><h2>${tr("Меню")}</h2><input type="search" id="findDish" aria-label="${tr("Поиск по меню")}" placeholder="${tr("Поиск по меню")}" oninput="filterMenu()"></div>
  ${foodFilters()}<details class="foodfilter" id="personal" hidden><summary>${tr("Для вас")}</summary><div id="pickList"></div></details><nav>${cats.map((v, j) => `<button data-cat="${j}" class="${v === cat ? "on" : ""}">${v==="♡"?heartIcon+" "+esc(tr("Избранное")):esc(tr(v))}</button>`).join("")}</nav>
  <section>${c.items
    .filter(
@@ -4666,6 +4689,7 @@ function detail(id) {
 }
 function theme() {
   document.body.classList.toggle("night");
+  $("theme").setAttribute("aria-pressed", String(document.body.classList.contains("night")));
   localStorage.night = document.body.classList.contains("night") ? "1" : "0";
 }
 function filterMenu() {
@@ -4853,7 +4877,7 @@ async function start() {
     document.querySelector("header button").textContent = tr("Заказы");
     const select = document.createElement("select");
     select.className = "language";
-    select.setAttribute("aria-label", "Language");
+    select.setAttribute("aria-label", tr("Язык меню"));
     for (const code of languages)
       select.add(new Option(code.toUpperCase(), code));
     select.value = lang;
@@ -4864,7 +4888,7 @@ async function start() {
     document.querySelector("header").after(select);
     select.insertAdjacentHTML(
       "afterend",
-      '<button id="theme" aria-label="Theme" onclick="theme()">◐</button>',
+      `<button id="theme" aria-label="${tr("Тёмная тема")}" aria-pressed="${localStorage.night === "1"}" onclick="theme()">◐</button>`,
     );
     if (localStorage.night === "1") document.body.classList.add("night");
     root.insertAdjacentHTML(
@@ -4894,7 +4918,7 @@ async function start() {
       .querySelector("header")
       .insertAdjacentHTML(
         "beforeend",
-        '<button id="theme" aria-label="Theme" onclick="theme()">◐</button>',
+        `<button id="theme" aria-label="${tr("Тёмная тема")}" aria-pressed="${localStorage.night === "1"}" onclick="theme()">◐</button>`,
       );
     if (demo) return orders();
     root.innerHTML =
@@ -4905,7 +4929,7 @@ async function start() {
     const toolbar=document.createElement("div");
     toolbar.className="storeTools";
     root.before(toolbar);
-    if(demo)toolbar.innerHTML=`<span class="versionLabel">${lang==="ru"?"Демо":"Demo"} · v14.8</span><div class="demo"><button onclick="switchMode(true)">${tr("Управление")}</button></div>`;
+    if(demo)toolbar.innerHTML=`<span class="versionLabel">${lang==="ru"?"Демо":"Demo"} · v14.9</span><div class="demo"><button onclick="switchMode(true)">${tr("Управление")}</button></div>`;
     const language=document.querySelector(".language");
     toolbar.append($("theme"),language);
     if(location.hash==="#menu"){
