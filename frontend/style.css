@@ -1329,12 +1329,20 @@ section article h3{overflow-wrap:anywhere}
   padding:0 12px;
   white-space:nowrap;
 }
-.storeTools .language{width:74px}
+.storeTools .language{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-width:86px}
+.menuFlag{display:block;width:24px;height:16px;flex:none;border-radius:3px;box-shadow:0 0 0 1px #8885}
+#languageTitle{padding-right:48px;overflow-wrap:anywhere}
+#languageList{display:grid;gap:8px;margin-top:20px}
+#languageList button{display:flex;align-items:center;gap:14px;width:100%;min-height:54px;padding:10px 16px;border-radius:16px;font-size:16px;text-align:left}
+#languageList button span:first-of-type{flex:1}
+#languageList .menuFlag{width:30px;height:20px}
+#languageList button:focus-visible{outline:2px solid currentColor;outline-offset:-5px}
+dialog:has(#languageList){max-width:min(94vw,380px)}
 .storeTools #theme{font-size:22px}
 @media(max-width:370px){
   .storeTools .versionLabel{font-size:11px}
   .storeTools .demo button,.storeTools .language{font-size:12px;padding:0 7px}
-  .storeTools .language{width:62px}
+  .storeTools .language{min-width:76px;gap:4px}
 }
 @media(max-width:349px){
   .storeTools .versionLabel{flex-basis:100%}
@@ -1394,8 +1402,7 @@ body {
   padding-right:max(4%,env(safe-area-inset-right,0px));
 }
 @media(pointer:coarse){
-  input:not([type=radio],[type=checkbox]),textarea,select,select.language,.storeTools select.language{font-size:16px}
-  .storeTools select.language{padding-inline:6px}
+  input:not([type=radio],[type=checkbox]),textarea,select{font-size:16px}
   dialog{max-height:calc(94dvh - env(safe-area-inset-bottom) - env(safe-area-inset-top))}
   .purchase .red,footer button{min-height:44px}
   #quick{padding-left:max(4px,env(safe-area-inset-left));padding-right:max(4px,env(safe-area-inset-right))}

@@ -47,7 +47,7 @@ Select **Пример данных** to populate the dashboard with fictional or
 
 The QR cards point to the public demo. Reissue them for a real venue. Delivery times are estimates. Payment is on receipt. The project targets one location.
 
-**v16.3** · Python · FastAPI · SQLite · JavaScript · Docker Compose · Telegram Mini App
+**v16.4** · Python · FastAPI · SQLite · JavaScript · Docker Compose · Telegram Mini App
 
 ## Verification
 

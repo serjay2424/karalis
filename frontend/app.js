@@ -666,18 +666,9 @@ async function start() {
   if (!staff) {
     document.documentElement.lang = lang;
     document.querySelector("header button").textContent = tr("Заказы");
-    const select = document.createElement("select");
-    select.className = "language";
-    select.setAttribute("aria-label", tr("Язык меню"));
-    for (const code of languages)
-      select.add(new Option(code.toUpperCase(), code));
-    select.value = lang;
-    select.onchange = () => {
-      localStorage.language = select.value;
-      location.reload();
-    };
-    document.querySelector("header").after(select);
-    select.insertAdjacentHTML(
+    const language = languageButton();
+    document.querySelector("header").after(language);
+    language.insertAdjacentHTML(
       "afterend",
       `<button id="theme" aria-label="${tr("Тёмная тема")}" aria-pressed="${localStorage.night === "1"}" onclick="theme()">◐</button>`,
     );
@@ -720,7 +711,7 @@ async function start() {
     const toolbar=document.createElement("div");
     toolbar.className="storeTools";
     root.before(toolbar);
-    if(demo)toolbar.innerHTML=`<span class="versionLabel">${lang==="ru"?"Демо":"Demo"} · v16.3</span><div class="demo"><button onclick="switchMode(true)">${tr("Управление")}</button></div>`;
+    if(demo)toolbar.innerHTML=`<span class="versionLabel">${lang==="ru"?"Демо":"Demo"} · v16.4</span><div class="demo"><button onclick="switchMode(true)">${tr("Управление")}</button></div>`;
     const language=document.querySelector(".language");
     toolbar.append($("theme"),language);
     if(location.hash==="#menu"){
@@ -728,7 +719,6 @@ async function start() {
       requestAnimationFrame(()=>openMenu());
     }
     if(lang==="ru"){
-      language.setAttribute("aria-label","Язык меню");
       $("theme").setAttribute("aria-label","Сменить тему");
     }
   }

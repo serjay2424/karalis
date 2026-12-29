@@ -1,5 +1,9 @@
 # Karalis releases
 
+## v16.4 · Menu languages
+
+- Show language names in their native scripts, with flag icons and a check mark for the current selection. Keep the compact header and saved preference across updates.
+
 ## v16.3 · Release safeguards
 
 - Check tracked files and the Pages artifact for private files and common credential formats.

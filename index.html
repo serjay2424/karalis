@@ -1330,12 +1330,20 @@ section article h3{overflow-wrap:anywhere}
   padding:0 12px;
   white-space:nowrap;
 }
-.storeTools .language{width:74px}
+.storeTools .language{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-width:86px}
+.menuFlag{display:block;width:24px;height:16px;flex:none;border-radius:3px;box-shadow:0 0 0 1px #8885}
+#languageTitle{padding-right:48px;overflow-wrap:anywhere}
+#languageList{display:grid;gap:8px;margin-top:20px}
+#languageList button{display:flex;align-items:center;gap:14px;width:100%;min-height:54px;padding:10px 16px;border-radius:16px;font-size:16px;text-align:left}
+#languageList button span:first-of-type{flex:1}
+#languageList .menuFlag{width:30px;height:20px}
+#languageList button:focus-visible{outline:2px solid currentColor;outline-offset:-5px}
+dialog:has(#languageList){max-width:min(94vw,380px)}
 .storeTools #theme{font-size:22px}
 @media(max-width:370px){
   .storeTools .versionLabel{font-size:11px}
   .storeTools .demo button,.storeTools .language{font-size:12px;padding:0 7px}
-  .storeTools .language{width:62px}
+  .storeTools .language{min-width:76px;gap:4px}
 }
 @media(max-width:349px){
   .storeTools .versionLabel{flex-basis:100%}
@@ -1395,8 +1403,7 @@ body {
   padding-right:max(4%,env(safe-area-inset-right,0px));
 }
 @media(pointer:coarse){
-  input:not([type=radio],[type=checkbox]),textarea,select,select.language,.storeTools select.language{font-size:16px}
-  .storeTools select.language{padding-inline:6px}
+  input:not([type=radio],[type=checkbox]),textarea,select{font-size:16px}
   dialog{max-height:calc(94dvh - env(safe-area-inset-bottom) - env(safe-area-inset-top))}
   .purchase .red,footer button{min-height:44px}
   #quick{padding-left:max(4px,env(safe-area-inset-left));padding-right:max(4px,env(safe-area-inset-right))}
@@ -2877,6 +2884,45 @@ function dishName(i){
 
 function displayTitle(title) {
   return lang==="ru" ? title.replace(/(^| )(с|и|в|из|на|к|по|без) +/giu, "$1$2\u00a0") : title;
+}
+
+// Keep the translation column order independent of the order in the picker.
+const menuLanguages = {
+  ka: ["ქართული", '<path fill="#fff" d="M0 0h30v20H0z"/><path stroke="#e21a2c" stroke-width="4" d="M15 0v20M0 10h30"/><path stroke="#e21a2c" stroke-width="1.6" d="M6.5 1.5v5M4 4h5M23.5 1.5v5M21 4h5M6.5 13.5v5M4 16h5M23.5 13.5v5M21 16h5"/>'],
+  ru: ["Русский", '<path fill="#fff" d="M0 0h30v20H0z"/><path fill="#1743a0" d="M0 6.67h30v7H0z"/><path fill="#d72f32" d="M0 13.33h30V20H0z"/>'],
+  uk: ["Українська", '<path fill="#0057b7" d="M0 0h30v10H0z"/><path fill="#ffda22" d="M0 10h30v10H0z"/>'],
+  it: ["Italiano", '<path fill="#009246" d="M0 0h10v20H0z"/><path fill="#fff" d="M10 0h10v20H10z"/><path fill="#ce2b37" d="M20 0h10v20H20z"/>'],
+  en: ["English", '<path fill="#123276" d="M0 0h30v20H0z"/><path stroke="white" stroke-width="4" d="M0 0l30 20M30 0L0 20"/><path stroke="#c8102e" stroke-width="1.8" d="M0 0l15 10M30 20L15 10M30 0L15 10M0 20l15-10"/><path stroke="white" stroke-width="7" d="M15 0v20M0 10h30"/><path stroke="#c8102e" stroke-width="4" d="M15 0v20M0 10h30"/>'],
+};
+
+function menuFlag(code) {
+  return `<svg class="menuFlag" viewBox="0 0 30 20" aria-hidden="true">${menuLanguages[code][1]}</svg>`;
+}
+
+function languageButton() {
+  const button = document.createElement("button");
+  button.className = "language";
+  button.type = "button";
+  button.value = lang;
+  button.setAttribute("aria-haspopup","dialog");
+  button.setAttribute("aria-label",tr("Язык меню")+" · "+menuLanguages[lang][0]);
+  button.innerHTML = menuFlag(lang) + lang.toUpperCase();
+  button.onclick = () => {
+    const choices = Object.entries(menuLanguages).map(([code,[name]]) =>
+      `<button type="button" value="${code}" lang="${code}" aria-pressed="${code===lang}" class="${code===lang?"on":""}">
+        ${menuFlag(code)}<span>${name}</span>${code===lang?'<span aria-hidden="true">✓</span>':""}
+      </button>`).join("");
+    popup(`<h2 id="languageTitle">${tr("Язык меню")}</h2><div id="languageList" role="group" aria-labelledby="languageTitle">${choices}</div>`);
+    for (const choice of $("languageList").children) {
+      choice.onclick = () => {
+        if (choice.value === lang) return modal.close();
+        localStorage.language = choice.value;
+        location.reload();
+      };
+    }
+    $("languageList").querySelector(".on").focus({preventScroll:true});
+  };
+  return button;
 }
 
 // A preset only changes the wizard draft. Keep existing IDs for recipes and order history.
@@ -5714,18 +5760,9 @@ async function start() {
   if (!staff) {
     document.documentElement.lang = lang;
     document.querySelector("header button").textContent = tr("Заказы");
-    const select = document.createElement("select");
-    select.className = "language";
-    select.setAttribute("aria-label", tr("Язык меню"));
-    for (const code of languages)
-      select.add(new Option(code.toUpperCase(), code));
-    select.value = lang;
-    select.onchange = () => {
-      localStorage.language = select.value;
-      location.reload();
-    };
-    document.querySelector("header").after(select);
-    select.insertAdjacentHTML(
+    const language = languageButton();
+    document.querySelector("header").after(language);
+    language.insertAdjacentHTML(
       "afterend",
       `<button id="theme" aria-label="${tr("Тёмная тема")}" aria-pressed="${localStorage.night === "1"}" onclick="theme()">◐</button>`,
     );
@@ -5768,7 +5805,7 @@ async function start() {
     const toolbar=document.createElement("div");
     toolbar.className="storeTools";
     root.before(toolbar);
-    if(demo)toolbar.innerHTML=`<span class="versionLabel">${lang==="ru"?"Демо":"Demo"} · v16.3</span><div class="demo"><button onclick="switchMode(true)">${tr("Управление")}</button></div>`;
+    if(demo)toolbar.innerHTML=`<span class="versionLabel">${lang==="ru"?"Демо":"Demo"} · v16.4</span><div class="demo"><button onclick="switchMode(true)">${tr("Управление")}</button></div>`;
     const language=document.querySelector(".language");
     toolbar.append($("theme"),language);
     if(location.hash==="#menu"){
@@ -5776,7 +5813,6 @@ async function start() {
       requestAnimationFrame(()=>openMenu());
     }
     if(lang==="ru"){
-      language.setAttribute("aria-label","Язык меню");
       $("theme").setAttribute("aria-label","Сменить тему");
     }
   }
