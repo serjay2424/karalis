@@ -1256,6 +1256,52 @@ article img[data-dish]{background:linear-gradient(100deg,#95764312,#95764324,#95
 @media(prefers-reduced-motion:no-preference){.trail [aria-current]{animation:appear .4s ease-out}}
 #qrSave,#qrOpen{color:inherit}
 .tableBar button{color:#163e30;background:#fff6e0;min-width:36px;font-size:18px}
+
+/* Icon controls keep their shape independently of system fonts. */
+button.fav, #quick #quickFav, #theme, dialog button.close, .tableBar button {
+  display:inline-grid;
+  place-items:center;
+  flex:none;
+  width:44px;
+  height:44px;
+  min-width:44px;
+  padding:0;
+  line-height:1;
+  border-radius:50%;
+}
+button.fav {box-shadow:0 2px 7px #23160820}
+button.fav:hover,button.fav[aria-pressed=true],#quick #quickFav[aria-pressed=true] {
+  background:#fff4e8;
+  color:#b33223;
+}
+button .heartIcon, .night button .heartIcon {color:inherit;display:block;flex:none}
+button[aria-pressed=true] .heartIcon,button.on .heartIcon {fill:currentColor}
+nav button[data-cat]{display:inline-flex;align-items:center;gap:7px;flex:none}
+nav .heartIcon{width:17px;height:17px}
+.originalName{display:block;margin:4px 0;font:italic 15px/1.25 Georgia,serif;opacity:.79}
+section article h3{overflow-wrap:anywhere}
+#quick button{white-space:nowrap}
+@media(max-width:370px){
+  #quick button{font-size:12px;padding-inline:4px}
+  .demo{flex-wrap:wrap}
+  .originalName{font-size:13px}
+}
+.night button.fav[aria-pressed="true"],.night #quick #quickFav[aria-pressed="true"]{
+  color:#ff9c84;
+  background:#143227;
+  border-color:#ff9c84;
+}
+#quickFav:focus-visible,.fav:focus-visible{outline:3px solid #198dba;outline-offset:2px}
+.purchase :is(#less,#more),dialog>.row:has(button[onclick^="add("]) button {
+  display:inline-grid;
+  place-items:center;
+  flex:0 0 40px;
+  width:40px;
+  height:40px;
+  padding:0;
+  border-radius:50%;
+}
+dialog>.row:has(button[onclick^="add("]) b{min-width:0;overflow-wrap:anywhere}
 </style>
 <meta name="theme-color" content="#153c2c">
 <meta name="description" content="Build a half-and-half pizza, choose a combo and explore a restaurant dashboard in this interactive Karalis demo.">
@@ -2481,12 +2527,68 @@ Object.assign(translations, {
   ],
 });
 
+// Russian interface copy. Keep the original keys for the other locales.
+const russianCopy = {
+  "Сан-Марцано, фьор ди латте, свежий базилик":"Томаты Сан-Марцано, моцарелла из коровьего молока, свежий базилик",
+  "Арабика":"Эспрессо из арабики",
+  "Спагетти, гуанчале, пекорино":"Спагетти, вяленая свиная щёчка, сыр пекорино",
+  "Карнароли, грибы, пармезан":"Рис карнароли, грибы, пармезан",
+  "Сицилийский лимон, свежая мята, лёд":"Сицилийский лимон, свежая мята, лёд",
+  "Демо · Только на устройстве":"Демоверсия",
+  "Доставка и адрес":"Адрес и доставка",
+  "Демо · Оценка на порцию. При аллергии уточните состав в заведении.":"Вес и калорийность порции примерные. При аллергии уточните состав у сотрудников.",
+  "Ингредиенты":"Фильтр по составу",
+  "Содержит":"С ингредиентом",
+  "Исключить":"Исключить",
+  "По описанию блюд":"Поиск по описанию блюда",
+  "Уточните состав в заведении":"Точный состав уточните в пиццерии",
+  "Поиск по меню":"Найти блюдо",
+  "Две половинки":"Выберите вторую половину пиццы",
+  "Один вкус":"Один вкус на всю пиццу",
+  "Добавки на обе половинки":"Добавки будут на обеих половинах",
+  "Убрать ингредиенты":"Что убрать из пиццы?",
+  "В корзине":"Добавлено в корзину",
+  "К заказу":"Попробуйте вместе",
+  "Скидка на пару":"Скидка на комбо",
+  "Лучшая скидка":"Скидка",
+  "Предзаказ":"К какому времени приготовить?",
+  "Тестовые контакты заполнены. Заказ остаётся в браузере.":"Это пробный заказ. Контакты уже заполнены. В пиццерию заказ не отправится.",
+  "Зоны доставки · демо":"Выберите зону доставки",
+  "Условная схема":"Пример зон и тарифов",
+  "Бесплатно от":"Бесплатная доставка от",
+  "Создать тестовый заказ":"Оформить пробный заказ",
+  "Сохранён только в этом браузере":"Пробный заказ сохранён в этом браузере.",
+  "Передан заведению":"Заказ отправлен в пиццерию",
+  "Повторить":"Повторить заказ",
+  "Пока нет заказов":"Здесь появятся ваши заказы",
+  "Здесь пока пусто":"По вашему запросу ничего не найдено",
+  "Как можно скорее":"Как можно скорее",
+  "Открыть панель":"К заказам пиццерии",
+  "Карта":"Картой при получении",
+  "Наличные":"Наличными",
+  "Проверьте промокод":"Промокод не подошёл. Проверьте, правильно ли он введён.",
+  "Минимум":"Минимальная сумма для доставки —",
+  "Доставка":"Доставка"
+};
+const dishNamesRu = [
+  "Маргарита","Дьявола","С белыми грибами","Четыре сыра","Тирамису","Лимонад",
+  "С прошутто","Наполи","С фисташками","Овощная","С бурратой","С креветками",
+  "Брускетта","Капрезе","Фокачча","Карбонара","Аррабиата","Лазанья","Панна-котта",
+  "Канноли","Шоколадный кекс","Эспрессо","Апельсиновый фреш","Газированная вода",
+  "Капричоза","Груша и горгонзола","С тунцом","Ризотто с грибами","Паста с песто","Равиоли"
+];
+function dishName(i){
+  const original=sampleFood[i.id];
+  return lang==="ru" && original?.name===i.name && original.description===i.description
+    ? dishNamesRu[i.id-1] : i.name;
+}
+
 const storyCopy = {
   ru: [
     "Ещё по кусочку?",
     "Представьте вечер в Кальяри. На крышах ещё держится солнце, с моря тянет прохладой. Кто-то уже собирает тарелки, но на столе остаётся последний кусочек. Его делят пополам. Вот за это мы любим долгие ужины.",
     "Две пиццы на двоих",
-    "Начните с Margherita. Оторвите край и соберите им соус из томатов Сан-Марцано. А потом попробуйте Pere e gorgonzola. Сладкая груша смягчает остроту сыра, и рука сама тянется за вторым кусочком.",
+    "Начните с «Маргариты». Отломите кусочек бортика и обмакните его в соус из томатов Сан-Марцано. А потом попробуйте пиццу с грушей и горгонзолой. Сладкая груша смягчает остроту сыра, и рука сама тянется за вторым кусочком.",
     "У нас есть маленькое правило. Последний кусочек всегда можно разделить.",
     "К меню",
   ],
@@ -2530,7 +2632,7 @@ function story() {
   const cover = original ? imageFor({ id: "about" }) : heroPhoto(c);
   popup(`<div class="storyBook"><img src="${cover}" alt=""><small>${esc(c.name)} · ${esc(tr(c.city))}</small>
  <h2>${original ? title : esc(c.name)}</h2><p>${original ? intro : esc(c.about || [c.headline, c.subtitle].join(" "))}</p>
- ${original && picks.length === 2 && picks[0].name === "Margherita" && picks[1].name === "Pere e gorgonzola" ? `<h3>${pair}</h3><p>${notes}</p><div class="pair">${picks.map((i) => `<button onclick="detail(${i.id})"><img src="${imageFor(i)}" alt="">${esc(i.name)}</button>`).join("")}</div>` : ""}
+ ${original && picks.length === 2 && picks[0].name === "Margherita" && picks[1].name === "Pere e gorgonzola" ? `<h3>${pair}</h3><p>${notes}</p><div class="pair">${picks.map((i) => `<button onclick="detail(${i.id})"><img src="${imageFor(i)}" alt="">${esc(dishName(i))}</button>`).join("")}</div>` : ""}
  ${original ? `<blockquote>${quote}</blockquote>` : ""}<p>${esc(tr(c.address))} · ${c.open}:00 – ${c.close}:00</p>
  <button class="red" onclick="modal.close();document.querySelector('.menuhead').scrollIntoView()">${back}</button></div>`);
 }
@@ -2881,7 +2983,7 @@ function comboBase(){
 function offers(){
   if(!combos().length)return "";
   return `<div class="sets"><strong>${tr("Комбо")} −10%</strong>${combos().map(([a,b])=>
-    `<button onclick="addPair(${a},${b})">${esc(item(a).name)} + ${esc(item(b).name)} <b>${money((item(a).price+item(b).price)*.9)}</b></button>`
+    `<button onclick="addPair(${a},${b})">${esc(dishName(item(a)))} + ${esc(dishName(item(b)))} <b>${money((item(a).price+item(b).price)*.9)}</b></button>`
   ).join("")}</div>`;
 }
 function addPair(a,b){
@@ -2894,13 +2996,13 @@ function suggest(){
   const choices=[...new Set([...pairs,...fav,...(ids.some(id=>item(id)?.category==="Пицца")?[6,5]:[22,6])])].
     filter(id=>!ids.includes(id)&&item(id)&&!item(id).hidden&&item(id).name===sampleFood[id]?.name&&item(id).category!=="Пицца").slice(0,2);
   return choices.length?`<div class="sets suggestions"><strong>${tr("К заказу")}</strong>${choices.map(id=>
-    `<button onclick="add('${id}');basket()">+ ${esc(item(id).name)} · ${money(item(id).price)}${pairs.includes(id)?" · "+tr("Скидка на пару")+" 10%":""}</button>`).join("")}</div>`:"";
+    `<button onclick="add('${id}');basket()">+ ${esc(dishName(item(id)))} · ${money(item(id).price)}${pairs.includes(id)?" · "+tr("Скидка на пару")+" 10%":""}</button>`).join("")}</div>`:"";
 }
 function shortcuts(){
   if(staff||$("quick"))return;
   document.body.insertAdjacentHTML("beforeend",`<div id="quick">
   <button onclick="cat='Все';shop();document.querySelector('.menuhead').scrollIntoView()">${tr("Меню")}</button>
-  <button aria-label="${tr("Избранное")}" onclick="cat='♡';shop();document.querySelector('.menuhead').scrollIntoView()">♡</button>
+  <button id="quickFav" aria-label="${tr("Избранное")}" onclick="cat='♡';shop();document.querySelector('.menuhead').scrollIntoView()">${heartIcon}</button>
   <button onclick="orders()">${tr("Заказы")}</button>
   <button class="red" id="quickBag" onclick="basket()"></button></div>`);
 }
@@ -2992,8 +3094,8 @@ let includeFood = "",
   excludeFood = "";
 function foodFilters() {
   return `<details class="foodfilter" ${includeFood || excludeFood ? "open" : ""}><summary>${tr("Ингредиенты")}</summary>
-    <div class="foodinputs"><label>${tr("Содержит")}<input type="search" id="includeFood" value="${esc(includeFood)}" oninput="includeFood=this.value;filterMenu()"></label>
-    <label>${tr("Исключить")}<input type="search" id="excludeFood" value="${esc(excludeFood)}" oninput="excludeFood=this.value;filterMenu()"></label></div>
+    <div class="foodinputs"><label>${tr("Содержит")}<input type="search" placeholder="${lang==="ru"?"Например, грибы":""}" id="includeFood" value="${esc(includeFood)}" oninput="includeFood=this.value;filterMenu()"></label>
+    <label>${tr("Исключить")}<input type="search" placeholder="${lang==="ru"?"Например, чили":""}" id="excludeFood" value="${esc(excludeFood)}" oninput="excludeFood=this.value;filterMenu()"></label></div>
     <small>${tr("По описанию блюд")} · ${tr("Уточните состав в заведении")}</small>
     <button onclick="includeFood=excludeFood=$('findDish').value='';shop()">${tr("Сбросить")}</button></details>`;
 }
@@ -3334,6 +3436,7 @@ const preference =
   localStorage.language || tg?.initDataUnsafe?.user?.language_code || "ru";
 let lang = staff || !languages.includes(preference) ? "ru" : preference;
 function tr(value) {
+  if(lang==="ru" && Object.hasOwn(russianCopy,value))return russianCopy[value];
   return Object.hasOwn(translations, value)
     ? (translations[value]?.[languages.indexOf(lang) - 1] ?? value)
     : value;
@@ -3367,14 +3470,20 @@ let c,
   key = "",
   timer,
   request = uid();
-const money = (v) => Number(v.toFixed(2)) + " " + esc(c.currency);
+const amountFormat = new Intl.NumberFormat(lang, {maximumFractionDigits:2,minimumFractionDigits:2});
+function formatAmount(value){
+  if(lang!=="ru")return Number(value.toFixed(2));
+  return Number.isInteger(value)?String(value):amountFormat.format(value);
+}
+const money = v=>formatAmount(v)+" "+esc(c.currency);
+const heartIcon = `<svg class="heartIcon" width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 21C10 19.2 2 13.6 2 8.2A5.4 5.4 0 0 1 12 5.4A5.4 5.4 0 0 1 22 8.2C22 13.6 14 19.2 12 21Z" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/></svg>`;
 const item = (k) => c.items.find((i) => i.id === parseInt(k));
 function imageFor(i) {
   const id = i.photo || i.id;
   return window.photos?.[id] || "/static/" + id + ".webp";
 }
 const photo = (i) =>
-  `<img loading="lazy" decoding="async" alt="${esc(i.name)}" data-dish="${i.id}" onclick="detail(${i.id})" onerror="this.hidden=true">`;
+  `<img loading="lazy" decoding="async" alt="${esc(dishName(i))}" data-dish="${i.id}" onclick="detail(${i.id})" onerror="this.hidden=true">`;
 function message(s) {
   if (modal.open) {
     $("err").textContent = s;
@@ -3532,7 +3641,6 @@ function like(id) {
   localStorage.fav = JSON.stringify(fav);
   if (cat === "♡") return shop();
   const button = $("fav" + id);
-  button.textContent = fav.includes(id) ? "♥" : "♡";
   button.setAttribute("aria-pressed", String(fav.includes(id)));
 }
 let menuObserver;
@@ -3558,6 +3666,7 @@ function loadDishes() {
 }
 function shop() {
   shortcuts();
+  $("quickFav")?.setAttribute("aria-pressed", String(cat==="♡"));
   const previousSearch = $("findDish")?.value || "";
   count();
   const cats = [
@@ -3567,7 +3676,7 @@ function shop() {
   ];
   root.innerHTML = `${tableBar()}<div class="hero">${heroPhoto(c) ? `<img fetchpriority="high" src="${heroPhoto(c)}" alt="">` : ""}<small>${esc(c.tagline)}</small><br><small>${esc(tr(c.city).toUpperCase())} · ${c.open}:00 — ${c.close}:00</small><h1>${esc(tr(c.headline))}<br><i>${esc(tr(c.subtitle))}</i></h1><button onclick="info()">${tr("Доставка и адрес")}</button> <button class="story" onclick="story()">${tr("О нас")}</button></div>
  ${offers()}<div class="menuhead"><h2>${tr("Меню")}</h2><input type="search" id="findDish" placeholder="${tr("Поиск по меню")}" oninput="filterMenu()"></div>
- ${foodFilters()}<nav>${cats.map((v, j) => `<button data-cat="${j}" class="${v === cat ? "on" : ""}">${esc(v === "♡" ? "♡ " + tr("Избранное") : tr(v))}</button>`).join("")}</nav>
+ ${foodFilters()}<nav>${cats.map((v, j) => `<button data-cat="${j}" class="${v === cat ? "on" : ""}">${v==="♡"?heartIcon+" "+esc(tr("Избранное")):esc(tr(v))}</button>`).join("")}</nav>
  <section>${c.items
    .filter(
      (i) =>
@@ -3578,7 +3687,7 @@ function shop() {
    )
    .map(
      (i) =>
-       `<article>${photo(i)}<button class="fav" id="fav${i.id}" aria-label="${tr("Избранное")} · ${esc(i.name)}" aria-pressed="${fav.includes(i.id)}" onclick="like(${i.id})">${fav.includes(i.id) ? "♥" : "♡"}</button><div><h3>${esc(i.name)}</h3><p>${esc(tr(i.description))}</p></div><footer><b>${money(i.price)}</b><button class="red" onclick="detail(${i.id})">+ ${tr(i.category === "Пицца" ? "Выбрать" : "Добавить")}</button></footer></article>`,
+       `<article>${photo(i)}<button class="fav" id="fav${i.id}" aria-label="${tr("Избранное")} · ${esc(dishName(i))}" aria-pressed="${fav.includes(i.id)}" onclick="like(${i.id})">${heartIcon}</button><div><h3>${esc(dishName(i))}${dishName(i)!==i.name?`<small class="originalName">${esc(i.name)}</small>`:""}</h3><p>${esc(tr(i.description))}</p></div><footer><b>${money(i.price)}</b><button class="red" onclick="detail(${i.id})">+ ${tr(i.category === "Пицца" ? "Выбрать" : "Добавить")}</button></footer></article>`,
    )
    .join("")}</section><p id="nothing" hidden>${tr("Здесь пока пусто")}</p>`;
   $("findDish").value = previousSearch;
@@ -3594,7 +3703,7 @@ function shop() {
 }
 function info() {
   popup(
-    `<h2>${esc(c.name)}</h2>${esc(tr(c.city))} · ${esc(tr(c.address))}<p>${c.open}:00 — ${c.close}:00</p>${c.delivery ? tr("Доставка") + " " + money(c.fee) + " " + tr("при заказе от") + " " + money(c.minimum) + ". " + tr("Бесплатно от") + " " + money(c.free) : tr("Только самовывоз")}<p>${c.promo ? tr("Скидка") + " " + c.percent + "% " + tr("по коду") + " " + esc(c.promo) : ""}</p>`,
+    `<h2>${esc(c.name)}</h2>${esc(tr(c.city))} · ${esc(tr(c.address))}<p>${c.open}:00 — ${c.close}:00</p>${c.delivery ? tr("Доставка") + (demo&&lang==="ru"?" от ":" ") + money(c.fee) + " " + (lang==="ru"?"· минимальный заказ":tr("при заказе от")) + " " + money(c.minimum) + ". " + tr("Бесплатно от") + " " + money(c.free) : tr("Только самовывоз")}<p>${c.promo ? tr("Скидка") + " " + c.percent + "% " + tr("по коду") + " " + esc(c.promo) : ""}</p>`,
   );
   if(demo&&c.delivery){$("err").insertAdjacentHTML("beforebegin",zonePicker());bindZones();}
 }
@@ -3624,11 +3733,11 @@ function variant(k) {
       second = "0",
     ] = k.split(":");
   let price = i.price,
-    name = i.name;
+    name = dishName(i);
   if (i.category === "Пицца") {
     if (+second) {
       price = Math.ceil((price + item(second).price) / 2);
-      name += " / " + item(second).name;
+      name += " / " + dishName(item(second));
     }
     price += size === "25" ? -Math.min(4, price - 1) : size === "35" ? 6 : 0;
     name +=
@@ -3637,7 +3746,7 @@ function variant(k) {
       " " +
       tr("см") +
       " · " +
-      tr(thin === "1" ? "Тонкое" : "Классическое");
+      tr(thin === "1" ? "Тонкое" : "Классическое")+(lang==="ru"?" тесто":"");
     if (+crust) {
       price += 4;
       name += " · " + tr("Сырный") + " " + tr("Бортик").toLowerCase();
@@ -3668,17 +3777,17 @@ function detail(id) {
     "><span>" +
     esc(text) +
     "</span></label>";
-  popup(`<div class="duo"><img class="dish" src="${imageFor(i)}" alt=""><img class="dish" id="halfPhoto" alt="" hidden></div><h2>${esc(i.name)}</h2><p>${esc(tr(i.description))}</p>
+  popup(`<div class="duo"><img class="dish" src="${imageFor(i)}" alt=""><img class="dish" id="halfPhoto" alt="" hidden></div><h2>${esc(dishName(i))}</h2><p>${esc(tr(i.description))}</p>
  <div id="facts"></div><form id="options">${
    pizza
      ? `<label class="halfLabel">${tr("Две половинки")}<select name="half" id="half"><option value="0">${tr("Один вкус")}</option>${c.items
          .filter((x) => x.category === "Пицца" && !x.hidden && x.id !== id)
-         .map((x) => `<option value="${x.id}">${esc(x.name)}</option>`)
+         .map((x) => `<option value="${x.id}">${esc(dishName(x))}</option>`)
          .join("")}</select></label><p id="halfText" hidden></p>
  <h4>${tr("Размер")}</h4><div class="pick">${[25, 30, 35].map((v) => choice("diameter", v, v + " " + tr("см"), v === 30)).join("")}</div>
  <h4>${tr("Тесто")}</h4><div class="pick">${choice("dough", 0, tr("Классическое"), true)}${choice("dough", 1, tr("Тонкое"))}</div>
  <h4>${tr("Бортик")}</h4><div class="pick">${choice("crust", 0, tr("Обычный"), true)}${choice("crust", 1, tr("Сырный") + " +4 " + c.currency)}</div>
- <h4>${tr("Добавить")}</h4><div class="addons">${toppings()
+ <h4>${lang==="ru"?"Дополнительные ингредиенты":tr("Добавить")}</h4><div class="addons">${toppings()
    .map(
      ([title, cost], j) =>
        `<label><input type="checkbox" name="plus" value="${1 << j}">${esc(tr(title))} +${money(cost)}</label>`,
@@ -3758,6 +3867,7 @@ function filterMenu() {
     if (!card.hidden) count++;
   }
   $("nothing").hidden = !!count;
+  if(!count&&lang==="ru")$("nothing").textContent=cat==="♡"&&!fav.length?"В избранном пока пусто. Нажмите на сердечко у блюда, чтобы сохранить его.":"Ничего не нашли. Попробуйте изменить запрос или сбросить фильтры.";
 }
 const lines = () => Object.keys(cart).map((k) => label(k) + " × " + cart[k]);
 async function basket() {
@@ -3780,7 +3890,7 @@ async function basket() {
  <input name="phone" type="tel" placeholder="${esc(c.phonePrefix)}…" required pattern="[+]?[0-9]{7,15}">
  <input name="comment" placeholder="${tr("Комментарий")}" maxlength="300">
  <input name="promo" placeholder="${tr("Промокод")}" maxlength="40">
- <label>${tr("Предзаказ")} · ${esc(tr(c.city))} (${tr("необязательно")})<input name="slot" type="datetime-local"></label>
+ <label>${lang==="ru"?"Время заказа ("+esc(c.city)+"). Оставьте поле пустым, если хотите получить заказ как можно скорее.":tr("Предзаказ")+" · "+esc(tr(c.city))+" ("+tr("необязательно")+")"}<input name="slot" type="datetime-local"></label>
  <select name="payment"><option>${tr("Наличными")}</option><option>${tr("Картой при получении")}</option></select>
  <p id="summary"></p><button class="red">${demo ? tr("Создать тестовый заказ") : tr("Подтвердить заказ")}</button></form>`,
   );
@@ -3886,7 +3996,7 @@ async function orders(background=false) {
         : o.status === 0
           ? [6]
           : [];
-    html += `<hr><b>№${o.id} · ${tr(states[o.status])} · ${o.total} ${esc(o.currency)}</b>${trail(o)}<p>${esc(o.created)}</p>${esc(o.lines.join(", "))}<p>${esc(methodText(o))} · ${esc(o.slot || tr("Как можно скорее"))} · ${o.card ? tr("Карта") : tr("Наличные")}</p>${esc(o.name + " " + o.phone + " " + o.comment)}<div class="row">${actions.map((s) => `<button onclick="update(${o.id},${s})">${s === 6 ? tr("Отменить") : states[s]}</button>`).join("")}${staff ? "" : `<button id="repeat${o.id}">${tr("Повторить")}</button>`}</div>`;
+    html += `<hr><b>№${o.id} · ${tr(states[o.status])} · ${formatAmount(o.total)} ${esc(o.currency)}</b>${trail(o)}<p>${esc(lang==="ru"?new Date(o.created.replace(" ","T")+"Z").toLocaleString("ru-RU",{timeZone:c.timezone,dateStyle:"medium",timeStyle:"short"}):o.created)}</p>${esc(o.lines.join(", "))}<p>${esc(methodText(o))} · ${esc(o.slot?.replace("T"," ") || tr("Как можно скорее"))} · ${o.card ? tr("Карта") : tr("Наличные")}</p>${esc(o.name + " " + o.phone + " " + o.comment)}<div class="row">${actions.map((s) => `<button onclick="update(${o.id},${s})">${s === 6 ? tr("Отменить") : states[s]}</button>`).join("")}${staff ? "" : `<button id="repeat${o.id}">${tr("Повторить")}</button>`}</div>`;
     if (o.review)
       html +=
         "<p>★ " + o.review.rating + " / 5 · " + esc(o.review.text) + "</p>";
@@ -4079,6 +4189,12 @@ function switchMode(admin) {
 }
 function rewardLabel(r) {
   const goal=r.count<3?3:10;
+  if(lang==="ru"){
+    const n=goal-r.count;
+    const left=n===1?"остался 1 заказ":n<5?"осталось "+n+" заказа":"осталось "+n+" заказов";
+    const current=r.discount?"Ваша постоянная скидка — "+r.discount+"%. ":"";
+    return `<span class="loyal">${current}${n>0?"До скидки "+(goal===3?5:10)+"% "+left+".":""}${n>0?`<progress aria-label="Выполнено заказов" max="${goal}" value="${r.count}"></progress>`:""}</span>`;
+  }
   return `<span class="loyal">${tr("Моя скидка")} · ${r.discount}% · ${tr("Выполнено")} ${r.count}${r.count<10?"/"+goal+" → "+(goal===3?5:10)+"%":""}<progress aria-label="${tr("Выполнено")}" max="${goal}" value="${Math.min(goal,r.count)}"></progress></span>`;
 }
 function review(n) {
@@ -4570,7 +4686,7 @@ function customers(rows) {
               r.orders
                 .map(
                   (o) =>
-                    `<hr><b>№${o.id} · ${states[o.status]} · ${o.total} ${esc(o.currency)}</b><p>${dateOf(o)}</p>${esc(o.lines.join(", "))}`,
+                    `<hr><b>№${o.id} · ${states[o.status]} · ${formatAmount(o.total)} ${esc(o.currency)}</b><p>${dateOf(o)}</p>${esc(o.lines.join(", "))}`,
                 )
                 .join(""),
           );
@@ -4789,12 +4905,12 @@ function renderPanel(list) {
           });
           return `<article class="ticket"><div class="row"><h3>№${o.id}</h3><span class="badge status${o.status}">${states[o.status]}</span><small>${esc(date)}</small></div>
    ${kitchen&&o.tableNo?"<strong>"+esc(methodText(o))+"</strong><br>":""}<b>${o.lines.map(esc).join(" · ")}</b>
-   ${kitchen ? "" : `<p>${esc(o.name)} · ${esc(o.phone)}</p><p>${o.delivery ? "Доставка · " + esc(methodText(o)) : esc(methodText(o))} · ${o.card ? "Карта" : "Наличные"} · <b>${o.total} ${esc(o.currency)}</b></p>`}
+   ${kitchen ? "" : `<p>${esc(o.name)} · ${esc(o.phone)}</p><p>${o.delivery ? "Доставка · " + esc(methodText(o)) : esc(methodText(o))} · ${o.card ? "Карта" : "Наличные"} · <b>${formatAmount(o.total)} ${esc(o.currency)}</b></p>`}
    ${canDispatch && o.delivery && o.status < 5 ? dispatchPicker(o) : ""}
    ${o.slot ? "<b>К " + esc(o.slot.replace("T", " ")) + "</b>" : ""}
    ${o.comment ? "<p>" + esc(o.comment) + "</p>" : ""}
    ${o.review ? "<p>★ " + o.review.rating + " · " + esc(o.review.text) + "</p>" : ""}
-   <div class="row">${o.status < 3 && !kitchen ? `<button onclick="cancelOrder(${o.id})">Отменить</button>` : ""}${o.status < 5 ? `<button class="red" onclick="update(${o.id},${next})">${states[next]}</button>` : ""}</div></article>`;
+   <div class="row">${o.status < 3 && !kitchen ? `<button onclick="cancelOrder(${o.id})">Отменить</button>` : ""}${o.status < 5 ? `<button class="red" onclick="update(${o.id},${next})">${["","Принять заказ","Начать готовить","Заказ готов","Передать курьеру","Завершить заказ"][next]}</button>` : ""}</div></article>`;
         })
         .join("") ||
       '<div class="empty"><h3>Нет заказов</h3><p>Попробуйте другой фильтр или обновите список.</p></div>';

@@ -1,5 +1,10 @@
 # Karalis demo releases
 
+## v14 · Favourites and Russian localisation
+
+- Give favourite controls a fixed circular shape and a scalable heart in both themes.
+- Support Russian and Italian dish names in search, clarify checkout and loyalty messages, and label dashboard actions.
+
 ## v13 · Table service and delivery
 
 - Add twelve table links, downloadable QR codes and printable cards.
