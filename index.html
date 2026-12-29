@@ -1436,6 +1436,24 @@ dialog .basketLine {
 #pickList .sets{margin:6px 0 12px}
 #pickList button{min-height:42px}
 #forgetViews{font-size:14px;background:transparent;color:inherit;text-decoration:underline;border:none}
+
+#stepTitle {font-size:clamp(21px,5vw,28px);margin-bottom:10px;outline:none}
+#stepMeter {display:block;width:100%;height:8px;accent-color:#bc432c;margin:0 0 20px}
+.night #stepMeter {accent-color:#ffc884}
+#continueOrder,.orderDone button {width:100%;min-height:46px;margin:5px 0}
+.checkoutActions,.reviewLine {display:flex;align-items:center;gap:10px}
+.checkoutActions {flex-wrap:wrap}
+.checkoutActions button {min-height:46px;white-space:normal}
+#stepNext {flex:1 1 155px}
+#reviewStep,.orderDone {overflow-wrap:anywhere}
+.reviewLine {justify-content:space-between;padding:10px 0;border-bottom:1px solid #92846955}
+.reviewLine b {white-space:nowrap}
+#reviewStep p,.orderDone details {line-height:1.65;padding:14px;background:#94856617;border-radius:16px}
+.orderDone {text-align:center;padding:12px 0}
+.orderDone>span {display:grid;place-items:center;margin:auto;border-radius:50%;width:64px;height:64px;background:#205b46;color:#fff5db;font-size:32px}
+.orderDone>strong {font-size:24px}
+.orderDone details {text-align:left;margin:20px 0}
+.orderDone h2 {margin:14px 0;padding:0}
 </style>
 <meta name="theme-color" content="#153c2c">
 <meta name="description" content="Build a half-and-half pizza, choose a combo and explore a restaurant dashboard in this interactive Karalis demo.">
@@ -2162,6 +2180,14 @@ dialog .basketLine {
   "expenses": [],
   "moves": []
 };window.photos={"hero": "./static/hero.webp", "26": "./static/26.webp", "16": "./static/16.webp", "21": "./static/21.webp", "27": "./static/27.webp", "about": "./static/about.webp", "19": "./static/19.webp", "12": "./static/12.webp", "5": "./static/5.webp", "10": "./static/10.webp", "30": "./static/30.webp", "13": "./static/13.webp", "7": "./static/7.webp", "6": "./static/6.webp", "18": "./static/18.webp", "28": "./static/28.webp", "29": "./static/29.webp", "2": "./static/2.webp", "17": "./static/17.webp", "1": "./static/1.webp", "4": "./static/4.webp", "14": "./static/14.webp", "24": "./static/24.webp", "3": "./static/3.webp", "11": "./static/11.webp", "22": "./static/22.webp", "15": "./static/15.webp", "20": "./static/20.webp", "23": "./static/23.webp", "25": "./static/25.webp", "9": "./static/9.webp", "8": "./static/8.webp"};</script><script>const translations = {
+  "Получение": ["Order details", "Отримання", "Consegna e ritiro", "მიღება"],
+  "Проверка заказа": ["Review order", "Перевірка замовлення", "Riepilogo ordine", "შეკვეთის შემოწმება"],
+  "Далее": ["Continue", "Далі", "Avanti", "შემდეგი"],
+  "Назад": ["Back", "Назад", "Indietro", "უკან"],
+  "Проверить заказ": ["Review order", "Перевірити замовлення", "Verifica ordine", "შეკვეთის შემოწმება"],
+  "Стоимость блюд": ["Items subtotal", "Вартість страв", "Subtotale prodotti", "კერძების ღირებულება"],
+  "Телефон": ["Phone", "Телефон", "Telefono", "ტელეფონი"],
+  "Оплата": ["Payment", "Оплата", "Pagamento", "გადახდა"],
   "Для вас": ["For you", "Для вас", "Per te", "თქვენთვის"],
   "Недавно смотрели": ["Recently viewed", "Нещодавно переглянуті", "Visti di recente", "ბოლოს ნანახი"],
   "Вам может понравиться": ["You might like", "Вам може сподобатися", "Potrebbero piacerti", "შეიძლება მოგეწონოთ"],
@@ -4110,7 +4136,9 @@ function renderBasket(rewards, removed = null, draft = null, scroll = 0) {
     return;
   }
   popup(
-    `<h2>${tr("Корзина")}</h2>` + undo +
+    `<h2 id="stepTitle" tabindex="-1"></h2>
+     <progress id="stepMeter" max="3" value="1" aria-labelledby="stepTitle"></progress>
+     <div id="cartStep">` + undo +
       Object.keys(cart)
         .map(
           (k) =>
@@ -4126,15 +4154,21 @@ function renderBasket(rewards, removed = null, draft = null, scroll = 0) {
         )
         .join("") +
       `
- ${suggest()}<form id="pay"><select name="method">${tableNo?`<option value="t">${tr("Столик")} №${tableNo}</option>`:""}${c.delivery ? `<option value="d">${tr("Доставка")}</option>` : ""}${c.pickup ? `<option value="p">${tr("Самовывоз")}</option>` : ""}</select>
+ ${suggest()}<p id="subtotal"></p>
+ <button class="red" id="continueOrder">${tr("Далее")} →</button></div>
+ <form id="pay" hidden><div id="detailsStep">
+ <select name="method" aria-label="${tr("Получение")}">${tableNo?`<option value="t">${tr("Столик")} №${tableNo}</option>`:""}${c.delivery ? `<option value="d">${tr("Доставка")}</option>` : ""}${c.pickup ? `<option value="p">${tr("Самовывоз")}</option>` : ""}</select>
  ${zonePicker()}<input name="address" placeholder="${tr("Улица, дом, квартира")}" maxlength="250">
  <input name="name" placeholder="${tr("Имя")}" required maxlength="80" value="${esc(tg?.initDataUnsafe?.user?.first_name)}">
- <input name="phone" type="tel" placeholder="${esc(c.phonePrefix)}…" required pattern="[+]?[0-9]{7,15}">
+ <input name="phone" aria-label="${tr("Телефон")}" type="tel" placeholder="${esc(c.phonePrefix)}…" required pattern="[+]?[0-9]{7,15}">
  <input name="comment" placeholder="${tr("Комментарий")}" maxlength="300">
  <input name="promo" placeholder="${tr("Промокод")}" maxlength="40">
  <label>${lang==="ru"?"Время заказа ("+esc(c.city)+"). Оставьте поле пустым, если хотите получить заказ как можно скорее.":tr("Предзаказ")+" · "+esc(tr(c.city))+" ("+tr("необязательно")+")"}<input name="slot" type="datetime-local"></label>
- <select name="payment"><option>${tr("Наличными")}</option><option>${tr("Картой при получении")}</option></select>
- <p id="summary"></p><button class="red">${demo ? tr("Создать тестовый заказ") : tr("Подтвердить заказ")}</button></form>`,
+ <select name="payment" aria-label="${tr("Оплата")}"><option>${tr("Наличными")}</option><option>${tr("Картой при получении")}</option></select>
+ </div><div id="reviewStep" hidden></div>
+ <p id="summary"></p><div class="checkoutActions">
+ <button type="button" id="stepBack">${tr("Назад")}</button>
+ <button type="submit" class="red" id="stepNext"></button></div></form>`,
   );
   bindRestore();
   const keys = Object.keys(cart);
@@ -4166,7 +4200,7 @@ function renderBasket(rewards, removed = null, draft = null, scroll = 0) {
     notice.textContent = tr(
       "Тестовые контакты заполнены. Заказ остаётся в браузере.",
     );
-    f.prepend(notice);
+    $("detailsStep").prepend(notice);
   }
   if (previous)
     for (const [name, v] of Object.entries(previous))
@@ -4188,7 +4222,8 @@ function renderBasket(rewards, removed = null, draft = null, scroll = 0) {
     const rate=Math.max(rewards.discount,promo && promo===c.promo.toUpperCase()?c.percent:0);
     const saving=Math.max(sum*rate,comboBase()*10);
     const expected=(sum*100-saving)/100+fee;
-    summary.innerHTML =
+    $("subtotal").textContent = tr("Стоимость блюд") + " · " + money(sum);
+    $("summary").innerHTML =
       (saving?tr("Лучшая скидка")+" −"+money(saving/100)+"<br>":"")+
       (fee?tr("До бесплатной доставки")+" · "+money(c.free-sum)+"<br>":"")+
       rewardLabel(rewards) +
@@ -4201,18 +4236,62 @@ function renderBasket(rewards, removed = null, draft = null, scroll = 0) {
       "</b>";
     return { delivery, promo, expected, sum };
   }
+  let step = 1;
+  const next = $("stepNext"), back = $("stepBack");
+  const method = f.elements.namedItem("method");
+  const submitLabel = tr(demo ? "Создать тестовый заказ" : "Подтвердить заказ");
+  function showStep(n) {
+    step = n;
+    $("err").textContent = "";
+    $("stepTitle").textContent = n + " / 3 · " + tr(["Корзина", "Получение", "Проверка заказа"][n-1]);
+    $("stepMeter").value = n;
+    $("cartStep").hidden = n !== 1;
+    f.hidden = n === 1;
+    $("detailsStep").hidden = n !== 2;
+    $("reviewStep").hidden = n !== 3;
+    next.textContent = n === 3 ? submitLabel : tr("Проверить заказ");
+    modal.scrollTop = n === 1 ? scroll : 0;
+    $("stepTitle").focus({preventScroll:true});
+  }
+  function review(delivery) {
+    const fields = [
+      method.selectedOptions[0].textContent,
+      delivery && demo && tr("Зона") + " " + zones[area],
+      delivery && f.address.value,
+      f.elements.namedItem("name").value + " · " + f.phone.value,
+      f.slot.value.replace("T"," "),
+      f.payment.value,
+      f.comment.value && tr("Комментарий") + " · " + f.comment.value,
+      f.promo.value && tr("Промокод") + " · " + f.promo.value,
+    ];
+    $("reviewStep").innerHTML = Object.keys(cart).map(k =>
+      `<div class="reviewLine"><span>${esc(label(k))} × ${cart[k]}</span><b>${money(variant(k).price * cart[k])}</b></div>`
+    ).join("") + "<p>" + fields.filter(Boolean).map(v => esc(v)).join("<br>") + "</p>";
+  }
   bindZones(calc);
   f.oninput = calc;
   calc();
-  modal.scrollTop = scroll;
+  showStep(1);
+  $("continueOrder").onclick = () => {
+    scroll = modal.scrollTop;
+    showStep(2);
+  };
+  back.onclick = () => showStep(step-1);
   f.onsubmit = async (e) => {
     e.preventDefault();
+    if (step === 1 || next.disabled) return;
     const { delivery, promo, expected, sum } = calc();
     if (promo && promo !== c.promo.toUpperCase())
       return message(tr("Проверьте промокод"));
     if (delivery && sum < c.minimum)
       return message(tr("Минимум") + " " + money(c.minimum));
-    e.submitter.disabled = true;
+    if (step === 2) {
+      review(delivery);
+      showStep(3);
+      return;
+    }
+    next.disabled = back.disabled = true;
+    const receipt = $("reviewStep").innerHTML;
     try {
       const id = await api("orders", {
         ...Object.fromEntries(new FormData(f)),
@@ -4228,10 +4307,16 @@ function renderBasket(rewards, removed = null, draft = null, scroll = 0) {
       request = uid();
       count();
       popup(
-        `<h2>${tr("Заказ №")}${id}</h2>${demo ? tr("Сохранён только в этом браузере") : tr("Передан заведению")}<p>${money(expected)}</p><button onclick="orders()">${tr("Мои заказы")}</button> ${demo ? `<button class="red" onclick="switchMode(true)">${tr("Открыть панель")}</button>` : ""}`,
+        `<div class="orderDone"><span aria-hidden="true">✓</span>
+        <h2>${tr("Заказ №")}${esc(String(id))}</h2>
+        <p>${demo ? tr("Сохранён только в этом браузере") : tr("Передан заведению")}</p>
+        <strong>${tr("Итого")} · ${money(expected)}</strong>
+        <details><summary>${tr("Проверка заказа")}</summary>${receipt}</details>
+        <button class="red" onclick="orders()">${tr("Мои заказы")}</button>
+        ${demo ? `<button onclick="switchMode(true)">${tr("Открыть панель")}</button>` : ""}</div>`,
       );
     } finally {
-      e.submitter.disabled = false;
+      next.disabled = back.disabled = false;
     }
   };
 }
@@ -4453,7 +4538,7 @@ async function start() {
     const toolbar=document.createElement("div");
     toolbar.className="storeTools";
     root.before(toolbar);
-    if(demo)toolbar.innerHTML=`<span class="versionLabel">${lang==="ru"?"Демо":"Demo"} · v14.5</span><div class="demo"><button onclick="switchMode(true)">${tr("Управление")}</button></div>`;
+    if(demo)toolbar.innerHTML=`<span class="versionLabel">${lang==="ru"?"Демо":"Demo"} · v14.6</span><div class="demo"><button onclick="switchMode(true)">${tr("Управление")}</button></div>`;
     const language=document.querySelector(".language");
     toolbar.append($("theme"),language);
     if(location.hash==="#menu"){
