@@ -215,10 +215,12 @@ async function api(path, body, method) {
     return list[0].id;
   }
   const r = await fetch("/api/" + path, {
+    redirect: "error",
+    credentials: "omit",
     method: method || (body ? "POST" : "GET"),
     headers: {
       "Content-Type": "application/json",
-      "X-Key": staff ? "" : session,
+      "X-Key": staff || tg?.initData ? "" : session,
       "X-Init": staff ? "" : tg?.initData || "",
       "X-Admin": staff ? key : "",
     },
@@ -229,7 +231,7 @@ async function api(path, body, method) {
     r.status === 403 &&
     staff &&
     key &&
-    ["orders", "me", "records", "pantry", "pantry?available=true", "manage", "couriers"].includes(path)
+    ["orders", "me", "records", "pantry", "pantry?available=true", "manage", "couriers", "team", "log", "bookings", "vouchers"].includes(path)
   ) {
     key = "";
     generation++;
@@ -718,7 +720,7 @@ async function start() {
     const toolbar=document.createElement("div");
     toolbar.className="storeTools";
     root.before(toolbar);
-    if(demo)toolbar.innerHTML=`<span class="versionLabel">${lang==="ru"?"Демо":"Demo"} · v16.0</span><div class="demo"><button onclick="switchMode(true)">${tr("Управление")}</button></div>`;
+    if(demo)toolbar.innerHTML=`<span class="versionLabel">${lang==="ru"?"Демо":"Demo"} · v16.1</span><div class="demo"><button onclick="switchMode(true)">${tr("Управление")}</button></div>`;
     const language=document.querySelector(".language");
     toolbar.append($("theme"),language);
     if(location.hash==="#menu"){
@@ -1111,6 +1113,7 @@ const roleNames = {
 };
 async function login() {
   key = $("pass").value.trim();
+  $("pass").value = "";
   if (!key) return message("Введите ключ");
   member = await api("me");
   panelTab = "queue";

@@ -47,7 +47,7 @@ Select **Пример данных** to populate the dashboard with fictional or
 
 The QR cards point to the public demo. Reissue them for a real venue. Delivery times are estimates. Payment is on receipt. The project targets one location.
 
-**v16.0** · Python · FastAPI · SQLite · JavaScript · Docker Compose · Telegram Mini App
+**v16.1** · Python · FastAPI · SQLite · JavaScript · Docker Compose · Telegram Mini App
 
 ## Verification
 
@@ -76,6 +76,8 @@ cd karalis
 cp .env.example .env
 python -c "import secrets; print(secrets.token_hex(32))"
 ```
+
+Before upgrading an existing Docker volume, see [security and migration notes](docs/security-ru.md).
 
 Set `ADMIN_KEY` in your local `.env` to the generated value. Keep that file private.
 

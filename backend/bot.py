@@ -7,8 +7,9 @@ from fastapi import HTTPException
 from pydantic import ValidationError
 from . import server as api
 from . import pricing
-from .operations import MAX_ATTEMPTS
+from .operations import MAX_ATTEMPTS, readiness
 
+updates = api.protection.Window()
 URL = os.getenv("APP_URL", "")
 HOME = [("Меню", "menu"), ("Корзина", "cart"), ("Мои заказы", "history")]
 
@@ -68,8 +69,12 @@ def flow(user, state, action, text, name):
     cart = state.setdefault("cart", {})
     step = state.get("step")
     if action.startswith("s:"):
+        api.check(re.fullmatch(r"s:[1-9][0-9]{0,17}:[0-6]",action), "Недостаточно прав")
         _, n, s = action.split(":")
-        api.change(int(n), int(s), None if user == api.CHAT else user)
+        if user == api.CHAT:
+            api.change(int(n), int(s), telegram_actor=user)
+        else:
+            api.change(int(n), int(s), owner=user)
         return "Статус обновлён", HOME
     if text == "/id":
         return user, HOME
@@ -127,6 +132,9 @@ def flow(user, state, action, text, name):
         k = action.split(":",1)[1]
         if action.startswith("add:") and k.endswith(":30:0:0:0"):
             k = k.split(":")[0]
+        if action.startswith("add:"):
+            pricing.product(c,k)
+            api.check(k in cart or len(cart)<30, "Проверьте состав")
         cart[k] = min(50, cart.get(k, 0) + (1 if action.startswith("add") else -1))
         if cart[k] <= 0:
             del cart[k]
@@ -215,7 +223,11 @@ def handle(update):
     if msg.get("chat", {}).get("type") != "private":
         return
     sender = cb.get("from") or msg["from"]
+    if sender.get("is_bot") or msg["chat"].get("id") != sender.get("id"):
+        return
     user = str(sender["id"])
+    if not updates.allowed(user, 90):
+        return
     if cb:
         telegram("answerCallbackQuery", callback_query_id=cb["id"])
     with api.connect() as db:
@@ -233,7 +245,7 @@ def handle(update):
             )
         except HTTPException as e:
             result = e.detail, HOME
-        except ValidationError:
+        except (ValidationError, ValueError, IndexError):
             result = "Проверьте данные и повторите оформление", HOME
         db.execute(
             "INSERT OR REPLACE INTO sessions VALUES(?,?)", (user, json.dumps(state))
@@ -275,6 +287,8 @@ def flush():
 
 
 if __name__ == "__main__":
+    if URL and "APP_URL" in readiness(os.environ):
+        raise SystemExit("Set APP_URL to the HTTPS URL of the Mini App")
     if not api.TOKEN or (api.CHAT and not api.CHAT.isdigit()):
         raise SystemExit("Set BOT_TOKEN and positive private ADMIN_CHAT")
     offset = 0

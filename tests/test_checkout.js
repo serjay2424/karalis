@@ -45,7 +45,7 @@ async function checkout(method, demo, conflict=false) {
   fields.promo.value="OK";
   await submit();
   assert.equal($("stepMeter").value,3);
-  assert($("reviewStep").innerHTML.includes("&lt;note>"));
+  assert($("reviewStep").innerHTML.includes("&lt;note&gt;"));
   assert.equal(sent.length,0);
   $("stepBack").onclick();
   $("stepBack").onclick();

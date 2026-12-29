@@ -1,6 +1,7 @@
 """Application-level guardrails. Run behind a TLS proxy with trusted client IPs."""
 import base64
 import re
+import ipaddress
 import time
 from collections import OrderedDict
 
@@ -9,6 +10,10 @@ from fastapi.responses import JSONResponse
 class Window:
     def __init__(self):
         self.entries = OrderedDict()
+
+    def blocked(self, key, limit):
+        start, count = self.entries.get(key, (0, 0))
+        return time.monotonic()-start < 60 and count >= limit
 
     def allowed(self, key, limit):
         now = time.monotonic()
@@ -20,20 +25,36 @@ class Window:
             self.entries.popitem(last=False)
         return count < limit
 
+def network(host):
+    # Only use the peer selected by Uvicorn, never raw forwarding headers.
+    try:
+        address = ipaddress.ip_address(host)
+        if address.version == 6:
+            return str(address.ipv4_mapped or ipaddress.ip_network((address, 64), strict=False))
+        return str(address)
+    except ValueError:
+        return host
+
+
 def install(app):
     window = Window()
 
     @app.middleware("http")
     async def guard(request, call_next):
-        path = request.url.path
+        path = request.scope["path"]
         admin_page = path in ("/admin", "/frontend/index.html")
         api = path.startswith("/api/")
         result = None
         def reject(code, text):
             return JSONResponse({"detail":text}, status_code=code)
         if api:
-            ip = request.client.host if request.client else "local"
-            if request.headers.get("sec-fetch-site") == "cross-site":
+            ip = network(request.client.host if request.client else "local")
+            admin_request = bool(request.headers.get("x-admin"))
+            if any(len(request.headers.getlist(k))>1 for k in ("x-admin","x-init","x-key","content-length")):
+                result = reject(400,"Повторяющийся заголовок")
+            elif admin_request and window.blocked((ip,"failed-admin"),20):
+                result = reject(429,"Повторите через минуту")
+            elif request.headers.get("sec-fetch-site") == "cross-site":
                 result = reject(403,"Откройте магазин напрямую")
             elif request.method in ("POST","PUT","PATCH"):
                 size = request.headers.get("content-length","0")
@@ -55,8 +76,13 @@ def install(app):
                     result.headers["Retry-After"]="60"
         if result is None:
             result = await call_next(request)
+            if "X-Internal-Invalid-Key" in result.headers:
+                del result.headers["X-Internal-Invalid-Key"]
+                if api and admin_request:
+                    window.allowed((ip,"failed-admin"),20)
         headers = result.headers
         headers["X-Content-Type-Options"]="nosniff"
+        headers["X-Robots-Tag"]="noindex" if api or admin_page else "all"
         headers["Referrer-Policy"]="no-referrer"
         headers["Permissions-Policy"]="camera=(), microphone=(), geolocation=()"
         if api or admin_page or path == "/":
@@ -107,3 +133,17 @@ def validate_profile(c):
     if not all(valid_picture(c.get(k,"")) for k in ("logo","cover")):
         return False
     return c.get("language","ru") in ("ru","uk","it","en","ka") and c.get("kind","pizza") in ("pizza","restaurant","cafe","bakery","burger","sushi","flowers","shop")
+
+
+def quota(db, action, principal, limit, period=600):
+    """Called inside the same IMMEDIATE transaction as the accepted write."""
+    from hashlib import sha256
+    from fastapi import HTTPException
+    now = int(time.time())
+    subject = sha256(principal.encode()).hexdigest()
+    db.execute("DELETE FROM intake_events WHERE expires<=?", (now,))
+    count = db.execute("SELECT COUNT(*) FROM intake_events WHERE action=? AND subject=?",
+                       (action, subject)).fetchone()[0]
+    if count >= limit:
+        raise HTTPException(429, "Слишком много заявок. Попробуйте позже")
+    db.execute("INSERT INTO intake_events VALUES(?,?,?)", (action, subject, now + period))

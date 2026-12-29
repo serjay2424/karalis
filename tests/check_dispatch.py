@@ -17,7 +17,7 @@ with sync_playwright() as p:
   t.fill("#pass",key);t.click("main button");t.wait_for_selector("#sync")
   return t
  driver=client.post('/api/team',headers=admin,json={"name":"Demo","role":"courier"}).json()
- t=attach('test')
+ t=attach(admin["X-Admin"])
  u=attach(driver['key'])
  n=client.post('/api/orders',headers=user,json=data).json()
  t.wait_for_selector('.ticket',timeout=14000)

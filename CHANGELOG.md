@@ -1,5 +1,11 @@
 # Karalis releases
 
+## v16.1 · Security and deployment
+
+- Enforce explicit actors, stronger administrator credentials, signed Telegram identity validation and a one-hour Mini App session window.
+- Apply transactional ordering and booking quotas, normalize phone numbers for overlapping reservations and restrict the container runtime.
+- See the migration notes before restarting an existing deployment.
+
 ## v16.0 · Reservations and venue operations
 
 - Reserve and cancel tables, set weekly opening hours and override individual dates.

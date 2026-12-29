@@ -1,20 +1,30 @@
+x-app: &app
+  build: .
+  read_only: true
+  tmpfs: ["/tmp:rw,noexec,nosuid,nodev,size=64m"]
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  pids_limit: 128
+  volumes: ["orders:/data"]
+  restart: unless-stopped
+
 services:
   web:
-    build: .
-    env_file: .env
+    <<: *app
     environment:
-      DB: /data/orders.db
+      APP_URL: ${APP_URL:-}
+      ADMIN_KEY: ${ADMIN_KEY:?Set ADMIN_KEY in .env}
+      BOT_TOKEN: ${BOT_TOKEN:-}
+      ADMIN_CHAT: ${ADMIN_CHAT:-}
+      FORWARDED_ALLOW_IPS: ${FORWARDED_ALLOW_IPS:-}
     ports: ["127.0.0.1:8000:8000"]
-    volumes: ["orders:/data"]
-    restart: unless-stopped
   bot:
-    build: .
+    <<: *app
     profiles: [telegram]
     command: python -u -m backend.bot
-    env_file: .env
     environment:
-      DB: /data/orders.db
-    volumes: ["orders:/data"]
-    restart: unless-stopped
+      BOT_TOKEN: ${BOT_TOKEN:-}
+      ADMIN_CHAT: ${ADMIN_CHAT:-}
+      APP_URL: ${APP_URL:-}
 volumes:
   orders:
