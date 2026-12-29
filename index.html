@@ -1336,6 +1336,36 @@ dialog>.row:has(button[onclick^="add("]) b{min-width:0;overflow-wrap:anywhere}
   .storeTools .demo{margin-right:auto}
 }
 #refreshStore{display:block;margin:0 auto 12px}
+
+/* Size dish names by available card space, including tablet layouts. */
+#root section > article {container-type:inline-size; min-width:0}
+#root section > article h3 {
+  font-size:clamp(1rem,10.5cqi,1.625rem);
+  line-height:1.16;
+  letter-spacing:-.025em;
+  text-wrap:balance;
+  word-break:normal;
+}
+#root section > article .originalName {
+  font-size:clamp(.8125rem,8cqi,.9375rem);
+  line-height:1.25;
+  letter-spacing:normal;
+  margin:5px 0 8px;
+}
+#root section > article p {line-height:1.4;overflow-wrap:anywhere}
+#root section > article footer {flex-wrap:wrap}
+#root section > article footer b {white-space:nowrap}
+@container (max-width: 215px) {
+  #root section > article > div {padding:10px}
+  #root section > article footer {padding:0 9px 12px;gap:5px;font-size:16px}
+  #root section > article footer button {padding:8px;font-size:12px}
+}
+#root section > article h3.longDish {font-size:clamp(.9375rem,9.5cqi,1.55rem)}
+@container (max-width: 155px) {
+  #root section > article > div {padding-inline:7px}
+  #root section > article h3.longDish {font-size:.875rem}
+}
+@media(max-width:309px){#root section{grid-template-columns:minmax(0,1fr)}}
 </style>
 <meta name="theme-color" content="#153c2c">
 <meta name="description" content="Build a half-and-half pizza, choose a combo and explore a restaurant dashboard in this interactive Karalis demo.">
@@ -2605,16 +2635,20 @@ const russianCopy = {
   "Доставка":"Доставка"
 };
 const dishNamesRu = [
-  "Маргарита","Дьявола","С белыми грибами","Четыре сыра","Тирамису","Лимонад",
-  "С прошутто","Наполи","С фисташками","Овощная","С бурратой","С креветками",
+  "Маргарита","Дьявола","Белые грибы","Четыре сыра","Тирамису","Лимонад",
+  "Прошутто","Наполи","Фисташковая","Овощная","Буррата","Креветки",
   "Брускетта","Капрезе","Фокачча","Карбонара","Аррабиата","Лазанья","Панна-котта",
   "Канноли","Шоколадный кекс","Эспрессо","Апельсиновый фреш","Газированная вода",
-  "Капричоза","Груша и горгонзола","С тунцом","Ризотто с грибами","Паста с песто","Равиоли"
+  "Капричоза","Груша и горгонзола","Тунец","Ризотто с грибами","Паста с песто","Равиоли"
 ];
 function dishName(i){
   const original=sampleFood[i.id];
   return lang==="ru" && original?.name===i.name && original.description===i.description
     ? dishNamesRu[i.id-1] : i.name;
+}
+
+function displayTitle(title) {
+  return lang==="ru" ? title.replace(/(^| )(с|и|в|из|на|к|по|без) +/giu, "$1$2\u00a0") : title;
 }
 
 const storyCopy = {
@@ -3140,7 +3174,7 @@ function matchesDish(card, text) {
       .split(/[\s,]+/)
       .filter(Boolean);
   const food = card.querySelector("p").textContent.toLowerCase();
-  const full = card.querySelector("h3").textContent.toLowerCase() + " " + food;
+  const full = card.querySelector("h3").textContent.toLowerCase().replaceAll("\u00a0"," ") + " " + food;
   return (
     words(text).every((w) => full.includes(w)) &&
     words(includeFood).every((w) => food.includes(w)) &&
@@ -3721,7 +3755,7 @@ function shop() {
    )
    .map(
      (i) =>
-       `<article>${photo(i)}<button class="fav" id="fav${i.id}" aria-label="${tr("Избранное")} · ${esc(dishName(i))}" aria-pressed="${fav.includes(i.id)}" onclick="like(${i.id})">${heartIcon}</button><div><h3>${esc(dishName(i))}${dishName(i)!==i.name?`<small class="originalName">${esc(i.name)}</small>`:""}</h3><p>${esc(tr(i.description))}</p></div><footer><b>${money(i.price)}</b><button class="red" onclick="detail(${i.id})">+ ${tr(i.category === "Пицца" ? "Выбрать" : "Добавить")}</button></footer></article>`,
+       `<article>${photo(i)}<button class="fav" id="fav${i.id}" aria-label="${tr("Избранное")} · ${esc(dishName(i))}" aria-pressed="${fav.includes(i.id)}" onclick="like(${i.id})">${heartIcon}</button><div><h3 class="${dishName(i).split(/\s+/).some(w=>w.length>=11)?"longDish":""}">${esc(displayTitle(dishName(i)))}${dishName(i)!==i.name?`<small class="originalName">${esc(i.name)}</small>`:""}</h3><p>${esc(tr(i.description))}</p></div><footer><b>${money(i.price)}</b><button class="red" onclick="detail(${i.id})">+ ${tr(i.category === "Пицца" ? "Выбрать" : "Добавить")}</button></footer></article>`,
    )
    .join("")}</section><p id="nothing" hidden>${tr("Здесь пока пусто")}</p>`;
   $("findDish").value = previousSearch;
@@ -3811,7 +3845,7 @@ function detail(id) {
     "><span>" +
     esc(text) +
     "</span></label>";
-  popup(`<div class="duo"><img class="dish" src="${imageFor(i)}" alt=""><img class="dish" id="halfPhoto" alt="" hidden></div><h2>${esc(dishName(i))}</h2><p>${esc(tr(i.description))}</p>
+  popup(`<div class="duo"><img class="dish" src="${imageFor(i)}" alt=""><img class="dish" id="halfPhoto" alt="" hidden></div><h2>${esc(displayTitle(dishName(i)))}</h2><p>${esc(tr(i.description))}</p>
  <div id="facts"></div><form id="options">${
    pizza
      ? `<label class="halfLabel">${tr("Две половинки")}<select name="half" id="half"><option value="0">${tr("Один вкус")}</option>${c.items
@@ -4212,7 +4246,7 @@ async function start() {
     const toolbar=document.createElement("div");
     toolbar.className="storeTools";
     root.before(toolbar);
-    if(demo)toolbar.innerHTML=`<span class="versionLabel">${lang==="ru"?"Демо":"Demo"} · v14.1</span><div class="demo"><button onclick="switchMode(true)">${tr("Управление")}</button></div>`;
+    if(demo)toolbar.innerHTML=`<span class="versionLabel">${lang==="ru"?"Демо":"Demo"} · v14.2</span><div class="demo"><button onclick="switchMode(true)">${tr("Управление")}</button></div>`;
     const language=document.querySelector(".language");
     toolbar.append($("theme"),language);
     if(lang==="ru"){
