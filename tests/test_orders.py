@@ -7,7 +7,7 @@ import secrets
 TEST_ADMIN = secrets.token_hex(32)
 tmp = tempfile.TemporaryDirectory()
 os.environ.update(
-    DB=tmp.name + "/test.db", ADMIN_KEY=TEST_ADMIN, BOT_TOKEN="mock", ADMIN_CHAT="999"
+    DB=tmp.name + "/test.db", ADMIN_KEY=TEST_ADMIN, BOT_ID="23456", ADMIN_CHAT="999"
 )
 from backend import server, bot, pricing
 
@@ -421,7 +421,7 @@ class OperationsTests(unittest.TestCase):
     def test_settings(self):
         from backend.operations import readiness
         self.assertEqual(len(readiness({})), 4)
-        env = dict(ADMIN_KEY="abcd1234"*5, BOT_TOKEN="mock", ADMIN_CHAT="123",
+        env = dict(ADMIN_KEY="abcd1234"*5, BOT_ID="23456", ADMIN_CHAT="123",
                    APP_URL="https://shop.example.org")
         self.assertEqual(readiness(env), [])
         self.assertEqual(readiness(dict(env, APP_URL="https://serjay2424.github.io/karalis/")), ["APP_URL"])
@@ -669,17 +669,21 @@ class SecurityTests(unittest.TestCase):
                 db.close()
 
     def test_telegram_init_identity(self):
-        import hmac, json, time
+        import base64, json, time
+        from unittest.mock import patch
+        from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+        signing = Ed25519PrivateKey.generate()
+        self.enterContext(patch.object(server, "TELEGRAM_KEY", signing.public_key()))
         from urllib.parse import urlencode
         now = int(time.time())
-        def signed(uid, stamp=now):
+        def signed(uid, stamp=now, bot_id="23456"):
             fields = dict(auth_date=str(stamp),user=json.dumps({"id":uid}),query_id="sample")
             payload = "\n".join(f"{k}={fields[k]}" for k in sorted(fields))
-            secret = hmac.digest(b"WebAppData",server.TOKEN.encode(),"sha256")
-            return urlencode({**fields,"hash":hmac.digest(secret,payload.encode(),"sha256").hex()})
+            sig = signing.sign((bot_id+":WebAppData\n"+payload).encode())
+            return urlencode({**fields,"signature":base64.urlsafe_b64encode(sig).decode().rstrip("="),"hash":"ignored"})
         valid = signed(123)
         self.assertEqual(server.identity("",valid),"123")
-        for value in (signed(123,now-3601),signed(123,now+60),signed(False),signed(0),
+        for value in (signed(123,now-3601),signed(123,now+60),signed(False),signed(0),signed(123,bot_id="123"),
                       valid+"&query_id=sample",valid.replace("sample","other")):
             with self.assertRaises(server.HTTPException) as error:
                 server.identity("e"*32,value)
@@ -718,3 +722,47 @@ class SecurityTests(unittest.TestCase):
             self.assertNotIn("X-Internal-Invalid-Key",response.headers)
         self.assertEqual(isolated.get("/api/me",headers={"X-Admin":"invalid"}).status_code,429)
         self.assertEqual(client.get("/api/me",headers=admin).status_code,200)
+
+    def test_bot_startup(self):
+        from unittest.mock import patch
+        self.enterContext(patch.object(bot,"TOKEN",server.BOT_ID+":"+secrets.token_urlsafe(32)))
+        self.enterContext(patch.object(bot,"URL","https://shop.example.org"))
+        self.enterContext(patch.dict(os.environ,APP_URL=bot.URL))
+        transport = self.enterContext(patch.object(bot,"telegram"))
+        account = {"id":int(server.BOT_ID),"is_bot":True}
+        transport.side_effect = [account,{"url":""},{"id":int(server.CHAT),"type":"private"}]
+        bot.verify_bot()
+        self.assertEqual([c.args[0] for c in transport.call_args_list],["getMe","getWebhookInfo","getChat"])
+        for responses in ([{"id":7,"is_bot":True}],[account,{"url":"https://example.org"}],
+                          [account,{"url":""},{"type":"group"}]):
+            transport.side_effect = responses
+            with self.assertRaises(RuntimeError):
+                bot.verify_bot()
+
+    def test_secret_files(self):
+        from backend.operations import secret
+        from pathlib import Path
+        with tempfile.TemporaryDirectory() as folder:
+            key = Path(folder)/"value"
+            key.write_text("sample\n")
+            self.assertEqual(secret("KEY",{"KEY_FILE":str(key)}),"sample")
+            with self.assertRaises(RuntimeError):
+                secret("KEY",{"KEY_FILE":str(key),"KEY":"other"})
+
+    def test_snapshot_restore(self):
+        from backend.snapshots import daily
+        from pathlib import Path
+        from datetime import date
+        import sqlite3
+        with tempfile.TemporaryDirectory() as folder:
+            source = Path(folder)/"source.db"
+            with sqlite3.connect(source) as db:
+                db.execute("CREATE TABLE settings(id INTEGER PRIMARY KEY)")
+                db.execute("INSERT INTO settings VALUES(1)")
+            for i in range(9):
+                path = daily(source,Path(folder),date(2026,12,1)+timedelta(days=i))
+            self.assertEqual(len(list(Path(folder).glob("karalis-*.db"))),7)
+            self.assertEqual(path.stat().st_mode & 0o777,0o600)
+            with sqlite3.connect(path) as saved, sqlite3.connect(":memory:") as restored:
+                saved.backup(restored)
+                self.assertEqual(restored.execute("SELECT id FROM settings").fetchone()[0],1)

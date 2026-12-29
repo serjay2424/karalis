@@ -1,7 +1,10 @@
 from . import pantry, protection, venue, pricing
 from .pricing import Order, quote
 from .validation import check
-import hashlib, hmac, json, os, re, secrets, sqlite3, time
+from .operations import secret
+from cryptography.exceptions import InvalidSignature
+from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
+import base64, hashlib, json, os, re, secrets, sqlite3, time
 from contextlib import contextmanager
 from datetime import datetime, timedelta
 from pathlib import Path
@@ -14,8 +17,13 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 DB = os.getenv("DB", "orders.db")
-TOKEN = os.getenv("BOT_TOKEN", "")
-ADMIN = os.getenv("ADMIN_KEY", "")
+# Telegram production public key from https://core.telegram.org/bots/webapps
+TELEGRAM_KEY = Ed25519PublicKey.from_public_bytes(bytes.fromhex(
+    "e7bf03a2fa4602af4580703d88dda5bb59f32ed8b02a56c187fe7d34caed242d"))
+BOT_ID = os.getenv("BOT_ID", "")
+if BOT_ID and not re.fullmatch(r"[1-9][0-9]{0,18}", BOT_ID):
+    raise RuntimeError("BOT_ID must be the numeric bot identifier")
+ADMIN = secret("ADMIN_KEY")
 CHAT = os.getenv("ADMIN_CHAT", "")
 if ADMIN and (len(ADMIN) < 32 or len(set(ADMIN)) < 8 or not ADMIN.isascii()
               or not ADMIN.isprintable() or ADMIN != ADMIN.strip()):
@@ -90,17 +98,17 @@ def identity(key, init):
             not re.fullmatch("[A-Za-z0-9_]+", k) or "\n" in v or "\r" in v for k,v in parts
         ):
             raise ValueError()
-        signature = params.pop("hash")
-        data = "\n".join(f"{k}={params[k]}" for k in sorted(params))
-        secret = hmac.digest(b"WebAppData", TOKEN.encode(), "sha256")
-        valid = hmac.compare_digest(
-            hmac.digest(secret, data.encode(), "sha256").hex(), signature
-        )
-        if TOKEN and valid and 0 <= time.time() - int(params["auth_date"]) < 3600:
+        signature = params.pop("signature")
+        params.pop("hash", None)
+        if not BOT_ID or not re.fullmatch(r"[A-Za-z0-9_-]{86}(?:==)?", signature):
+            raise ValueError()
+        data = BOT_ID + ":WebAppData\n" + "\n".join(f"{k}={params[k]}" for k in sorted(params))
+        TELEGRAM_KEY.verify(base64.urlsafe_b64decode(signature.rstrip("=")+"=="), data.encode())
+        if 0 <= time.time() - int(params["auth_date"]) < 3600:
             uid = json.loads(params["user"])["id"]
             if type(uid) is int and 0 < uid < 2**53:
                 return str(uid)
-    except (ValueError, KeyError, TypeError, OverflowError, RecursionError):
+    except (InvalidSignature, ValueError, KeyError, TypeError, OverflowError, RecursionError):
         pass
     raise HTTPException(401, "Откройте приложение заново")
 
@@ -316,7 +324,7 @@ def edit(c: dict, x_admin: str = Header("")):
 
 
 def enqueue(db, target, msg, buttons=None):
-    if TOKEN and target and re.fullmatch(r"[1-9][0-9]{0,18}",str(target)):
+    if BOT_ID and target and re.fullmatch(r"[1-9][0-9]{0,18}",str(target)):
         db.execute(
             "INSERT INTO outbox(target,message,buttons) VALUES(?,?,?)",
             (target, msg, json.dumps(buttons)),

@@ -1,14 +1,18 @@
 """One long-polling worker per bot. Shares SQLite with the HTTP process."""
 
-import json, os, secrets, time
+import json, os, secrets, time, logging
 import httpx, re
 from pathlib import Path
 from fastapi import HTTPException
 from pydantic import ValidationError
 from . import server as api
 from . import pricing
-from .operations import MAX_ATTEMPTS, readiness
+from .operations import MAX_ATTEMPTS, readiness, secret
 
+TOKEN = secret("BOT_TOKEN")
+# HTTP client logs can include request URLs. Bot API URLs contain the token.
+for logger in ("httpx", "httpcore"):
+    logging.getLogger(logger).setLevel(logging.WARNING)
 updates = api.protection.Window()
 URL = os.getenv("APP_URL", "")
 HOME = [("Меню", "menu"), ("Корзина", "cart"), ("Мои заказы", "history")]
@@ -34,7 +38,8 @@ def translate(text, lang):
 
 def telegram(method, **data):
     r = httpx.post(
-        f"https://api.telegram.org/bot{api.TOKEN}/{method}", json=data, timeout=15
+        f"https://api.telegram.org/bot{TOKEN}/{method}", json=data, timeout=15,
+        follow_redirects=False, trust_env=False
     )
     r.raise_for_status()
     return r.json()["result"]
@@ -286,11 +291,27 @@ def flush():
             db.commit()
 
 
-if __name__ == "__main__":
+def verify_bot():
+    if not api.BOT_ID or not re.fullmatch(re.escape(api.BOT_ID)+r":[A-Za-z0-9_-]{24,128}", TOKEN):
+        raise RuntimeError("Check BOT_ID and BOT_TOKEN")
     if URL and "APP_URL" in readiness(os.environ):
-        raise SystemExit("Set APP_URL to the HTTPS URL of the Mini App")
-    if not api.TOKEN or (api.CHAT and not api.CHAT.isdigit()):
-        raise SystemExit("Set BOT_TOKEN and positive private ADMIN_CHAT")
+        raise RuntimeError("APP_URL must be a private deployment HTTPS URL")
+    account = telegram("getMe")
+    if not account.get("is_bot") or str(account.get("id")) != api.BOT_ID:
+        raise RuntimeError("Unexpected Telegram bot account")
+    if telegram("getWebhookInfo").get("url") != "":
+        raise RuntimeError("Polling requires a bot without a webhook")
+    if api.CHAT:
+        target = telegram("getChat", chat_id=api.CHAT)
+        if target.get("type") != "private" or str(target.get("id")) != api.CHAT:
+            raise RuntimeError("Check ADMIN_CHAT")
+
+
+if __name__ == "__main__":
+    try:
+        verify_bot()
+    except Exception as exc:
+        raise SystemExit("Telegram startup check failed: " + type(exc).__name__) from None
     offset = 0
     while True:
         try:

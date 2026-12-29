@@ -64,9 +64,13 @@ jobs:
       - name: Verify container and SQLite permissions
         run: |
           export ADMIN_KEY="$(openssl rand -hex 32)"
-          docker compose --profile telegram config -q
+          export BOT_ID=23456
+          export BOT_TOKEN="23456:$(openssl rand -hex 24)"
+          docker compose --profile telegram --profile backup config -q
           docker compose build web
-          docker compose run --rm --no-deps web python -c 'import os, backend.server as api; assert os.getuid()==10001; assert api.menu()["items"]'
+          docker compose run --rm --no-deps web python -c 'import os, backend.server as api; assert os.getuid()==10001 and api.ADMIN and api.menu()["items"]; assert "BOT_TOKEN" not in os.environ and not os.path.exists("/run/secrets/bot_token")'
+          docker compose run --rm --no-deps bot python -c 'import backend.bot as bot; assert bot.TOKEN and not bot.api.ADMIN'
+          docker compose run --rm --no-deps snapshots python -c 'from pathlib import Path; from datetime import date; from backend.snapshots import daily; assert daily(Path("/data/orders.db"),Path("/snapshots"),date.today()).is_file()'
       - name: Check pinned runtime dependencies
         run: |
           python -m pip install pip-audit==2.10.1

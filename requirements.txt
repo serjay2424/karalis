@@ -16,3 +16,6 @@ pydantic-core==2.50.5
 starlette==1.11.2
 typing-extensions==4.16.0
 typing-inspection==0.4.5
+cryptography==50.0.0
+cffi==2.1.1
+pycparser==3.0

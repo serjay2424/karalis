@@ -1,26 +1,43 @@
 """Local operator commands. Never print credentials or customer data."""
 import argparse
 import os
+import re
 import sqlite3
 from pathlib import Path
 from urllib.parse import urlsplit
 MAX_ATTEMPTS = 8
 
 
+def secret(name, env=None):
+    env = os.environ if env is None else env
+    filename = env.get(name+"_FILE")
+    if not filename:
+        return env.get(name, "")
+    if env.get(name):
+        raise RuntimeError("Configure only one source for " + name)
+    try:
+        value = Path(filename).read_text(encoding="utf8").rstrip("\r\n")
+    except (OSError, UnicodeError):
+        raise RuntimeError("Cannot read " + name) from None
+    if not value:
+        raise RuntimeError("Empty " + name)
+    return value
+
+
 def readiness(env):
     issues = []
-    key = env.get("ADMIN_KEY", "").strip()
+    key = secret("ADMIN_KEY",env)
     if len(key) < 32 or len(set(key)) < 8:
         issues.append("ADMIN_KEY")
-    if not env.get("BOT_TOKEN", "").strip():
-        issues.append("BOT_TOKEN")
+    if not re.fullmatch(r"[1-9][0-9]{0,18}", env.get("BOT_ID","")):
+        issues.append("BOT_ID")
     chat = env.get("ADMIN_CHAT", "")
-    if not chat.isascii() or not chat.isdigit() or not chat.strip("0"):
+    if not re.fullmatch(r"[1-9][0-9]{0,18}",chat):
         issues.append("ADMIN_CHAT")
     try:
         url = urlsplit(env.get("APP_URL", ""))
         if (url.scheme != "https" or not url.hostname or url.username is not None
-                or url.hostname.endswith(".github.io") or url.port == 0):
+                or url.query or url.fragment or url.hostname.endswith(".github.io") or url.port == 0):
             issues.append("APP_URL")
     except ValueError:
         issues.append("APP_URL")

@@ -5,7 +5,7 @@ COPY requirements.txt .
 RUN pip install --no-cache-dir --only-binary=:all: -r requirements.txt && pip check \
     && groupadd --gid 10001 karalis \
     && useradd --no-create-home --uid 10001 --gid 10001 karalis \
-    && install -d -m 0700 -o karalis -g karalis /data
+    && install -d -m 0700 -o karalis -g karalis /data /snapshots
 COPY backend backend
 COPY frontend frontend
 COPY business.json pantry.json ./
