@@ -1,65 +1,53 @@
-[![Karalis · Pizzeria Sardegna](share.jpg)](https://serjay2424.github.io/karalis/)
+# Karalis · Online ordering for a pizzeria
 
-# Karalis · Pizzeria ordering platform
+[**Try the menu**](https://serjay2424.github.io/karalis/) · [**Open the dashboard**](https://serjay2424.github.io/karalis/#admin) · [**Обзор на русском**](docs/overview-ru.md) · [Run locally](#run-the-server)
 
-[**Open the live demo ↗**](https://serjay2424.github.io/karalis/) · [Owner dashboard](https://serjay2424.github.io/karalis/#admin) · [Mobile screenshots](#mobile-experience)
+Karalis connects a guest’s order to a restaurant’s kitchen queue. Guests can split a pizza between two flavours, see the price as they customise it and follow its preparation. Staff can accept orders, assign deliveries and review sales and ingredient costs.
 
-[Source code](#architecture) · [Run the server](#run-the-server) · [Инструкция на русском](docs/setup-ru.md)
+[![Karalis storefront with the menu, search and pizza selection](docs/tour-menu.jpg)](https://serjay2424.github.io/karalis/)
 
-**GitHub Pages runs a browser-only demo.** Use fictional details. Orders stay in your browser and no payment or Telegram message is sent.
+**Try both sides in the same browser.** The public demo stores orders on your device and uses sample contacts. It sends no orders, payments or Telegram messages to a restaurant.
 
-Karalis lets guests build a pizza and follow an order from the menu to the kitchen. Switch to the owner dashboard in the same browser to see the order arrive, update its status and explore the restaurant’s sales and inventory.
+## Follow one order
 
-[![Karalis desktop storefront with the Sardinian pizza menu](docs/menu.jpg)](https://serjay2424.github.io/karalis/)
-
-**v14.9** · Python · FastAPI · SQLite · Telegram · HTML · CSS · JavaScript · Web App Manifest · Service Worker · [Changelog](CHANGELOG.md)
-
-## Table service and delivery
-
-[Try table 7](https://serjay2424.github.io/karalis/?table=7) · [Print 12 demo table cards](docs/Karalis-QR.pdf)
-
-Open the dashboard in a second tab in the same browser profile. Place a table order, open **Orders** and accept it in the dashboard. The progress bar updates when the status changes. Each device has its own demo data.
-
-For delivery, select A, B or C on the illustrative map. The fee and estimated time depend on your selection. The zones are fictional and do not use GPS.
-
-| Delivery zones | Table order progress |
-| --- | --- |
-| ![Demo delivery zones](docs/zones.jpg) | ![Order progress for table 7](docs/tracking.jpg) |
-
-## Try a complete order
-
-1. Open **Margherita** and choose **Diavola** as the other half. Select a 30 cm pizza with a cheese crust. The demo menu prices it at **28 ₾** before delivery.
-2. Add it to the cart and choose delivery or pickup. Use the sample contact details. If the restaurant is closed, schedule the order for tomorrow at noon.
-3. Submit the demo order and open the [owner dashboard](https://serjay2424.github.io/karalis/#admin) in the same browser. Accept the order and return to **Orders** in the storefront to see the updated status.
-
-## Mobile experience
-
-| Browse the menu | Build a pizza | Review the order |
+| 1 · Build a pizza | 2 · Review the total | 3 · Track preparation |
 | :---: | :---: | :---: |
-| ![Dark mode with favourites and search](docs/mobile.jpg) | ![Half Margherita, half Diavola with cheese crust](docs/pizza.jpg) | ![Delivery form with sample details](docs/cart.jpg) |
+| ![Margherita and Diavola split pizza](docs/tour-pizza.jpg) | ![Pickup order with a cheese crust](docs/tour-review.jpg) | ![Status after the operator accepts the order](docs/tour-tracking.jpg) |
 
-- Search dish descriptions, include or exclude ingredients, and save favourites.
-- Adjust the size, dough, crust and toppings with live pricing.
-- Reorder at current prices without replacing items already in the cart.
-- Review delivery details and totals before submitting. Track the order with an estimated wait time.
-- Switch between light and dark themes. The storefront supports English, Italian, Ukrainian, Georgian and Russian.
+1. In the [menu](https://serjay2424.github.io/karalis/), choose **Margherita** and set the second half to **Diavola**. Keep the 30 cm size and add a cheese crust. The sample price is **28 ₾**.
+2. Choose pickup, submit the test order and open tracking. Leave the order open.
+3. In a second tab, open the [dashboard](https://serjay2424.github.io/karalis/#admin). Click **Принять заказ** on your ticket. Return to the first tab to see the status change.
 
-## Owner dashboard
+The storefront supports English, Georgian, Italian, Russian and Ukrainian. Staff controls are in Russian.
 
-The dashboard is in Russian. Select **Пример данных** to populate sample orders, then explore order status, courier assignments, recipe costs and sales reports. Open **Конструктор** to change the branding, menu and delivery settings.
+## Behind the counter
 
-![Karalis order dashboard showing sample orders and status filters](docs/admin.jpg)
+Select **Пример данных** to populate the dashboard with fictional orders. Use **Аналитика** to review completed sales, filter by date and export a CSV. **Склад и расходы** shows stock, recipes and expenses.
 
-## Pricing and rewards
+| Order queue | Sales report |
+| :---: | :---: |
+| [![Order queue with status and courier controls](docs/tour-queue.jpg)](docs/tour-queue.jpg) | [![Sample sales by date and payment method](docs/tour-report.jpg)](docs/tour-report.jpg) |
 
-- Add Margherita + Limonata or Diavola + Tiramisù to get 10% off each complete pair of standard items. Customised pizzas are priced separately.
-- Complete three orders for a 5% loyalty discount or ten for 10%. Only completed customer orders count. Sample dashboard data is excluded.
-- The cart compares bundle savings, loyalty and a valid promo code. It applies the largest saving once, before adding delivery.
+## Adapting Karalis to a restaurant
 
-## Installation and offline use
+| Workflow | What you can try on GitHub Pages | What the server adds |
+| --- | --- | --- |
+| Menu | Edit the brand, city, hours and dishes in **Конструктор** and **Меню и город** | Shared restaurant settings and an admin key |
+| Ordering | Test pickup, illustrative delivery zones and [table 7](https://serjay2424.github.io/karalis/?table=7) | Website and optional Telegram orders saved in SQLite |
+| Operations | Run both sides in one browser and inspect sample reports | Separate access for the operator, kitchen and courier |
+| Checkout | Compare combo, loyalty and promo discounts | Server-side price checks, duplicate order protection and stock reservations |
 
-Open the live demo and use the install option if offered by your browser. On iPhone, use Safari’s Share menu and choose Add to Home Screen. After the first online visit, the service worker can reopen the menu offline. Previously viewed images are cached on demand.
+[Print the 12 demo table cards](docs/Karalis-QR.pdf) · [View delivery zones](docs/zones.jpg) · [Russian setup guide](docs/setup-ru.md)
 
+The QR cards point to the public demo. Reissue them for a real venue. Delivery times are estimates. Payment is on receipt. The project targets one location.
+
+**v14.9** · Python · FastAPI · SQLite · JavaScript · Docker Compose · Telegram Mini App
+
+## Verification
+
+[Automated tests](https://github.com/serjay2424/karalis/actions/workflows/test.yml) · [Mobile Lighthouse reports](https://github.com/serjay2424/karalis/actions/workflows/lighthouse.yml) · [Changelog](CHANGELOG.md)
+
+Playwright checks the storefront in Chromium and WebKit, including both themes, five languages and order updates between two tabs. The browser and server pricing test compares 2,695 configurations for the sample menu. Lighthouse measures a local build on a GitHub runner. Scores vary by run.
 
 ## Architecture
 

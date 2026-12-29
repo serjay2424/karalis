@@ -1,4 +1,32 @@
-# Karalis demo releases
+# Karalis releases
+
+## v14.9 · Mobile delivery and accessibility
+
+- Load smaller versions of the banner and the first four dishes on narrow screens.
+- Localise screen reader labels and announce cart feedback.
+- Compare three runs of each build in the [mobile audit](https://github.com/serjay2424/karalis/actions/workflows/lighthouse.yml).
+
+## v14.8 · Reliable checkout
+
+- Reuse an order attempt ID after a lost response in the same tab. Preserve the cart if the submitted details conflict with an accepted order.
+- Split pricing, stock, checkout and recommendations into separate files.
+- Check browser and API price parity. Exercise the guest and operator flows in Chromium and WebKit.
+
+## v14.7 · Order tracking and server sources
+
+- Display estimated wait times and the latest status check. Respect scheduled pickup times.
+- Publish the FastAPI server, Telegram worker, Docker configuration and tests alongside the demo.
+
+## v14.4–14.6 · From menu to receipt
+
+- Restore removed items and keep checkout details when returning to the cart.
+- Show recently viewed dishes and recommendations. Merge repeat orders with the current cart.
+- Split checkout into three steps and show the receipt after confirmation.
+
+## v14.1–14.3 · Mobile navigation
+
+- Return to the full menu from the Karalis logo without losing favourites or cart items.
+- Improve long dish titles, pizza previews and safe area spacing on phones.
 
 ## v14 · Favourites and Russian localisation
 
