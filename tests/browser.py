@@ -100,8 +100,9 @@ def check_telegram_language(browser, url):
 
 
 def check_marina(browser, url):
-    page = browser.new_page(locale="uk-UA", viewport={"width": 360, "height": 780},
+    context = browser.new_context(locale="uk-UA", viewport={"width": 360, "height": 780},
                             is_mobile=True, has_touch=True, reduced_motion="reduce")
+    page = context.new_page()
     try:
         page.goto(url + "#marina")
         expect(page.locator("dialog h2")).to_have_text("Марина")
@@ -124,13 +125,14 @@ def check_marina(browser, url):
         page.locator("#buy").tap()
         expect(page.locator("#quickBag")).to_contain_text("1")
         expect(page.locator("section article").first.locator(".signature")).to_contain_text("Фірмова")
-        owner = page.context.new_page()
+        owner = context.new_page()
         owner.goto(url + "#admin")
         owner.get_by_role("button", name="Скидки за ингредиенты").click()
         owner.locator('[data-pizza="31"] summary').click()
         owner.locator('[data-pizza="31"] input').first.fill("4")
         owner.locator("#creditEditor button").click()
         expect(owner.locator("dialog")).not_to_be_visible()
+        page.bring_to_front()
         page.reload()
         page.locator("#fav31").locator("..").locator("footer button").tap()
         page.locator("#removeBox summary").tap()
@@ -138,7 +140,7 @@ def check_marina(browser, url):
         expect(page.locator("#buy")).to_contain_text("45")
         owner.close()
     finally:
-        page.close()
+        context.close()
 
 
 def check_demo(browser, url, out):
