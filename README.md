@@ -138,6 +138,6 @@ Results are saved in `browser-results/`. The tests use a disposable database and
 
 ## Mobile audit
 
-The Lighthouse workflow runs against a temporary local copy of the Pages demo. Read the job summary for scores or download the HTML and JSON reports from Actions within seven days. Hosting, cache state and device speed affect results.
+The Lighthouse workflow alternates three mobile runs each for the current demo and the pre-optimization baseline (commit d481f83) on one runner. The summary shows medians. For a new repository, update the baseline ref in .github/workflows/lighthouse.yml. Read the job summary for scores or download the HTML and JSON reports from Actions within seven days. Hosting, cache state and device speed affect results.
 
 For screens up to 480 CSS pixels, the banner uses `static/hero-mobile.webp` and the first four menu photos use `static/1-small.webp` through `static/4-small.webp`. When replacing these photos, update both sizes, rebuild the demo and bump the cache version in `sw.js`. Set the canonical and social URLs in `frontend/head.html` for your deployment.

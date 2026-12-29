@@ -5,24 +5,34 @@ permissions:
 jobs:
   mobile:
     runs-on: ubuntu-24.04
-    timeout-minutes: 7
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Audit mobile storefront
+      - uses: actions/checkout@v4
+        with:
+          ref: d481f83092b906658876c6f8437dd10182010402
+          path: baseline
+          persist-credentials: false
+      - name: Compare mobile storefronts
         run: |
-          mkdir site
-          cp -r static index.html sw.js manifest.webmanifest icon-*.png share.jpg site/
+          mkdir -p site/current site/baseline
+          cp -r static index.html sw.js manifest.webmanifest icon-*.png share.jpg site/current/
+          (cd baseline && cp -r static index.html sw.js manifest.webmanifest icon-*.png share.jpg ../site/baseline/)
           python -m http.server 8091 --directory site --bind 127.0.0.1 >/tmp/http.log 2>&1 &
           trap 'kill "$!"' EXIT
           curl -fsS --retry 5 --retry-connrefused http://127.0.0.1:8091/ -o /dev/null
-          npx --yes lighthouse@12.8.2 http://127.0.0.1:8091/ --quiet --chrome-flags="--headless --no-sandbox" --output=json --output=html --output-path=./mobile
+          for i in 1 2 3; do
+            for version in baseline current; do
+              npx --yes lighthouse@12.8.2 "http://127.0.0.1:8091/$version/" --quiet --chrome-flags="--headless --no-sandbox" --output=json --output=html --output-path="./mobile-$version-$i"
+            done
+          done
           node tests/lighthouse.cjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: mobile-lighthouse
-          path: mobile.report.*
+          path: mobile-*.report.*
           retention-days: 7

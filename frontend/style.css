@@ -192,7 +192,7 @@ label {
 .row b {
   flex: 1;
 }
-aside:not(:empty) {
+#toast:not(:empty) {
   position: fixed;
   bottom: 24px;
   left: 50%;
@@ -638,7 +638,7 @@ input[type="checkbox"] {
   padding: 16px;
   font-size: 16px;
 }
-aside:not(:empty) {
+#toast:not(:empty) {
   bottom: 92px;
   white-space: nowrap;
 }
