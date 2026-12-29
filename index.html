@@ -1250,11 +1250,16 @@ article img[data-dish]{background:linear-gradient(100deg,#95764312,#95764324,#95
 .zoneButtons button{font-size:14px;padding:8px 2px;border-radius:12px}
 .zoneButtons [aria-pressed=true],.tableBar{background:var(--accent);color:var(--accentInk)}
 .tableBar{border-radius:14px;padding:8px 16px;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center;font-weight:bold}
-.trail{padding:0;display:flex;list-style:none;gap:3px;flex-wrap:wrap;margin:14px 0}
-.trail li{flex:1;min-width:43px;font-size:11px;overflow-wrap:anywhere;border-top:5px solid #9995;padding-top:5px}
-.trail .done{border-color:#499574}
-.trail [aria-current]{border-color:var(--accent);font-weight:bold}
-@media(prefers-reduced-motion:no-preference){.trail [aria-current]{animation:appear .4s ease-out}}
+#checkedAt{display:inline-block;margin:0 12px 10px 0}
+.orderTrail{margin:14px 0;padding:14px;border-radius:16px;background:#94856617}
+.orderTrail strong{display:block;margin-bottom:12px;font:600 15px/1.4 Arial,sans-serif;letter-spacing:normal}
+.trail{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(125px,100%),1fr));list-style:none;gap:10px 8px;padding:0;margin:0}
+.trail li{display:flex;align-items:center;gap:7px;font-size:13px;overflow-wrap:anywhere}
+.trail span{display:grid;place-items:center;flex:0 0 24px;height:24px;border-radius:50%;background:#9993}
+.trail .done span{background:#206044;color:white}
+.trail [aria-current]{font-weight:bold}
+.trail [aria-current] span{background:#b13720;color:white}
+
 #qrSave,#qrOpen{color:inherit}
 .tableBar button{color:#163e30;background:#fff6e0;min-width:36px;font-size:18px}
 
@@ -3238,11 +3243,36 @@ function methodText(o){
   if(!o.delivery)return tr("Самовывоз");
   return [o.address,zones[o.area]?tr("Зона")+" "+zones[o.area]:""].filter(Boolean).join(" · ");
 }
+Object.assign(translations,{
+  "Примерно до готовности":["Estimated time until ready","Орієнтовно до готовності","Tempo stimato di preparazione","მომზადებამდე დაახლოებით"],
+  "Примерно до доставки":["Estimated time until delivery","Орієнтовно до доставки","Tempo stimato alla consegna","მიტანამდე დაახლოებით"],
+  "Расчётное время прошло":["Estimated time has passed","Розрахунковий час минув","Tempo stimato trascorso","სავარაუდო დრო გავიდა"],
+  "Выбранное время":["Requested time","Вибраний час","Orario richiesto","არჩეული დრო"],
+  "Можно забирать":["Ready for pickup","Можна забирати","Pronto per il ritiro","შეგიძლიათ წაიღოთ"],
+  "Ожидает курьера":["Awaiting courier","Очікує на кур’єра","In attesa del corriere","კურიერის მოლოდინში"],
+  "Обновлено":["Updated","Оновлено","Aggiornato","განახლდა"]
+});
+function waitEstimate(o, now = Date.now()) {
+  if (o.status >= 5) return "";
+  if (o.status === 3) return tr(o.delivery ? "Ожидает курьера" : o.tableNo ? "Готов" : "Можно забирать");
+  if (o.slot) return tr("Выбранное время") + " · " + o.slot.replace("T"," ");
+  const created = Date.parse(o.created.replace(" ","T")+"Z");
+  if (!Number.isFinite(created)) return "";
+  const elapsed = Math.max(0, Math.floor((now-created)/60000));
+  const zone = [0,1,2].includes(o.area) ? o.area : 0;
+  const min = o.delivery ? 25 + zone*15 : 15;
+  const max = min + (o.delivery ? 15 : 10);
+  if (elapsed >= max) return tr("Расчётное время прошло");
+  const left = elapsed < min ? (min-elapsed)+"–"+(max-elapsed) : "≤ "+(max-elapsed);
+  return tr(o.delivery ? "Примерно до доставки" : "Примерно до готовности")+" · "+left+" "+tr("мин");
+}
 function trail(o){
   if(o.status===6)return "";
   const steps=o.delivery?[0,1,2,3,4,5]:[0,1,2,3,5];
-  return `<ol class="trail" aria-label="${tr("Отследить заказ")}">${steps.map(s=>
-    `<li class="${s<=o.status?'done':''}" ${s===o.status?'aria-current="step"':''}>${esc(tr(states[s]))}</li>`).join("")}</ol>`;
+  const eta=waitEstimate(o);
+  return `<div class="orderTrail">${eta?`<strong>${esc(eta)}</strong>`:""}
+    <ol class="trail" aria-label="${tr("Отследить заказ")}">${steps.map((s,i)=>
+    `<li class="${s<=o.status?'done':''}" ${s===o.status?'aria-current="step"':''}><span aria-hidden="true">${s<o.status||o.status===5?"✓":i+1}</span>${esc(tr(states[s]))}</li>`).join("")}</ol></div>`;
 }
 window.addEventListener("storage",e=>{
   if(e.key!=="demoOrders"||!demo)return;
@@ -4312,7 +4342,7 @@ function renderBasket(rewards, removed = null, draft = null, scroll = 0) {
         <p>${demo ? tr("Сохранён только в этом браузере") : tr("Передан заведению")}</p>
         <strong>${tr("Итого")} · ${money(expected)}</strong>
         <details><summary>${tr("Проверка заказа")}</summary>${receipt}</details>
-        <button class="red" onclick="orders()">${tr("Мои заказы")}</button>
+        <button class="red" onclick="orders()">${tr("Отследить заказ")}</button>
         ${demo ? `<button onclick="switchMode(true)">${tr("Открыть панель")}</button>` : ""}</div>`,
       );
     } finally {
@@ -4328,7 +4358,7 @@ async function orders(background=false) {
   const previousView=$("tracking");
   if (staff) return refreshStaff();
   const list = await api("orders");
-  let html = `<h2 id="tracking">${tr("Заказы")}</h2><button onclick="orders()">${tr("Обновить")}</button>`;
+  let html = `<h2 id="tracking">${tr("Заказы")}</h2><small id="checkedAt"></small> <button onclick="orders()">${tr("Обновить")}</button>`;
 
   html += "<p>" + rewardLabel(await api("rewards")) + "</p>";
   for (const o of list) {
@@ -4349,8 +4379,16 @@ async function orders(background=false) {
   if (staff) root.innerHTML = html;
   else {
     if(background&&(!modal.open||!previousView||previousView!==$("tracking")))return;
+    const checked = tr("Обновлено")+" · "+new Date().toLocaleTimeString(lang);
+    if(background && previousView.lastContent === html){
+      $("checkedAt").textContent = checked;
+      $("err").textContent = "";
+      return;
+    }
     const scroll=modal.scrollTop;
     popup(html + (list.length ? "" : `<p>${tr("Пока нет заказов")}</p>`));
+    $("tracking").lastContent = html;
+    $("checkedAt").textContent = checked;
     if(background)modal.scrollTop=scroll;
     for (const o of list)
       $("repeat" + o.id).onclick = () => {
@@ -4538,7 +4576,7 @@ async function start() {
     const toolbar=document.createElement("div");
     toolbar.className="storeTools";
     root.before(toolbar);
-    if(demo)toolbar.innerHTML=`<span class="versionLabel">${lang==="ru"?"Демо":"Demo"} · v14.6</span><div class="demo"><button onclick="switchMode(true)">${tr("Управление")}</button></div>`;
+    if(demo)toolbar.innerHTML=`<span class="versionLabel">${lang==="ru"?"Демо":"Demo"} · v14.7</span><div class="demo"><button onclick="switchMode(true)">${tr("Управление")}</button></div>`;
     const language=document.querySelector(".language");
     toolbar.append($("theme"),language);
     if(location.hash==="#menu"){
@@ -5120,7 +5158,7 @@ async function refreshStaff(auto = false) {
       new Date().toLocaleTimeString("ru", { timeZone: c.timezone });
 }
 setInterval(async () => {
-  if(!demo&&!staff&&!document.hidden&&modal.open&&$("tracking")){
+  if(!staff&&!document.hidden&&modal.open&&$("tracking")){
     try {await orders(true)}catch(e){if($("tracking"))message(e.message)}
     return;
   }
