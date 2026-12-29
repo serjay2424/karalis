@@ -40,7 +40,7 @@ function renderBasket(rewards, removed = null, draft = null, scroll = 0) {
         .join("") +
       `
  ${suggest()}<p id="subtotal"></p>
- <button class="red" id="continueOrder">${tr("Далее")} →</button></div>
+ ${intakeBanner(c.intakeNotice)}<button class="red" id="continueOrder" ${c.intakeNotice?"disabled":""}>${tr("Далее")} →</button></div>
  <form id="pay" hidden><div id="detailsStep">
  <select name="method" aria-label="${tr("Получение")}">${tableNo?`<option value="t">${tr("Столик")} №${tableNo}</option>`:""}${c.delivery ? `<option value="d">${tr("Доставка")}</option>` : ""}${c.pickup ? `<option value="p">${tr("Самовывоз")}</option>` : ""}</select>
  ${zonePicker()}<input name="address" placeholder="${tr("Улица, дом, квартира")}" maxlength="250">
@@ -212,6 +212,11 @@ function renderBasket(rewards, removed = null, draft = null, scroll = 0) {
     } catch (error) {
       if (!demo && (error instanceof TypeError || error instanceof SyntaxError)) {
         return message(tr("Не удалось подтвердить заказ. Проверьте историю или повторите отправку в этой вкладке."));
+      }
+      if (error.status === 423) {
+        if (!demo) delete sessionStorage.pendingOrder;
+        request = uid();
+        return message(tr(error.message));
       }
       if (error.status === 412) {
         if (!demo) delete sessionStorage.pendingOrder;

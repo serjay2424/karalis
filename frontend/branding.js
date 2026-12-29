@@ -115,7 +115,7 @@ const defaults = {
 };
 const safePhoto = (value) =>
   typeof value === "string" &&
-  /^data:image\/webp;base64,[a-zA-Z0-9+/]+=*$/.test(value)
+  /^data:image\/(?:webp|jpeg);base64,[a-zA-Z0-9+/]+=*$/.test(value)
     ? value
     : "";
 function heroPhoto(profile) {
@@ -156,7 +156,7 @@ function paintBrand(profile) {
     document.body.style.setProperty("--" + k + "Ink", ink(color));
   }
 }
-async function picture(file, logo) {
+async function picture(file, logo, dish = false) {
   if (
     !file ||
     !["image/jpeg", "image/png", "image/webp"].includes(file.type) ||
@@ -169,7 +169,7 @@ async function picture(file, logo) {
       throw Error("Максимум 24 мегапикселя");
     const scale = Math.min(
       1,
-      (logo ? 240 : 1200) / Math.max(bitmap.width, bitmap.height),
+      (logo ? 240 : dish ? 640 : 1200) / Math.max(bitmap.width, bitmap.height),
     );
     const canvas = document.createElement("canvas");
     canvas.width = Math.max(1, Math.round(bitmap.width * scale));
@@ -177,7 +177,10 @@ async function picture(file, logo) {
     canvas
       .getContext("2d")
       .drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-    const src = canvas.toDataURL("image/webp", 0.8);
+    let src = canvas.toDataURL("image/webp", 0.8);
+    if (dish && src.length > 80000) src = canvas.toDataURL("image/webp", 0.62);
+    // Some mobile browsers decode WebP but only export PNG or JPEG.
+    if (!safePhoto(src)) src = canvas.toDataURL("image/jpeg", dish ? 0.72 : 0.8);
     if (!safePhoto(src) || src.length > 300000)
       throw Error("Используйте изображение меньшего размера");
     return src;
@@ -188,7 +191,7 @@ async function picture(file, logo) {
 let draft,
   wizardStep = 0;
 async function ownerProfile() {
-  return { ...defaults, ...(await api(demo ? "menu" : "manage")) };
+  return { ...defaults, ...(await api("manage")) };
 }
 async function wizard() {
   draft = structuredClone(await ownerProfile());
@@ -235,6 +238,11 @@ function showWizard() {
        `<label>${label}<input data-product="${j}" data-field="${k}" type="${k === "price" ? "number" : "text"}" value="${esc(i[k])}" ${k === "price" ? 'min="1" max="100000"' : ""}></label>`,
    )
    .join("")}
+ <div class="dishUpload">
+ <label>Своё фото · до 5 МБ<input type="file" accept="image/png,image/jpeg,image/webp" data-dish-file="${j}"></label>
+ <img alt="Своё фото" ${safePhoto(i.image)?`src="${i.image}"`:'hidden'}>
+ <button type="button" ${safePhoto(i.image)?"":"hidden"}>Вернуть фото из каталога</button>
+ </div>
  <label>Фото из каталога<select data-product="${j}" data-field="photo"><option value="0" ${i.photo===0?"selected":""}>Значок категории</option>${Array.from({ length: 30 }, (_, n) => `<option value="${n + 1}" ${(i.photo ?? i.id) === n + 1 ? "selected" : ""}>${n + 1} · ${esc(c.items.find((v) => v.id === n + 1)?.name || "Фото")}</option>`).join("")}</select></label></details></div>`,
    )
    .join("")}`;
@@ -291,6 +299,29 @@ function showWizard() {
       });
       showWizard();
     };
+  for (const input of f.querySelectorAll("[data-dish-file]")) {
+    const dish = draft.items[input.dataset.dishFile];
+    const box = input.closest(".dishUpload");
+    const remove = box.querySelector("button"), img = box.querySelector("img");
+    function updatePhoto(src) {
+      if (src) dish.image = img.src = src;
+      else { delete dish.image; img.removeAttribute("src"); }
+      img.hidden = remove.hidden = !src;
+      input.value = "";
+    }
+    remove.onclick = () => updatePhoto("");
+    input.onchange = async () => {
+      if (!input.files.length) return;
+      const controls = f.querySelectorAll("[data-dish-file], .dishUpload button, #nextStep");
+      controls.forEach(el => el.disabled = true);
+      try {
+        const src = await picture(input.files[0], false, true);
+        if (f.isConnected) updatePhoto(src);
+      } finally {
+        controls.forEach(el => el.disabled = false);
+      }
+    };
+  }
   f.querySelectorAll("[data-file]").forEach(
     (input) =>
       (input.onchange = async () => {

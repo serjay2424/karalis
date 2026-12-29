@@ -67,6 +67,7 @@ function kitchenBoard(list) {
       ${o.comment ? `<p class="kdsNote">${esc(o.comment)}</p>` : ""}
       <div class="kdsClock"><small>Ожидает по времени</small><time data-since="${since}" data-target="${cooking?20:o.slot?"":5}"></time></div>
       <button class="red" onclick="update(${Number(o.id)},${o.status+1})">${cooking?"Готово":"Начать готовить"}</button>
+      <button onclick="printKitchen(this)">Печать чека</button>
     </div>`;
   }
   function lane(status, name) {
@@ -95,3 +96,99 @@ function fullscreenLabel() {
   if ($("kdsFull")) $("kdsFull").textContent = document.fullscreenElement ? "Свернуть" : "На весь экран";
 }
 document.addEventListener("fullscreenchange", fullscreenLabel);
+
+function printKitchen(button) {
+  const slip = document.createElement("div");
+  slip.id = "prepSlip";
+  const title = document.createElement("strong");
+  title.textContent = c.name + " · Кухня";
+  slip.append(title);
+  for (const part of button.closest(".kdsCard").querySelectorAll(".kdsHead,p,ul"))
+    slip.append(part.cloneNode(true));
+  document.body.append(slip);
+  try { window.print(); } finally { slip.remove(); }
+}
+
+function intakeBanner(reason) {
+  if (!reason) return "";
+  return `<div class="intakeNotice" role="status"><b>${esc(tr(reason))}</b>
+    <button onclick="location.reload()">${tr("Обновить")}</button></div>`;
+}
+
+function kitchenLoad(list) {
+  return list.filter(o => !o.sample && o.status < 3).length;
+}
+
+function demoAvailability(profile, list, orderCart) {
+  const reason = profile.paused ? "Приём заказов приостановлен" :
+    profile.kitchenLimit && kitchenLoad(list) >= profile.kitchenLimit ?
+    "Кухня загружена. Попробуйте позже" : "";
+  const stock = profile.autoStop && localPantry(null, list.filter(o => !o.sample));
+  if (stock) {
+    for (const o of list) {
+      if (o.sample || o.status >= 5) continue;
+      for (const [name, grams] of Object.entries(o.usage || {}))
+        stock.stock[name].qty -= grams;
+    }
+  }
+  function enough(cart) {
+    if (!stock) return true;
+    const {usage} = costPlan(cart, stock, profile);
+    return usage && Object.entries(usage).every(([name, grams]) => stock.stock[name].qty >= grams);
+  }
+  const items = profile.items.filter(i => !i.hidden && !i.stopped && enough({[i.id]:1}));
+  if (orderCart) {
+    const codes = new Set(items.map(i => i.id));
+    const unavailable = Object.keys(orderCart).some(k => {
+      const second = Number(k.split(":")[6]);
+      return !codes.has(parseInt(k)) || (second && !codes.has(second));
+    });
+    if (reason || unavailable || !enough(orderCart))
+      throw Object.assign(Error(reason || "Недостаточно ингредиентов. Измените заказ"), {status:423});
+  }
+  return {...profile, items, intakeNotice:reason};
+}
+
+async function intakeSettings() {
+  const [profile, list, menu, pantry] = await Promise.all([
+    ownerProfile(), api("orders"), api("menu"), api("pantry")
+  ]);
+  const visible = new Set(menu.items.map(i => i.id));
+  popup(`<h2>Приём заказов</h2>
+    <form id="intakeForm">
+      <label><input type="checkbox" id="paused" ${profile.paused?"checked":""}> Поставить на паузу</label>
+      <p>Меню останется открытым. Чтобы возобновить приём, снимите галочку и сохраните.</p>
+      <label>Лимит заказов на кухне · сейчас ${kitchenLoad(list)}
+        <input id="kitchenLimit" type="number" min="0" max="500" required value="${profile.kitchenLimit || 0}"></label>
+      <p>0 — без ограничений. Считаем новые, принятые и готовящиеся заказы, включая предзаказы.</p>
+      <label><input type="checkbox" id="autoStop" ${profile.autoStop?"checked":""}> Учитывать остатки склада</label>
+      <p>Скрывает блюда без рецепта и те, для которых не хватает ингредиентов на стандартную порцию.</p>
+      <details><summary>Стоп-лист · ${profile.items.filter(i=>i.stopped).length} вручную</summary>
+        <p>Отметьте блюда, которые нужно временно убрать из меню.</p>
+        ${profile.items.map(i => {
+          const note = i.hidden ? "Скрыто в каталоге" : !pantry.recipes[i.id] ? "Нет рецепта" :
+            !i.stopped && !visible.has(i.id) ? "Не хватает ингредиентов" : "";
+          return `<label><input type="checkbox" data-stop="${i.id}" ${i.stopped?"checked":""}>
+            ${esc(i.name)} ${note?`<small>· ${note}</small>`:""}</label>`;
+        }).join("")}
+      </details>
+      <button class="red" type="submit">Сохранить</button>
+    </form>`);
+  $("intakeForm").onsubmit = async e => {
+    e.preventDefault();
+    const form = e.currentTarget;
+    profile.paused = $("paused").checked;
+    profile.autoStop = $("autoStop").checked;
+    profile.kitchenLimit = $("kitchenLimit").valueAsNumber;
+    for (const i of profile.items)
+      i.stopped = form.querySelector(`[data-stop="${i.id}"]`).checked;
+    const saveButton = form.querySelector("button");
+    saveButton.disabled = true;
+    try {
+      c = await api("menu", profile, "PUT");
+      modal.close();
+      await orders();
+      message("Сохранено");
+    } finally { saveButton.disabled = false; }
+  };
+}

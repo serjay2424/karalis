@@ -1483,3 +1483,19 @@ dialog .basketLine {
 .opsBox progress.loss{accent-color:#c84a33}
 .preset{padding:16px;border-radius:16px;background:#9485661c;border:1px solid #94856644}
 .preset button{background:var(--secondary);color:var(--secondaryInk)}
+
+.intakeNotice {display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:14px;border:1px solid currentColor;border-radius:18px;margin:12px 0}
+#intakeForm label {display:block;margin:12px 0}
+#intakeForm p {font-size:.92rem;margin:6px 0 16px}
+#intakeForm details {margin:16px 0}
+.dishUpload img:not([hidden]) {width:110px;border-radius:12px;display:block;margin:8px 0}
+#prepSlip {display:none}
+@media print {
+  body:has(#prepSlip) > :not(#prepSlip) {display:none!important}
+  body:has(#prepSlip) {padding:0!important;margin:0!important;background:white!important}
+  #prepSlip {display:block;width:100%;max-width:72mm;font:12pt/1.4 monospace;overflow-wrap:anywhere}
+  #prepSlip, #prepSlip * {background:white!important;color:black!important}
+  #prepSlip .kdsHead {display:flex;flex-wrap:wrap;gap:8px;border-bottom:1px dashed;margin:8px 0}
+  #prepSlip ul {padding:0;list-style:none}
+  #prepSlip li {break-inside:avoid;margin:6px 0}
+}

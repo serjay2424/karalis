@@ -1,5 +1,11 @@
 # Karalis releases
 
+## v15.2 · Order intake and kitchen slips
+
+- Pause ordering, cap concurrent kitchen work and temporarily remove dishes from sale.
+- Optionally check recipe stock against active reservations and the complete order.
+- Print a prep slip from the kitchen board and upload a custom photo for each product.
+
 ## v15.1 · Checkout consistency
 
 - Keep combo prices consistent in Telegram and the storefront and recalculate after cart edits.

@@ -23,7 +23,7 @@ async function checkout(method, demo, conflict=false) {
     c:{delivery:true,pickup:true,minimum:10,free:50,promo:"OK",percent:10},
     cart:{"1":2},variant:()=>({price:15}),request:"test",uid:noop,count:noop,
     tr:String, label:String, money:String, rewardLabel:noop,comboBase:()=>0,
-    suggest:noop,zonePicker:noop,bindZones:noop,areaPrice:()=>5,
+    intakeBanner:noop,suggest:noop,zonePicker:noop,bindZones:noop,areaPrice:()=>5,
     message:s=>$("err").textContent=s,modal:{querySelectorAll:()=>[]},
     document:{createElement:()=>({})},HTMLElement:class {},
     FormData:class { *[Symbol.iterator]() {for(const [k,v] of Object.entries(fields)) yield [k,v.value]} },

@@ -1484,6 +1484,22 @@ dialog .basketLine {
 .opsBox progress.loss{accent-color:#c84a33}
 .preset{padding:16px;border-radius:16px;background:#9485661c;border:1px solid #94856644}
 .preset button{background:var(--secondary);color:var(--secondaryInk)}
+
+.intakeNotice {display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:14px;border:1px solid currentColor;border-radius:18px;margin:12px 0}
+#intakeForm label {display:block;margin:12px 0}
+#intakeForm p {font-size:.92rem;margin:6px 0 16px}
+#intakeForm details {margin:16px 0}
+.dishUpload img:not([hidden]) {width:110px;border-radius:12px;display:block;margin:8px 0}
+#prepSlip {display:none}
+@media print {
+  body:has(#prepSlip) > :not(#prepSlip) {display:none!important}
+  body:has(#prepSlip) {padding:0!important;margin:0!important;background:white!important}
+  #prepSlip {display:block;width:100%;max-width:72mm;font:12pt/1.4 monospace;overflow-wrap:anywhere}
+  #prepSlip, #prepSlip * {background:white!important;color:black!important}
+  #prepSlip .kdsHead {display:flex;flex-wrap:wrap;gap:8px;border-bottom:1px dashed;margin:8px 0}
+  #prepSlip ul {padding:0;list-style:none}
+  #prepSlip li {break-inside:avoid;margin:6px 0}
+}
 </style>
 <meta name="theme-color" content="#153c2c">
 <meta name="description" content="Демо пиццерии Karalis в Тбилиси. Соберите пиццу из двух половинок, выберите комбо и проследите за тестовым заказом от кухни до доставки.">
@@ -2220,6 +2236,30 @@ const esc = (s) =>
       .replaceAll('"', "&quot;");
 
 const translations = {
+  "Приём заказов приостановлен": [
+    "Ordering is paused",
+    "Прийом замовлень призупинено",
+    "Ordini sospesi",
+    "შეკვეთების მიღება შეჩერებულია"
+  ],
+  "Кухня загружена. Попробуйте позже": [
+    "The kitchen is busy. Try again later",
+    "Кухня завантажена. Спробуйте пізніше",
+    "La cucina è al completo. Riprova più tardi",
+    "სამზარეულო დატვირთულია. სცადეთ მოგვიანებით"
+  ],
+  "Нет доступных блюд": [
+    "No dishes available",
+    "Немає доступних страв",
+    "Nessun piatto disponibile",
+    "კერძები არ არის ხელმისაწვდომი"
+  ],
+  "Недостаточно ингредиентов. Измените заказ": [
+    "Not enough ingredients. Update your order",
+    "Бракує інгредієнтів. Змініть замовлення",
+    "Ingredienti insufficienti. Modifica l’ordine",
+    "ინგრედიენტები არასაკმარისია. შეცვალეთ შეკვეთა"
+  ],
   "Меню изменилось": ["Menu updated", "Меню змінилося", "Menu aggiornato", "მენიუ შეიცვალა"],
   "Проверьте состав и цены перед отправкой. Заказ не создан.": [
     "Check the items and prices before retrying. No order was placed.",
@@ -3003,7 +3043,7 @@ const defaults = {
 };
 const safePhoto = (value) =>
   typeof value === "string" &&
-  /^data:image\/webp;base64,[a-zA-Z0-9+/]+=*$/.test(value)
+  /^data:image\/(?:webp|jpeg);base64,[a-zA-Z0-9+/]+=*$/.test(value)
     ? value
     : "";
 function heroPhoto(profile) {
@@ -3044,7 +3084,7 @@ function paintBrand(profile) {
     document.body.style.setProperty("--" + k + "Ink", ink(color));
   }
 }
-async function picture(file, logo) {
+async function picture(file, logo, dish = false) {
   if (
     !file ||
     !["image/jpeg", "image/png", "image/webp"].includes(file.type) ||
@@ -3057,7 +3097,7 @@ async function picture(file, logo) {
       throw Error("Максимум 24 мегапикселя");
     const scale = Math.min(
       1,
-      (logo ? 240 : 1200) / Math.max(bitmap.width, bitmap.height),
+      (logo ? 240 : dish ? 640 : 1200) / Math.max(bitmap.width, bitmap.height),
     );
     const canvas = document.createElement("canvas");
     canvas.width = Math.max(1, Math.round(bitmap.width * scale));
@@ -3065,7 +3105,10 @@ async function picture(file, logo) {
     canvas
       .getContext("2d")
       .drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-    const src = canvas.toDataURL("image/webp", 0.8);
+    let src = canvas.toDataURL("image/webp", 0.8);
+    if (dish && src.length > 80000) src = canvas.toDataURL("image/webp", 0.62);
+    // Some mobile browsers decode WebP but only export PNG or JPEG.
+    if (!safePhoto(src)) src = canvas.toDataURL("image/jpeg", dish ? 0.72 : 0.8);
     if (!safePhoto(src) || src.length > 300000)
       throw Error("Используйте изображение меньшего размера");
     return src;
@@ -3076,7 +3119,7 @@ async function picture(file, logo) {
 let draft,
   wizardStep = 0;
 async function ownerProfile() {
-  return { ...defaults, ...(await api(demo ? "menu" : "manage")) };
+  return { ...defaults, ...(await api("manage")) };
 }
 async function wizard() {
   draft = structuredClone(await ownerProfile());
@@ -3123,6 +3166,11 @@ function showWizard() {
        `<label>${label}<input data-product="${j}" data-field="${k}" type="${k === "price" ? "number" : "text"}" value="${esc(i[k])}" ${k === "price" ? 'min="1" max="100000"' : ""}></label>`,
    )
    .join("")}
+ <div class="dishUpload">
+ <label>Своё фото · до 5 МБ<input type="file" accept="image/png,image/jpeg,image/webp" data-dish-file="${j}"></label>
+ <img alt="Своё фото" ${safePhoto(i.image)?`src="${i.image}"`:'hidden'}>
+ <button type="button" ${safePhoto(i.image)?"":"hidden"}>Вернуть фото из каталога</button>
+ </div>
  <label>Фото из каталога<select data-product="${j}" data-field="photo"><option value="0" ${i.photo===0?"selected":""}>Значок категории</option>${Array.from({ length: 30 }, (_, n) => `<option value="${n + 1}" ${(i.photo ?? i.id) === n + 1 ? "selected" : ""}>${n + 1} · ${esc(c.items.find((v) => v.id === n + 1)?.name || "Фото")}</option>`).join("")}</select></label></details></div>`,
    )
    .join("")}`;
@@ -3179,6 +3227,29 @@ function showWizard() {
       });
       showWizard();
     };
+  for (const input of f.querySelectorAll("[data-dish-file]")) {
+    const dish = draft.items[input.dataset.dishFile];
+    const box = input.closest(".dishUpload");
+    const remove = box.querySelector("button"), img = box.querySelector("img");
+    function updatePhoto(src) {
+      if (src) dish.image = img.src = src;
+      else { delete dish.image; img.removeAttribute("src"); }
+      img.hidden = remove.hidden = !src;
+      input.value = "";
+    }
+    remove.onclick = () => updatePhoto("");
+    input.onchange = async () => {
+      if (!input.files.length) return;
+      const controls = f.querySelectorAll("[data-dish-file], .dishUpload button, #nextStep");
+      controls.forEach(el => el.disabled = true);
+      try {
+        const src = await picture(input.files[0], false, true);
+        if (f.isConnected) updatePhoto(src);
+      } finally {
+        controls.forEach(el => el.disabled = false);
+      }
+    };
+  }
   f.querySelectorAll("[data-file]").forEach(
     (input) =>
       (input.onchange = async () => {
@@ -3879,7 +3950,7 @@ function renderBasket(rewards, removed = null, draft = null, scroll = 0) {
         .join("") +
       `
  ${suggest()}<p id="subtotal"></p>
- <button class="red" id="continueOrder">${tr("Далее")} →</button></div>
+ ${intakeBanner(c.intakeNotice)}<button class="red" id="continueOrder" ${c.intakeNotice?"disabled":""}>${tr("Далее")} →</button></div>
  <form id="pay" hidden><div id="detailsStep">
  <select name="method" aria-label="${tr("Получение")}">${tableNo?`<option value="t">${tr("Столик")} №${tableNo}</option>`:""}${c.delivery ? `<option value="d">${tr("Доставка")}</option>` : ""}${c.pickup ? `<option value="p">${tr("Самовывоз")}</option>` : ""}</select>
  ${zonePicker()}<input name="address" placeholder="${tr("Улица, дом, квартира")}" maxlength="250">
@@ -4052,6 +4123,11 @@ function renderBasket(rewards, removed = null, draft = null, scroll = 0) {
       if (!demo && (error instanceof TypeError || error instanceof SyntaxError)) {
         return message(tr("Не удалось подтвердить заказ. Проверьте историю или повторите отправку в этой вкладке."));
       }
+      if (error.status === 423) {
+        if (!demo) delete sessionStorage.pendingOrder;
+        request = uid();
+        return message(tr(error.message));
+      }
       if (error.status === 412) {
         if (!demo) delete sessionStorage.pendingOrder;
         request = uid();
@@ -4074,10 +4150,10 @@ function renderBasket(rewards, removed = null, draft = null, scroll = 0) {
 
 let book,
   stockPage = "stock";
-function costPlan(cart, b) {
+function costPlan(cart, b, profile = c) {
   const usage = Object.create(null);
   for (const [key, qty] of Object.entries(cart)) {
-    const i = item(key),
+    const i = profile.items.find(d => d.id === parseInt(key)),
       baseRecipe = b.recipes[i.id];
     let recipe = baseRecipe;
     if (!recipe) return { cost: null };
@@ -4116,7 +4192,7 @@ function costPlan(cart, b) {
       if (!excluded.includes(name.toLowerCase()))
         use(name, +thin && name === "Тесто" ? Math.round(0.8 * g) : g);
     }
-    const extra = c.extra.trim().toLowerCase();
+    const extra = profile.extra.trim().toLowerCase();
     const extras = [
       extra.charAt(0).toUpperCase() + extra.slice(1),
       "Грибы",
@@ -4487,6 +4563,7 @@ function kitchenBoard(list) {
       ${o.comment ? `<p class="kdsNote">${esc(o.comment)}</p>` : ""}
       <div class="kdsClock"><small>Ожидает по времени</small><time data-since="${since}" data-target="${cooking?20:o.slot?"":5}"></time></div>
       <button class="red" onclick="update(${Number(o.id)},${o.status+1})">${cooking?"Готово":"Начать готовить"}</button>
+      <button onclick="printKitchen(this)">Печать чека</button>
     </div>`;
   }
   function lane(status, name) {
@@ -4515,6 +4592,102 @@ function fullscreenLabel() {
   if ($("kdsFull")) $("kdsFull").textContent = document.fullscreenElement ? "Свернуть" : "На весь экран";
 }
 document.addEventListener("fullscreenchange", fullscreenLabel);
+
+function printKitchen(button) {
+  const slip = document.createElement("div");
+  slip.id = "prepSlip";
+  const title = document.createElement("strong");
+  title.textContent = c.name + " · Кухня";
+  slip.append(title);
+  for (const part of button.closest(".kdsCard").querySelectorAll(".kdsHead,p,ul"))
+    slip.append(part.cloneNode(true));
+  document.body.append(slip);
+  try { window.print(); } finally { slip.remove(); }
+}
+
+function intakeBanner(reason) {
+  if (!reason) return "";
+  return `<div class="intakeNotice" role="status"><b>${esc(tr(reason))}</b>
+    <button onclick="location.reload()">${tr("Обновить")}</button></div>`;
+}
+
+function kitchenLoad(list) {
+  return list.filter(o => !o.sample && o.status < 3).length;
+}
+
+function demoAvailability(profile, list, orderCart) {
+  const reason = profile.paused ? "Приём заказов приостановлен" :
+    profile.kitchenLimit && kitchenLoad(list) >= profile.kitchenLimit ?
+    "Кухня загружена. Попробуйте позже" : "";
+  const stock = profile.autoStop && localPantry(null, list.filter(o => !o.sample));
+  if (stock) {
+    for (const o of list) {
+      if (o.sample || o.status >= 5) continue;
+      for (const [name, grams] of Object.entries(o.usage || {}))
+        stock.stock[name].qty -= grams;
+    }
+  }
+  function enough(cart) {
+    if (!stock) return true;
+    const {usage} = costPlan(cart, stock, profile);
+    return usage && Object.entries(usage).every(([name, grams]) => stock.stock[name].qty >= grams);
+  }
+  const items = profile.items.filter(i => !i.hidden && !i.stopped && enough({[i.id]:1}));
+  if (orderCart) {
+    const codes = new Set(items.map(i => i.id));
+    const unavailable = Object.keys(orderCart).some(k => {
+      const second = Number(k.split(":")[6]);
+      return !codes.has(parseInt(k)) || (second && !codes.has(second));
+    });
+    if (reason || unavailable || !enough(orderCart))
+      throw Object.assign(Error(reason || "Недостаточно ингредиентов. Измените заказ"), {status:423});
+  }
+  return {...profile, items, intakeNotice:reason};
+}
+
+async function intakeSettings() {
+  const [profile, list, menu, pantry] = await Promise.all([
+    ownerProfile(), api("orders"), api("menu"), api("pantry")
+  ]);
+  const visible = new Set(menu.items.map(i => i.id));
+  popup(`<h2>Приём заказов</h2>
+    <form id="intakeForm">
+      <label><input type="checkbox" id="paused" ${profile.paused?"checked":""}> Поставить на паузу</label>
+      <p>Меню останется открытым. Чтобы возобновить приём, снимите галочку и сохраните.</p>
+      <label>Лимит заказов на кухне · сейчас ${kitchenLoad(list)}
+        <input id="kitchenLimit" type="number" min="0" max="500" required value="${profile.kitchenLimit || 0}"></label>
+      <p>0 — без ограничений. Считаем новые, принятые и готовящиеся заказы, включая предзаказы.</p>
+      <label><input type="checkbox" id="autoStop" ${profile.autoStop?"checked":""}> Учитывать остатки склада</label>
+      <p>Скрывает блюда без рецепта и те, для которых не хватает ингредиентов на стандартную порцию.</p>
+      <details><summary>Стоп-лист · ${profile.items.filter(i=>i.stopped).length} вручную</summary>
+        <p>Отметьте блюда, которые нужно временно убрать из меню.</p>
+        ${profile.items.map(i => {
+          const note = i.hidden ? "Скрыто в каталоге" : !pantry.recipes[i.id] ? "Нет рецепта" :
+            !i.stopped && !visible.has(i.id) ? "Не хватает ингредиентов" : "";
+          return `<label><input type="checkbox" data-stop="${i.id}" ${i.stopped?"checked":""}>
+            ${esc(i.name)} ${note?`<small>· ${note}</small>`:""}</label>`;
+        }).join("")}
+      </details>
+      <button class="red" type="submit">Сохранить</button>
+    </form>`);
+  $("intakeForm").onsubmit = async e => {
+    e.preventDefault();
+    const form = e.currentTarget;
+    profile.paused = $("paused").checked;
+    profile.autoStop = $("autoStop").checked;
+    profile.kitchenLimit = $("kitchenLimit").valueAsNumber;
+    for (const i of profile.items)
+      i.stopped = form.querySelector(`[data-stop="${i.id}"]`).checked;
+    const saveButton = form.querySelector("button");
+    saveButton.disabled = true;
+    try {
+      c = await api("menu", profile, "PUT");
+      modal.close();
+      await orders();
+      message("Сохранено");
+    } finally { saveButton.disabled = false; }
+  };
+}
 
 let includeFood = "",
   excludeFood = "";
@@ -4602,6 +4775,7 @@ const money = v=>formatAmount(v)+" "+esc(c.currency);
 const heartIcon = `<svg class="heartIcon" width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 21C10 19.2 2 13.6 2 8.2A5.4 5.4 0 0 1 12 5.4A5.4 5.4 0 0 1 22 8.2C22 13.6 14 19.2 12 21Z" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/></svg>`;
 const item = (k) => c.items.find((i) => i.id === parseInt(k));
 function imageFor(i) {
+  if (safePhoto(i.image)) return i.image;
   if (i.photo === 0) return dishPlaceholder(i);
   const id = i.photo || i.id;
   return window.photos?.[id] || "/static/" + id + ".webp";
@@ -4626,6 +4800,8 @@ function popup(html) {
   modal.scrollTop = 0;
 }
 async function api(path, body, method) {
+  if (path === "menu" && body && new Blob([JSON.stringify(body)]).size > 1500000)
+    throw Error("Меню больше 1,5 МБ. Уменьшите или удалите часть фотографий");
   if (demo) {
     let list = JSON.parse(localStorage.demoOrders || "[]");
     if (path === "couriers")
@@ -4647,7 +4823,7 @@ async function api(path, body, method) {
       localStorage.demoOrders = JSON.stringify(list);
       return true;
     }
-    if (path === "menu") {
+    if (path === "menu" || path === "manage") {
       if (body) {
         const revision = JSON.parse(localStorage.demoConfig || "null")?.revision ?? 0;
         if ((body.revision ?? 0) !== revision) throw Error("Настройки уже обновлены. Откройте их заново");
@@ -4664,7 +4840,8 @@ async function api(path, body, method) {
         saved.items.push(...window.seed.items.slice(6));
         localStorage.demoConfig = JSON.stringify(saved);
       }
-      return saved || window.seed;
+      const profile = saved || window.seed;
+      return body || path === "manage" ? profile : demoAvailability(profile, list);
     }
     if (path === "pantry") return localPantry(body, list);
     if (path === "rewards") {
@@ -4682,6 +4859,7 @@ async function api(path, body, method) {
       const current = JSON.parse(localStorage.demoConfig || "null");
       if ((current?.revision ?? 0) !== body.menuRevision)
         throw Object.assign(new Error("Menu changed"), {status:412});
+      demoAvailability(current || window.seed, list, body.cart);
       list.unshift({
         ...body,
         ...costPlan(cart, localPantry(null, list)),
@@ -4739,6 +4917,7 @@ async function api(path, body, method) {
     root.innerHTML =
       '<p>Доступ закрыт. Проверьте ключ.</p><button onclick="location.reload()">Вернуться ко входу</button>';
   }
+  if (r.status === 423) throw Object.assign(Error(data.detail), {status:423});
   if (path === "orders" && body && r.status === 412)
     throw Object.assign(new Error("Menu changed"), {status:412});
   if (path === "orders" && body && r.status === 409) {
@@ -4790,7 +4969,7 @@ function loadDishes() {
   const load = (img) => {
     const dish = item(img.dataset.dish);
     const photoId = dish.photo || dish.id;
-    if ([1, 2, 3, 4].includes(Number(photoId)) && matchMedia("(max-width: 480px)").matches) {
+    if (!safePhoto(dish.image) && dish.photo !== 0 && [1, 2, 3, 4].includes(Number(photoId)) && matchMedia("(max-width: 480px)").matches) {
       img.src = imageFor({id: photoId + "-small"});
     } else {
       img.src = imageFor(dish);
@@ -4837,7 +5016,7 @@ function shop() {
     ...new Set(c.items.filter((i) => !i.hidden).map((i) => i.category)),
     "♡",
   ];
-  root.innerHTML = `${tableBar()}<div class="hero">${banner(c)}<small>${esc(c.tagline)}</small><br><small>${esc(tr(c.city).toUpperCase())} · ${c.open}:00 — ${c.close}:00</small><h1>${esc(tr(c.headline))}<br><i>${esc(tr(c.subtitle))}</i></h1><button onclick="info()">${tr("Доставка и адрес")}</button> <button class="story" onclick="story()">${tr("О нас")}</button></div>
+  root.innerHTML = `${tableBar()}${intakeBanner(c.intakeNotice || (!c.items.length && "Нет доступных блюд"))}<div class="hero">${banner(c)}<small>${esc(c.tagline)}</small><br><small>${esc(tr(c.city).toUpperCase())} · ${c.open}:00 — ${c.close}:00</small><h1>${esc(tr(c.headline))}<br><i>${esc(tr(c.subtitle))}</i></h1><button onclick="info()">${tr("Доставка и адрес")}</button> <button class="story" onclick="story()">${tr("О нас")}</button></div>
  ${offers()}<div class="menuhead" id="menu" tabindex="-1"><h2>${tr("Меню")}</h2><input type="search" id="findDish" aria-label="${tr("Поиск по меню")}" placeholder="${tr("Поиск по меню")}" oninput="filterMenu()"></div>
  ${foodFilters()}<details class="foodfilter" id="personal" hidden><summary>${tr("Для вас")}</summary><div id="pickList"></div></details><nav>${cats.map((v, j) => `<button data-cat="${j}" class="${v === cat ? "on" : ""}">${v==="♡"?heartIcon+" "+esc(tr("Избранное")):esc(tr(v))}</button>`).join("")}</nav>
  <section>${c.items
@@ -5210,7 +5389,7 @@ async function start() {
     const toolbar=document.createElement("div");
     toolbar.className="storeTools";
     root.before(toolbar);
-    if(demo)toolbar.innerHTML=`<span class="versionLabel">${lang==="ru"?"Демо":"Demo"} · v15.1</span><div class="demo"><button onclick="switchMode(true)">${tr("Управление")}</button></div>`;
+    if(demo)toolbar.innerHTML=`<span class="versionLabel">${lang==="ru"?"Демо":"Demo"} · v15.2</span><div class="demo"><button onclick="switchMode(true)">${tr("Управление")}</button></div>`;
     const language=document.querySelector(".language");
     toolbar.append($("theme"),language);
     if(location.hash==="#menu"){
@@ -5635,7 +5814,7 @@ function renderPanel(list) {
     : '<button onclick="location.reload()">Выйти</button>';
   root.innerHTML = `<small>${owner ? esc(c.name) : esc(member.name)} · ${roleNames[member.role]}</small> <small id="sync"></small><div class="row"><h2>${kitchen ? "Кухня" : "Управление"}</h2><button onclick="orders()">Обновить</button></div>
  <nav>${tabs.map(([id, title]) => `<button class="${panelTab === id ? "on" : ""}" onclick="panelTab='${id}';searchTerm='';queueFilter='all';orders()">${title}</button>`).join("")}
- </nav><div class="actions">${demo&&owner?'<button onclick="qrMenu()">QR-меню</button>':""}${owner ? '<button class="launchBuilder" onclick="wizard()">Конструктор</button><button onclick="openSettings()">Меню и город</button>' : ""}
+ </nav><div class="actions">${demo&&owner?'<button onclick="qrMenu()">QR-меню</button>':""}${owner ? '<button onclick="intakeSettings()">Приём заказов</button><button class="launchBuilder" onclick="wizard()">Конструктор</button><button onclick="openSettings()">Меню и город</button>' : ""}
  ${owner && !demo ? '<button onclick="team()">Сотрудники</button><button onclick="audit()">Журнал</button>' : ""}${controls}</div><div id="view"></div>`;
   if (kitchen || panelTab === "kitchen") return kitchenBoard(list);
   kitchenSeen = null;

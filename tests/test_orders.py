@@ -458,3 +458,62 @@ class OffersTests(unittest.TestCase):
         self.assertEqual(pricing.quote(c,order)["savings"],6.7)
         order.cart={"1:35:0:0:0":1,"6":1}
         self.assertEqual(pricing.quote(c,order)["savings"],0)
+
+
+class IntakeTests(unittest.TestCase):
+    def setUp(self):
+        from unittest.mock import patch
+        path = tempfile.TemporaryDirectory()
+        self.addCleanup(path.cleanup)
+        with server.connect() as source:
+            import sqlite3
+            dest = sqlite3.connect(path.name + "/intake.db")
+            source.backup(dest)
+            dest.close()
+        db_patch = patch.object(server, "DB", path.name + "/intake.db")
+        db_patch.start()
+        self.addCleanup(db_patch.stop)
+        with server.connect() as db:
+            db.execute("DELETE FROM orders")
+            db.execute("DELETE FROM costing")
+            book = server.pantry.load(db)
+            for name, grams in book["recipes"]["1"].items():
+                book["stock"][name]["qty"] = grams
+            server.pantry.save(db, book)
+        self.profile = server.manage("test")
+
+    def test_capacity_and_pause(self):
+        self.profile = server.edit(dict(self.profile, kitchenLimit=1), "test")
+        order = pricing.Order(**data)
+        n = server.place("guest1", order)
+        self.assertEqual(n, server.place("guest1", order))
+        with self.assertRaises(server.HTTPException) as exc:
+            server.place("guest2", order)
+        self.assertEqual(exc.exception.status_code, 423)
+        for status in (1, 2, 3):
+            server.change(n, status)
+        self.assertNotIn("intakeNotice", server.menu())
+        self.profile = server.edit(dict(self.profile, paused=True), "test")
+        self.assertIn("приостановлен", bot.flow("guest2", {}, "menu", "", "")[0])
+        with self.assertRaises(server.HTTPException):
+            server.place("guest2", order)
+        server.edit(dict(self.profile, paused=False), "test")
+        self.assertGreater(server.place("guest2", order), n)
+
+    def test_last_portion(self):
+        self.profile = server.edit(dict(self.profile, autoStop=True), "test")
+        def visible():
+            return 1 in [i["id"] for i in server.menu()["items"]]
+        self.assertTrue(visible())
+        with self.assertRaises(server.HTTPException) as exc:
+            server.place("guest", pricing.Order(**{**data,"expected":None,"cart":{"1":2}}))
+        self.assertEqual(exc.exception.status_code, 423)
+        n = server.place("guest", pricing.Order(**data))
+        self.assertFalse(visible())
+        server.change(n, 6, "guest")
+        self.assertTrue(visible())
+        self.profile["items"][0]["stopped"] = True
+        server.edit(self.profile, "test")
+        self.assertFalse(visible())
+        with self.assertRaises(server.HTTPException):
+            server.place("other", pricing.Order(**data))

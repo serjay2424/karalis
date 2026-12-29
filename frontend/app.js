@@ -84,6 +84,7 @@ const money = v=>formatAmount(v)+" "+esc(c.currency);
 const heartIcon = `<svg class="heartIcon" width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 21C10 19.2 2 13.6 2 8.2A5.4 5.4 0 0 1 12 5.4A5.4 5.4 0 0 1 22 8.2C22 13.6 14 19.2 12 21Z" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/></svg>`;
 const item = (k) => c.items.find((i) => i.id === parseInt(k));
 function imageFor(i) {
+  if (safePhoto(i.image)) return i.image;
   if (i.photo === 0) return dishPlaceholder(i);
   const id = i.photo || i.id;
   return window.photos?.[id] || "/static/" + id + ".webp";
@@ -108,6 +109,8 @@ function popup(html) {
   modal.scrollTop = 0;
 }
 async function api(path, body, method) {
+  if (path === "menu" && body && new Blob([JSON.stringify(body)]).size > 1500000)
+    throw Error("Меню больше 1,5 МБ. Уменьшите или удалите часть фотографий");
   if (demo) {
     let list = JSON.parse(localStorage.demoOrders || "[]");
     if (path === "couriers")
@@ -129,7 +132,7 @@ async function api(path, body, method) {
       localStorage.demoOrders = JSON.stringify(list);
       return true;
     }
-    if (path === "menu") {
+    if (path === "menu" || path === "manage") {
       if (body) {
         const revision = JSON.parse(localStorage.demoConfig || "null")?.revision ?? 0;
         if ((body.revision ?? 0) !== revision) throw Error("Настройки уже обновлены. Откройте их заново");
@@ -146,7 +149,8 @@ async function api(path, body, method) {
         saved.items.push(...window.seed.items.slice(6));
         localStorage.demoConfig = JSON.stringify(saved);
       }
-      return saved || window.seed;
+      const profile = saved || window.seed;
+      return body || path === "manage" ? profile : demoAvailability(profile, list);
     }
     if (path === "pantry") return localPantry(body, list);
     if (path === "rewards") {
@@ -164,6 +168,7 @@ async function api(path, body, method) {
       const current = JSON.parse(localStorage.demoConfig || "null");
       if ((current?.revision ?? 0) !== body.menuRevision)
         throw Object.assign(new Error("Menu changed"), {status:412});
+      demoAvailability(current || window.seed, list, body.cart);
       list.unshift({
         ...body,
         ...costPlan(cart, localPantry(null, list)),
@@ -221,6 +226,7 @@ async function api(path, body, method) {
     root.innerHTML =
       '<p>Доступ закрыт. Проверьте ключ.</p><button onclick="location.reload()">Вернуться ко входу</button>';
   }
+  if (r.status === 423) throw Object.assign(Error(data.detail), {status:423});
   if (path === "orders" && body && r.status === 412)
     throw Object.assign(new Error("Menu changed"), {status:412});
   if (path === "orders" && body && r.status === 409) {
@@ -272,7 +278,7 @@ function loadDishes() {
   const load = (img) => {
     const dish = item(img.dataset.dish);
     const photoId = dish.photo || dish.id;
-    if ([1, 2, 3, 4].includes(Number(photoId)) && matchMedia("(max-width: 480px)").matches) {
+    if (!safePhoto(dish.image) && dish.photo !== 0 && [1, 2, 3, 4].includes(Number(photoId)) && matchMedia("(max-width: 480px)").matches) {
       img.src = imageFor({id: photoId + "-small"});
     } else {
       img.src = imageFor(dish);
@@ -319,7 +325,7 @@ function shop() {
     ...new Set(c.items.filter((i) => !i.hidden).map((i) => i.category)),
     "♡",
   ];
-  root.innerHTML = `${tableBar()}<div class="hero">${banner(c)}<small>${esc(c.tagline)}</small><br><small>${esc(tr(c.city).toUpperCase())} · ${c.open}:00 — ${c.close}:00</small><h1>${esc(tr(c.headline))}<br><i>${esc(tr(c.subtitle))}</i></h1><button onclick="info()">${tr("Доставка и адрес")}</button> <button class="story" onclick="story()">${tr("О нас")}</button></div>
+  root.innerHTML = `${tableBar()}${intakeBanner(c.intakeNotice || (!c.items.length && "Нет доступных блюд"))}<div class="hero">${banner(c)}<small>${esc(c.tagline)}</small><br><small>${esc(tr(c.city).toUpperCase())} · ${c.open}:00 — ${c.close}:00</small><h1>${esc(tr(c.headline))}<br><i>${esc(tr(c.subtitle))}</i></h1><button onclick="info()">${tr("Доставка и адрес")}</button> <button class="story" onclick="story()">${tr("О нас")}</button></div>
  ${offers()}<div class="menuhead" id="menu" tabindex="-1"><h2>${tr("Меню")}</h2><input type="search" id="findDish" aria-label="${tr("Поиск по меню")}" placeholder="${tr("Поиск по меню")}" oninput="filterMenu()"></div>
  ${foodFilters()}<details class="foodfilter" id="personal" hidden><summary>${tr("Для вас")}</summary><div id="pickList"></div></details><nav>${cats.map((v, j) => `<button data-cat="${j}" class="${v === cat ? "on" : ""}">${v==="♡"?heartIcon+" "+esc(tr("Избранное")):esc(tr(v))}</button>`).join("")}</nav>
  <section>${c.items
@@ -692,7 +698,7 @@ async function start() {
     const toolbar=document.createElement("div");
     toolbar.className="storeTools";
     root.before(toolbar);
-    if(demo)toolbar.innerHTML=`<span class="versionLabel">${lang==="ru"?"Демо":"Demo"} · v15.1</span><div class="demo"><button onclick="switchMode(true)">${tr("Управление")}</button></div>`;
+    if(demo)toolbar.innerHTML=`<span class="versionLabel">${lang==="ru"?"Демо":"Demo"} · v15.2</span><div class="demo"><button onclick="switchMode(true)">${tr("Управление")}</button></div>`;
     const language=document.querySelector(".language");
     toolbar.append($("theme"),language);
     if(location.hash==="#menu"){
@@ -1117,7 +1123,7 @@ function renderPanel(list) {
     : '<button onclick="location.reload()">Выйти</button>';
   root.innerHTML = `<small>${owner ? esc(c.name) : esc(member.name)} · ${roleNames[member.role]}</small> <small id="sync"></small><div class="row"><h2>${kitchen ? "Кухня" : "Управление"}</h2><button onclick="orders()">Обновить</button></div>
  <nav>${tabs.map(([id, title]) => `<button class="${panelTab === id ? "on" : ""}" onclick="panelTab='${id}';searchTerm='';queueFilter='all';orders()">${title}</button>`).join("")}
- </nav><div class="actions">${demo&&owner?'<button onclick="qrMenu()">QR-меню</button>':""}${owner ? '<button class="launchBuilder" onclick="wizard()">Конструктор</button><button onclick="openSettings()">Меню и город</button>' : ""}
+ </nav><div class="actions">${demo&&owner?'<button onclick="qrMenu()">QR-меню</button>':""}${owner ? '<button onclick="intakeSettings()">Приём заказов</button><button class="launchBuilder" onclick="wizard()">Конструктор</button><button onclick="openSettings()">Меню и город</button>' : ""}
  ${owner && !demo ? '<button onclick="team()">Сотрудники</button><button onclick="audit()">Журнал</button>' : ""}${controls}</div><div id="view"></div>`;
   if (kitchen || panelTab === "kitchen") return kitchenBoard(list);
   kitchenSeen = null;

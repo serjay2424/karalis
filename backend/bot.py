@@ -88,8 +88,12 @@ def flow(user, state, action, text, name):
             ]
             + HOME,
         )
+    if c.get("intakeNotice"):
+        return c["intakeNotice"], HOME
     if text == "/start" or action == "menu":
         state["step"] = ""
+        if not c["items"]:
+            return "Нет доступных блюд", HOME
         items = [
             (f'{i["name"]} · {i["price"]} {c["currency"]}', ("build:"+str(i["id"])+":30:0:0:0" if i["category"]=="Пицца" else f'add:{i["id"]}'))
             for i in c["items"]

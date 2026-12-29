@@ -79,12 +79,14 @@ def valid_picture(value):
     if len(value)>300_000:
         return False
     prefix,sep,data=value.partition(",")
-    if not sep or prefix!="data:image/webp;base64":
+    if not sep or prefix not in ("data:image/webp;base64", "data:image/jpeg;base64"):
         return False
     try:
         raw=base64.b64decode(data,validate=True)
     except ValueError:
         return False
+    if prefix == "data:image/jpeg;base64":
+        return len(raw) > 20 and raw.startswith(b"\xff\xd8\xff") and raw.endswith(b"\xff\xd9")
     return len(raw)>20 and raw[:4]==b"RIFF" and raw[8:12]==b"WEBP" and int.from_bytes(raw[4:8],"little")==len(raw)-8
 
 def validate_profile(c):

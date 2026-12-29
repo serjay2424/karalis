@@ -25,3 +25,12 @@ for(const kind of ["pizza","restaurant","cafe","burger","sushi","bakery"]){
 }
 assert.equal(items.filter(i=>i.hidden).length,0);
 console.log("Kitchen, reports and template checks passed");
+
+Object.assign(ctx, {localStorage:{}, structuredClone, window:{pantrySeed:require("../pantry.json")}});
+vm.runInContext(fs.readFileSync("frontend/inventory.js","utf8"),ctx);
+const profile = {...require("../business.json"),autoStop:true};
+const reserved = {status:0, usage: {"Тесто":ctx.window.pantrySeed.stock["Тесто"].qty}};
+assert(!ctx.demoAvailability(profile,[reserved]).items.some(i=>i.id===1));
+assert(ctx.demoAvailability(profile,[{...reserved,status:6}]).items.some(i=>i.id===1));
+assert.throws(()=>ctx.demoAvailability(profile,[reserved],{"1":1}),{status:423});
+assert.throws(()=>ctx.demoAvailability({...profile,kitchenLimit:1},[reserved],{"1":1}),/загружена/);

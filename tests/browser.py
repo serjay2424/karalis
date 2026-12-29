@@ -145,9 +145,9 @@ def check_order(browser, url, key, out):
         owner.get_by_role("button", name="Кухня", exact=True).click()
         expect(owner.locator(".kdsCard")).to_have_count(1)
         expect(owner.locator(".kdsCard")).not_to_contain_text("Example 1")
-        owner.locator(".kdsCard button").click()
-        expect(owner.locator(".kdsCard button")).to_have_text("Готово")
-        owner.locator(".kdsCard button").click()
+        owner.locator(".kdsCard button.red").click()
+        expect(owner.locator(".kdsCard button.red")).to_have_text("Готово")
+        owner.locator(".kdsCard button.red").click()
         expect(owner.locator(".kdsCard")).to_have_count(0)
         owner.locator("main nav button").first.click()
         expect(owner.locator(".ticket .status3")).to_be_visible()
@@ -215,6 +215,12 @@ def check_demo_handoff(browser, url, out):
         expect(owner.locator(".kdsCard")).to_have_count(3)
         expect(owner.locator(".kdsCard time").first).to_have_text(re.compile(r"^\d+:\d\d$"))
         snapshot(owner, out / "kitchen.png")
+        owner.evaluate("""window.print = () => {
+            window.slip = document.querySelector('#prepSlip').textContent
+        }""")
+        owner.get_by_role("button", name="Печать чека").first.click()
+        assert "Кухня" in owner.evaluate("window.slip")
+        expect(owner.locator("#prepSlip")).to_have_count(0)
         owner.get_by_role("button", name="Аналитика").click()
         expect(owner.locator("#report")).to_be_visible()
         expect(owner.locator("#hourly progress").first).to_be_visible()
@@ -230,6 +236,11 @@ def check_demo_handoff(browser, url, out):
         owner.locator("#applyPreset").click()
         expect(owner.locator(".catalogLine input[data-show]:checked")).to_have_count(5)
         owner.locator("#undoPreset").click()
+        owner.locator(".catalogLine summary").first.click()
+        owner.locator("[data-dish-file]").first.set_input_files("static/1.webp")
+        expect(owner.locator(".dishUpload img").first).to_be_visible()
+        owner.locator(".dishUpload button").first.click()
+        expect(owner.locator(".dishUpload img").first).to_be_hidden()
         expect(owner.locator(".catalogLine input[data-show]:checked")).to_have_count(30)
 
         # Keep a checkout open while the owner switches the menu in another tab.
@@ -256,6 +267,15 @@ def check_demo_handoff(browser, url, out):
         guest.locator("#buy").click()
         guest.locator("#quickBag").click()
         expect(guest.locator(".basketLine")).to_have_count(1)
+        owner.bring_to_front()
+        owner.get_by_role("button", name="Приём заказов", exact=True).click()
+        owner.locator("#paused").check()
+        owner.locator("#intakeForm summary").click()
+        owner.locator("[data-stop]:visible").first.check()
+        owner.locator("#intakeForm button").click()
+        expect(owner.locator("#intakeForm")).to_have_count(0)
+        guest.reload()
+        expect(guest.locator(".intakeNotice")).to_contain_text("Ordering is paused")
     finally:
         context.close()
 

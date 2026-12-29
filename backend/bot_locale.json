@@ -1,4 +1,28 @@
 {
+  "Приём заказов приостановлен": [
+    "Ordering is paused",
+    "Прийом замовлень призупинено",
+    "Ordini sospesi",
+    "შეკვეთების მიღება შეჩერებულია"
+  ],
+  "Кухня загружена. Попробуйте позже": [
+    "The kitchen is busy. Try again later",
+    "Кухня завантажена. Спробуйте пізніше",
+    "La cucina è al completo. Riprova più tardi",
+    "სამზარეულო დატვირთულია. სცადეთ მოგვიანებით"
+  ],
+  "Нет доступных блюд": [
+    "No dishes available",
+    "Немає доступних страв",
+    "Nessun piatto disponibile",
+    "კერძები არ არის ხელმისაწვდომი"
+  ],
+  "Недостаточно ингредиентов. Измените заказ": [
+    "Not enough ingredients. Update your order",
+    "Бракує інгредієнтів. Змініть замовлення",
+    "Ingredienti insufficienti. Modifica l’ordine",
+    "ინგრედიენტები არასაკმარისია. შეცვალეთ შეკვეთა"
+  ],
   "Меню изменилось. Обновите меню и проверьте заказ.": [
     "The menu has changed. Reload it and check your order.",
     "Меню змінилося. Оновіть меню й перевірте замовлення.",

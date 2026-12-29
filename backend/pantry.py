@@ -131,3 +131,22 @@ def update(db,cmd,menu):
         raise HTTPException(400,"Неизвестная операция")
     save(db,book)
     return book
+
+
+def remaining(db):
+    """Subtract active reservations from a disposable copy of on-hand stock."""
+    book = load(db)
+    for row in db.execute("""
+        SELECT usage FROM costing JOIN orders ON orders.id = costing.order_id
+        WHERE posted = 0 AND orders.status < 5
+    """):
+        for name, grams in (json.loads(row[0]) or {}).items():
+            book["stock"][name]["qty"] -= grams
+    return book
+
+
+def sufficient(book, menu, cart):
+    usage, _ = estimate(book, menu, cart)
+    return usage is not None and all(
+        book["stock"][name]["qty"] >= grams for name, grams in usage.items()
+    )

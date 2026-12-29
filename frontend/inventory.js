@@ -1,9 +1,9 @@
 let book,
   stockPage = "stock";
-function costPlan(cart, b) {
+function costPlan(cart, b, profile = c) {
   const usage = Object.create(null);
   for (const [key, qty] of Object.entries(cart)) {
-    const i = item(key),
+    const i = profile.items.find(d => d.id === parseInt(key)),
       baseRecipe = b.recipes[i.id];
     let recipe = baseRecipe;
     if (!recipe) return { cost: null };
@@ -42,7 +42,7 @@ function costPlan(cart, b) {
       if (!excluded.includes(name.toLowerCase()))
         use(name, +thin && name === "Тесто" ? Math.round(0.8 * g) : g);
     }
-    const extra = c.extra.trim().toLowerCase();
+    const extra = profile.extra.trim().toLowerCase();
     const extras = [
       extra.charAt(0).toUpperCase() + extra.slice(1),
       "Грибы",

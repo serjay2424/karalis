@@ -1,4 +1,28 @@
 const translations = {
+  "Приём заказов приостановлен": [
+    "Ordering is paused",
+    "Прийом замовлень призупинено",
+    "Ordini sospesi",
+    "შეკვეთების მიღება შეჩერებულია"
+  ],
+  "Кухня загружена. Попробуйте позже": [
+    "The kitchen is busy. Try again later",
+    "Кухня завантажена. Спробуйте пізніше",
+    "La cucina è al completo. Riprova più tardi",
+    "სამზარეულო დატვირთულია. სცადეთ მოგვიანებით"
+  ],
+  "Нет доступных блюд": [
+    "No dishes available",
+    "Немає доступних страв",
+    "Nessun piatto disponibile",
+    "კერძები არ არის ხელმისაწვდომი"
+  ],
+  "Недостаточно ингредиентов. Измените заказ": [
+    "Not enough ingredients. Update your order",
+    "Бракує інгредієнтів. Змініть замовлення",
+    "Ingredienti insufficienti. Modifica l’ordine",
+    "ინგრედიენტები არასაკმარისია. შეცვალეთ შეკვეთა"
+  ],
   "Меню изменилось": ["Menu updated", "Меню змінилося", "Menu aggiornato", "მენიუ შეიცვალა"],
   "Проверьте состав и цены перед отправкой. Заказ не создан.": [
     "Check the items and prices before retrying. No order was placed.",

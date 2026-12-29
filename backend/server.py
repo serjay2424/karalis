@@ -173,11 +173,30 @@ def index():
     return FileResponse("frontend/index.html")
 
 
+def intake(db, c):
+    if c.get("paused"):
+        return "Приём заказов приостановлен"
+    limit = c.get("kitchenLimit", 0)
+    if limit and db.execute("SELECT COUNT(*) FROM orders WHERE status < 3").fetchone()[0] >= limit:
+        return "Кухня загружена. Попробуйте позже"
+    return ""
+
+
+def storefront(db, c):
+    book = pantry.remaining(db) if c.get("autoStop") else None
+    items = [i for i in c["items"] if not i.get("hidden") and not i.get("stopped")
+             and (book is None or pantry.sufficient(book, c, {str(i["id"]): 1}))]
+    return {**c, "items": items}, book
+
+
 @app.get("/api/menu")
 def menu():
     with connect() as db:
         c = config(db)
-        c["items"] = [i for i in c["items"] if not i.get("hidden")]
+        c, _ = storefront(db, c)
+        reason = intake(db, c)
+        if reason:
+            c["intakeNotice"] = reason
         return c
 
 
@@ -196,7 +215,7 @@ def edit(c: dict, x_admin: str = Header("")):
         check(protection.validate_profile(c), "Invalid profile")
         check(set(c) <= set(json.loads(Path("business.json").read_text(encoding="utf8"))) |
               {"country","kind","tagline","about","language","accent","secondary",
-               "phonePrefix","logo","cover","revision"}, "Invalid fields")
+               "phonePrefix","logo","cover","revision","paused","autoStop","kitchenLimit"}, "Invalid fields")
         check(
             set(json.loads(Path("business.json").read_text(encoding="utf8"))) <= set(c),
             "Invalid settings",
@@ -238,8 +257,13 @@ def edit(c: dict, x_admin: str = Header("")):
             "Invalid settings",
         )
         check(len({i["id"] for i in c["items"]}) == len(c["items"]), "Invalid settings")
+        check(all(type(c.get(k, False)) is bool for k in ("paused", "autoStop"))
+              and type(c.get("kitchenLimit", 0)) is int and 0 <= c.get("kitchenLimit", 0) <= 500,
+              "Invalid intake settings")
         for i in c["items"]:
-            check(set(i) <= {"id","name","price","description","category","hidden","photo"},
+            check(type(i.get("stopped", False)) is bool and protection.valid_picture(i.get("image", "")),
+                  "Invalid item settings")
+            check(set(i) <= {"id","name","price","description","category","hidden","photo","image","stopped"},
                   "Invalid item")
             check(type(i.get("hidden",False)) is bool and type(i.get("photo",1)) is int
                   and 0<=i.get("photo",1)<=30 and len(i["name"])<=80 and len(i["category"])<=60
@@ -306,6 +330,8 @@ def place(owner, o):
             )
             return row["id"]
         c = config(db)
+        reason = intake(db, c)
+        check(not reason, reason, 423)
         check(o.menuRevision is None or o.menuRevision == c.get("revision", 0),
               "Меню изменилось. Обновите меню и проверьте заказ.", 412)
         check(
@@ -326,7 +352,10 @@ def place(owner, o):
             c["open"] <= slot.hour < c["close"],
             f'Часы работы {c["open"]}:00–{c["close"]}:00. Выберите предзаказ',
         )
+        c, book = storefront(db, c)
         body = dict(**o.model_dump(), **quote(c, o, rewards(db,owner)["discount"]))
+        if book is not None:
+            check(pantry.sufficient(book, c, o.cart), "Недостаточно ингредиентов. Измените заказ", 423)
         n = db.execute(
             "INSERT INTO orders(owner,request,body) VALUES(?,?,?)",
             (owner, o.request, json.dumps(body)),
