@@ -766,3 +766,24 @@ class SecurityTests(unittest.TestCase):
             with sqlite3.connect(path) as saved, sqlite3.connect(":memory:") as restored:
                 saved.backup(restored)
                 self.assertEqual(restored.execute("SELECT id FROM settings").fetchone()[0],1)
+
+    def test_second_factor_and_logout(self):
+        import base64, time
+        from unittest.mock import patch
+        from cryptography.hazmat.primitives import hashes
+        from cryptography.hazmat.primitives.twofactor.totp import TOTP
+        raw = secrets.token_bytes(20)
+        with patch.object(server,"OTP",base64.b32encode(raw).decode()):
+            otp = TOTP(raw,6,hashes.SHA1(),30).generate(int(time.time())).decode()
+            with self.assertRaises(server.HTTPException):
+                server.manage(TEST_ADMIN)
+            with self.assertRaises(server.HTTPException):
+                server.login({}, TEST_ADMIN)
+            logged = server.login({"otp":otp}, TEST_ADMIN)
+            self.assertEqual(logged["member"]["role"],"owner")
+            self.assertTrue(server.manage(logged["session"])["items"])
+            with self.assertRaises(server.HTTPException):
+                server.login({"otp":otp}, TEST_ADMIN)
+            server.logout(logged["session"])
+            with self.assertRaises(server.HTTPException):
+                server.manage(logged["session"])

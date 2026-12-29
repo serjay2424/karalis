@@ -3,6 +3,8 @@ from .pricing import Order, quote
 from .validation import check
 from .operations import secret
 from cryptography.exceptions import InvalidSignature
+from cryptography.hazmat.primitives import hashes
+from cryptography.hazmat.primitives.twofactor.totp import TOTP
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 import base64, hashlib, json, os, re, secrets, sqlite3, time
 from contextlib import contextmanager
@@ -24,6 +26,9 @@ BOT_ID = os.getenv("BOT_ID", "")
 if BOT_ID and not re.fullmatch(r"[1-9][0-9]{0,18}", BOT_ID):
     raise RuntimeError("BOT_ID must be the numeric bot identifier")
 ADMIN = secret("ADMIN_KEY")
+OTP = secret("ADMIN_TOTP")
+if OTP and (not ADMIN or not re.fullmatch("[A-Z2-7]{32}",OTP)):
+    raise RuntimeError("Set an owner key and a 32-character Base32 TOTP secret")
 CHAT = os.getenv("ADMIN_CHAT", "")
 if ADMIN and (len(ADMIN) < 32 or len(set(ADMIN)) < 8 or not ADMIN.isascii()
               or not ADMIN.isprintable() or ADMIN != ADMIN.strip()):
@@ -52,6 +57,8 @@ def connect():
 
 with connect() as db:
     db.executescript("""
+    CREATE TABLE IF NOT EXISTS owner_logins(digest TEXT PRIMARY KEY, expires INTEGER);
+    CREATE TABLE IF NOT EXISTS otp_clock(id INTEGER PRIMARY KEY, counter INTEGER);
     CREATE TABLE IF NOT EXISTS intake_events(action TEXT, subject TEXT, expires INTEGER);
     CREATE INDEX IF NOT EXISTS intake_subject ON intake_events(action, subject);
     CREATE INDEX IF NOT EXISTS intake_expiry ON intake_events(expires);
@@ -121,9 +128,55 @@ def invalid_key():
     raise HTTPException(403, "Неверный ключ", headers={"X-Internal-Invalid-Key":"1"})
 
 
+def owner_digest(key):
+    # Rotation of either credential also invalidates all previously issued sessions.
+    return hashlib.sha256((ADMIN+"\0"+OTP+"\0"+key).encode()).hexdigest()
+
+
+def is_owner(key, db):
+    if not ADMIN or not key:
+        return False
+    if not OTP:
+        return secrets.compare_digest(key.encode(), ADMIN.encode())
+    return bool(db.execute("SELECT 1 FROM owner_logins WHERE digest=? AND expires>?",
+                           (owner_digest(key), int(time.time()))).fetchone())
+
+
 def admin(key):
-    if not ADMIN or not secrets.compare_digest(key.encode(), ADMIN.encode()):
+    with connect() as db:
+        if not is_owner(key, db):
+            invalid_key()
+
+
+@app.post("/api/login")
+def login(data: dict, x_admin: str = Header("")):
+    if not ADMIN or not x_admin:
         invalid_key()
+    with connect() as db:
+        if not OTP or not secrets.compare_digest(x_admin.encode(), ADMIN.encode()):
+            return {"member":authorize(db,x_admin)}
+        code = data.get("otp")
+        if not isinstance(code,str) or not re.fullmatch("[0-9]{6}", code):
+            invalid_key()
+        db.execute("BEGIN IMMEDIATE")
+        now = int(time.time())
+        totp = TOTP(base64.b32decode(OTP),6,hashes.SHA1(),30)
+        row = db.execute("SELECT counter FROM otp_clock WHERE id=1").fetchone()
+        for step in (now//30,now//30-1):
+            if (not row or step > row[0]) and secrets.compare_digest(totp.generate(step*30),code.encode()):
+                db.execute("INSERT OR REPLACE INTO otp_clock VALUES(1,?)",(step,))
+                db.execute("DELETE FROM owner_logins WHERE expires<=?",(now,))
+                token = secrets.token_urlsafe(32)
+                db.execute("INSERT INTO owner_logins VALUES(?,?)",(owner_digest(token),now+3600))
+                return {"member":authorize(db,token),"session":token}
+    invalid_key()
+
+
+@app.post("/api/logout")
+def logout(x_admin: str = Header("")):
+    with connect() as db:
+        db.execute("DELETE FROM owner_logins WHERE digest=?",(owner_digest(x_admin),))
+    return True
 
 
 class Employee(BaseModel):
@@ -136,7 +189,7 @@ def digest(key):
 
 
 def authorize(db, key):
-    if ADMIN and secrets.compare_digest(key.encode(), ADMIN.encode()):
+    if is_owner(key, db):
         return {"role": "owner", "name": "Владелец", "id": 0}
     row = db.execute(
         "SELECT id,name,role FROM employees WHERE digest=? AND active=1", (digest(key),)

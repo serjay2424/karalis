@@ -63,12 +63,15 @@ jobs:
           python-version: '3.12'
       - name: Verify container and SQLite permissions
         run: |
-          export ADMIN_KEY="$(openssl rand -hex 32)"
+          python -m backend.provision admin
+          python -m backend.provision otp
+          export COMPOSE_FILE=compose.yaml:compose.otp.yaml
           export BOT_ID=23456
-          export BOT_TOKEN="23456:$(openssl rand -hex 24)"
+          printf '23456:%s' "$(openssl rand -hex 24)" >secrets/bot_token
+          chmod 444 secrets/bot_token
           docker compose --profile telegram --profile backup config -q
           docker compose build web
-          docker compose run --rm --no-deps web python -c 'import os, backend.server as api; assert os.getuid()==10001 and api.ADMIN and api.menu()["items"]; assert "BOT_TOKEN" not in os.environ and not os.path.exists("/run/secrets/bot_token")'
+          docker compose run --rm --no-deps web python -c 'import os, backend.server as api; assert os.getuid()==10001 and api.ADMIN and api.OTP and api.menu()["items"]; assert "BOT_TOKEN" not in os.environ and not os.path.exists("/run/secrets/bot_token")'
           docker compose run --rm --no-deps bot python -c 'import backend.bot as bot; assert bot.TOKEN and not bot.api.ADMIN'
           docker compose run --rm --no-deps snapshots python -c 'from pathlib import Path; from datetime import date; from backend.snapshots import daily; assert daily(Path("/data/orders.db"),Path("/snapshots"),date.today()).is_file()'
       - name: Check pinned runtime dependencies

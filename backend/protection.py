@@ -65,7 +65,7 @@ def install(app):
                     result = reject(415,"Требуется JSON")
             if not result:
                 bucket, limit = ("general", 360)
-                if path=="/api/me":
+                if path in ("/api/me","/api/login"):
                     bucket,limit="login",20
                 elif path in ("/api/bookings","/api/vouchers/check") and request.method=="POST":
                     bucket,limit=path,30

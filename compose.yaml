@@ -42,6 +42,6 @@ volumes:
   snapshots:
 secrets:
   admin_key:
-    environment: ADMIN_KEY
+    file: ./secrets/admin_key
   bot_token:
-    environment: BOT_TOKEN
+    file: ./secrets/bot_token
