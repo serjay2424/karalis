@@ -6,6 +6,7 @@ from pathlib import Path
 from fastapi import HTTPException
 from pydantic import ValidationError
 from . import server as api
+from . import pricing
 from .operations import MAX_ATTEMPTS
 
 URL = os.getenv("APP_URL", "")
@@ -98,7 +99,7 @@ def flow(user, state, action, text, name):
         return welcome, items + HOME[1:] if action else HOME
     if action.startswith("build:"):
         code = action.split(":",1)[1]
-        title, price = api.product(c,code)
+        title, price = pricing.product(c,code)
         parts = code.split(":")
         api.check(len(parts)==5,"Проверьте состав")
         item = next(i for i in c["items"] if str(i["id"])==parts[0])
@@ -113,7 +114,7 @@ def flow(user, state, action, text, name):
         lang = state.get("lang","ru")
         buttons = [option(1,v,f"{v} "+translate("см",lang)) for v in (25,30,35)]
         buttons.extend(option(2,v,translate(t,lang)) for v,t in enumerate(("Классическое","Тонкое")))
-        for j,(t,cost) in enumerate(api.toppings(c)):
+        for j,(t,cost) in enumerate(pricing.toppings(c)):
             buttons.append(option(3,1<<j,f"+ {translate(t,lang)} · {cost} {c['currency']}"))
         for j,t in enumerate(item["description"].split(",")[:8]):
             buttons.append(option(4,1<<j,"− "+translate(t.strip().capitalize(),lang)))
@@ -134,7 +135,7 @@ def flow(user, state, action, text, name):
         rows = []
         for code in list(cart):
             try:
-                title, price = api.product(c,code)
+                title, price = pricing.product(c,code)
             except HTTPException:
                 del cart[code]
                 continue
@@ -174,9 +175,9 @@ def flow(user, state, action, text, name):
         step = "payment"
     if step == "payment" and action in ("cash", "card"):
         state["card"] = action == "card"
-        order = api.Order(**state)
+        order = pricing.Order(**state)
         with api.connect() as db:
-            q = api.quote(c, order, api.rewards(db,user)["discount"])
+            q = pricing.quote(c, order, api.rewards(db,user)["discount"])
         state.update(expected=q["total"], step="confirm")
         return (
             "\n".join(
@@ -192,7 +193,7 @@ def flow(user, state, action, text, name):
         state["step"] = step
         return "Оплата при получении", [("Наличные", "cash"), ("Карта", "card")] + HOME
     if step == "confirm" and action == "ok:" + state["request"]:
-        n = api.place(user, api.Order(**state))
+        n = api.place(user, pricing.Order(**state))
         lang = state.get("lang","ru")
         state.clear()
         state["lang"] = lang

@@ -1,7 +1,7 @@
 // Run with node test_personal.js
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
-const source = fs.readFileSync(__dirname + "/../frontend/app.js", "utf8");
+const source = fs.readFileSync(__dirname + "/../frontend/personal.js", "utf8");
 const data = new Map();
 const localStorage = {
   getItem: key => data.get(key),
@@ -18,7 +18,7 @@ const available = k => k !== "999";
 const {rememberDish, recentDishes, dishPicks, refreshPicks, mergeOrder} = Function(
   "localStorage", "c", "fav", "$", "cat", "includeFood", "excludeFood",
   "money", "tr", "esc", "dishName", "available",
-  source.slice(source.indexOf("function recentDishes"), source.indexOf("function like(")) +
+  source +
   "return {rememberDish, recentDishes, dishPicks, refreshPicks, mergeOrder}"
 )(localStorage,c,fav,$,cat,includeFood,excludeFood,money,tr,esc,dishName,available);
 data.set("recentDishes","bad");

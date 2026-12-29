@@ -2184,7 +2184,14 @@ dialog .basketLine {
   },
   "expenses": [],
   "moves": []
-};window.photos={"1": "./static/1.webp", "10": "./static/10.webp", "11": "./static/11.webp", "12": "./static/12.webp", "13": "./static/13.webp", "14": "./static/14.webp", "15": "./static/15.webp", "16": "./static/16.webp", "17": "./static/17.webp", "18": "./static/18.webp", "19": "./static/19.webp", "2": "./static/2.webp", "20": "./static/20.webp", "21": "./static/21.webp", "22": "./static/22.webp", "23": "./static/23.webp", "24": "./static/24.webp", "25": "./static/25.webp", "26": "./static/26.webp", "27": "./static/27.webp", "28": "./static/28.webp", "29": "./static/29.webp", "3": "./static/3.webp", "30": "./static/30.webp", "4": "./static/4.webp", "5": "./static/5.webp", "6": "./static/6.webp", "7": "./static/7.webp", "8": "./static/8.webp", "9": "./static/9.webp", "about": "./static/about.webp", "hero": "./static/hero.webp"};</script><script>const translations = {
+};window.photos={"1": "./static/1.webp", "10": "./static/10.webp", "11": "./static/11.webp", "12": "./static/12.webp", "13": "./static/13.webp", "14": "./static/14.webp", "15": "./static/15.webp", "16": "./static/16.webp", "17": "./static/17.webp", "18": "./static/18.webp", "19": "./static/19.webp", "2": "./static/2.webp", "20": "./static/20.webp", "21": "./static/21.webp", "22": "./static/22.webp", "23": "./static/23.webp", "24": "./static/24.webp", "25": "./static/25.webp", "26": "./static/26.webp", "27": "./static/27.webp", "28": "./static/28.webp", "29": "./static/29.webp", "3": "./static/3.webp", "30": "./static/30.webp", "4": "./static/4.webp", "5": "./static/5.webp", "6": "./static/6.webp", "7": "./static/7.webp", "8": "./static/8.webp", "9": "./static/9.webp", "about": "./static/about.webp", "hero": "./static/hero.webp"};</script><script>const $ = (id) => document.getElementById(id);
+const esc = (s) =>
+    String(s ?? "")
+      .replaceAll("&", "&amp;")
+      .replaceAll("<", "&lt;")
+      .replaceAll('"', "&quot;");
+
+const translations = {
   "Не удалось подтвердить заказ. Проверьте историю или повторите отправку в этой вкладке.": [
     "We could not confirm your order. Check your orders or retry in this tab.",
     "Не вдалося підтвердити замовлення. Перевірте історію або повторіть спробу в цій вкладці.",
@@ -3306,46 +3313,6 @@ function qrMenu(){
   select.onchange();
 }
 
-let includeFood = "",
-  excludeFood = "";
-function foodFilters() {
-  return `<details class="foodfilter" ${includeFood || excludeFood ? "open" : ""}><summary>${tr("Ингредиенты")}</summary>
-    <div class="foodinputs"><label>${tr("Содержит")}<input type="search" placeholder="${lang==="ru"?"Например, грибы":""}" id="includeFood" value="${esc(includeFood)}" oninput="includeFood=this.value;filterMenu()"></label>
-    <label>${tr("Исключить")}<input type="search" placeholder="${lang==="ru"?"Например, чили":""}" id="excludeFood" value="${esc(excludeFood)}" oninput="excludeFood=this.value;filterMenu()"></label></div>
-    <small>${tr("По описанию блюд")} · ${tr("Уточните состав в заведении")}</small>
-    <button onclick="includeFood=excludeFood=$('findDish').value='';shop()">${tr("Сбросить")}</button></details>`;
-}
-function matchesDish(card, text) {
-  const words = (s) =>
-    s
-      .toLowerCase()
-      .split(/[\s,]+/)
-      .filter(Boolean);
-  const food = card.querySelector("p").textContent.toLowerCase();
-  const full = card.querySelector("h3").textContent.toLowerCase().replaceAll("\u00a0"," ") + " " + food;
-  return (
-    words(text).every((w) => full.includes(w)) &&
-    words(includeFood).every((w) => food.includes(w)) &&
-    !words(excludeFood).some((w) => food.includes(w))
-  );
-}
-function available(k) {
-  if (!/^\d+(?:\+|:(25|30|35):[01]:\d{1,2}:\d{1,3}(?::[01]:\d+)?)?$/.test(k))
-    return false;
-  const i = item(k),
-    [id, , , plus, minus, , second] = k.split(":");
-  if (
-    !i ||
-    i.hidden ||
-    (i.category !== "Пицца" && k !== String(i.id)) ||
-    plus >= 16 ||
-    minus >= 2 ** composition(i).length
-  )
-    return false;
-  if (!+second) return true;
-  const other = item(second);
-  return other?.category === "Пицца" && !other.hidden && other !== i && !+minus;
-}
 function facts(code) {
   const [id, size = 30, thin, add, remove, crust, second] = code.split(":");
   const row = (i) =>
@@ -3643,220 +3610,7 @@ const sampleFood = {
     weights: [80, 4, 25],
   },
 };
-const tg = window.Telegram?.WebApp,
-  demo = !!window.seed,
-  staff =
-    location.pathname === "/admin" || (demo && location.hash === "#admin");
-const languages = ["ru", "en", "uk", "it", "ka"];
-const preference =
-  localStorage.language || tg?.initDataUnsafe?.user?.language_code || "ru";
-let lang = staff || !languages.includes(preference) ? "ru" : preference;
-function tr(value) {
-  if(lang==="ru" && Object.hasOwn(russianCopy,value))return russianCopy[value];
-  return Object.hasOwn(translations, value)
-    ? (translations[value]?.[languages.indexOf(lang) - 1] ?? value)
-    : value;
-}
-tg?.ready();
-tg?.expand();
-const $ = (id) => document.getElementById(id),
-  esc = (s) =>
-    String(s ?? "")
-      .replaceAll("&", "&amp;")
-      .replaceAll("<", "&lt;")
-      .replaceAll('"', "&quot;");
-const uid = () =>
-  Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) =>
-    b.toString(16).padStart(2, "0"),
-  ).join("");
-const session = (localStorage.session ||= uid());
-const states = [
-  "Новый",
-  "Принят",
-  "Готовится",
-  "Готов",
-  "В пути",
-  "Выполнен",
-  "Отменён",
-];
-let c,
-  cat = "Все",
-  cart = JSON.parse(localStorage.cart || "{}"),
-  fav = JSON.parse(localStorage.fav || "[]"),
-  key = "",
-  timer,
-  request = uid();
-const amountFormat = new Intl.NumberFormat(lang, {maximumFractionDigits:2,minimumFractionDigits:2});
-function formatAmount(value){
-  if(lang!=="ru")return Number(value.toFixed(2));
-  return Number.isInteger(value)?String(value):amountFormat.format(value);
-}
-const money = v=>formatAmount(v)+" "+esc(c.currency);
-const heartIcon = `<svg class="heartIcon" width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 21C10 19.2 2 13.6 2 8.2A5.4 5.4 0 0 1 12 5.4A5.4 5.4 0 0 1 22 8.2C22 13.6 14 19.2 12 21Z" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/></svg>`;
-const item = (k) => c.items.find((i) => i.id === parseInt(k));
-function imageFor(i) {
-  const id = i.photo || i.id;
-  return window.photos?.[id] || "/static/" + id + ".webp";
-}
-const photo = (i) =>
-  `<img loading="lazy" decoding="async" alt="${esc(dishName(i))}" data-dish="${i.id}" onclick="detail(${i.id})" onerror="this.hidden=true">`;
-function message(s) {
-  if (modal.open) {
-    $("err").textContent = s;
-    return;
-  }
-  toast.textContent = s;
-  clearTimeout(timer);
-  timer = setTimeout(() => (toast.textContent = ""), 2600);
-}
-function popup(html) {
-  modal.innerHTML =
-    '<button class="close" onclick="modal.close()">✕</button>' +
-    html +
-    '<p id="err" class="error"></p>';
-  if (!modal.open) modal.showModal();
-  modal.scrollTop = 0;
-}
-async function api(path, body, method) {
-  if (demo) {
-    let list = JSON.parse(localStorage.demoOrders || "[]");
-    if (path === "couriers")
-      return [
-        { id: 1, name: "Марко" },
-        { id: 2, name: "Лука" },
-        { id: 3, name: "Анна" },
-      ];
-    if (path.startsWith("dispatch/")) {
-      const order = list.find((o) => o.id == path.split("/")[1]);
-      if (
-        !order ||
-        order.status >= 5 ||
-        !order.delivery ||
-        (order.courier || 0) !== body.previous
-      )
-        throw Error("Обновите список");
-      order.courier = body.courier;
-      localStorage.demoOrders = JSON.stringify(list);
-      return true;
-    }
-    if (path === "menu") {
-      if (body) localStorage.demoConfig = JSON.stringify(body);
-      const saved = JSON.parse(localStorage.demoConfig || "null");
-      if (
-        saved &&
-        saved.items.length === 6 &&
-        saved.items.every(
-          (v, j) => v.id === j + 1 && v.name === window.seed.items[j].name,
-        )
-      ) {
-        saved.items.push(...window.seed.items.slice(6));
-        localStorage.demoConfig = JSON.stringify(saved);
-      }
-      return saved || window.seed;
-    }
-    if (path === "pantry") return localPantry(body, list);
-    if (path === "rewards") {
-      const count = list.filter((o) => o.status === 5 && !o.sample).length;
-      return { count, discount: count >= 10 ? 10 : count >= 3 ? 5 : 0 };
-    }
-    if (path.endsWith("/feedback/new")) {
-      list.find((o) => o.id == path.split("/")[1]).review = body;
-      localStorage.demoOrders = JSON.stringify(list);
-      return true;
-    }
-    if (!staff) list = list.filter((o) => !o.sample || body);
-    if (!body) return list;
-    if (path === "orders")
-      list.unshift({
-        ...body,
-        ...costPlan(cart, localPantry(null, list)),
-        id: Math.max(0, ...list.map((o) => o.id)) + 1,
-        status: 0,
-        lines: lines(),
-        fee:
-          body.delivery &&
-          Object.keys(cart).reduce(
-            (a, k) => a + variant(k).price * cart[k],
-            0,
-          ) < c.free
-            ? areaPrice()
-            : 0,
-        total: body.expected,
-        currency: c.currency,
-        created: new Date().toISOString().slice(0, 19).replace("T", " "),
-      });
-    else {
-      const [, id, status] = path.split("/");
-      const row = list.find((o) => o.id == id);
-      const next = row.status === 3 && !row.delivery ? 5 : row.status + 1;
-      if (
-        row.status >= 5 ||
-        (+status !== next && !(+status === 6 && row.status < 3))
-      )
-        throw Error("Статус уже изменён");
-      row.status = +status;
-      if (row.status === 5) row.postedAt = new Date().toISOString();
-    }
-    localStorage.demoOrders = JSON.stringify(list);
-    return list[0].id;
-  }
-  const r = await fetch("/api/" + path, {
-    method: method || (body ? "POST" : "GET"),
-    headers: {
-      "Content-Type": "application/json",
-      "X-Key": staff ? "" : session,
-      "X-Init": staff ? "" : tg?.initData || "",
-      "X-Admin": staff ? key : "",
-    },
-    body: JSON.stringify(body),
-  });
-  const data = await r.json();
-  if (
-    r.status === 403 &&
-    staff &&
-    key &&
-    ["orders", "me", "records", "pantry", "manage", "couriers"].includes(path)
-  ) {
-    key = "";
-    generation++;
-    modal.close();
-    root.innerHTML =
-      '<p>Доступ закрыт. Проверьте ключ.</p><button onclick="location.reload()">Вернуться ко входу</button>';
-  }
-  if (path === "orders" && body && r.status === 409) {
-    const conflict = new Error("Order conflict");
-    conflict.status = 409;
-    throw conflict;
-  }
-  if (!r.ok)
-    throw Error(
-      typeof data.detail === "string" ? data.detail : "Проверьте поля формы",
-    );
-  return data;
-}
-window.onunhandledrejection = (e) => message(e.reason.message);
-function count() {
-  if($("quickBag"))$("quickBag").textContent=tr("Корзина")+" · "+Object.values(cart).reduce((a,b)=>a+b,0);
-  localStorage.cart = JSON.stringify(cart);
-  const dock = $("dock");
-  if (dock) {
-    dock.hidden = !Object.keys(cart).length;
-    dock.innerHTML =
-      tr("Корзина") +
-      " · " +
-      money(
-        Object.keys(cart).reduce((a, k) => a + variant(k).price * cart[k], 0)-comboBase()/10,
-      );
-  }
-  bag.textContent =
-    tr("Корзина") + " · " + Object.values(cart).reduce((a, b) => a + b, 0);
-}
-function add(k, d = 1) {
-  cart[k] = Math.min(50, (cart[k] || 0) + d);
-  if (cart[k] <= 0) delete cart[k];
-  request = uid();
-  count();
-}
+
 function recentDishes() {
   try {
     const ids = JSON.parse(localStorage.getItem("recentDishes"));
@@ -3914,89 +3668,7 @@ function mergeOrder(current, previous) {
   }
   return next;
 }
-function like(id) {
-  fav = fav.includes(id) ? fav.filter((v) => v !== id) : [...fav, id];
-  localStorage.fav = JSON.stringify(fav);
-  refreshPicks();
-  if (cat === "♡") return shop();
-  const button = $("fav" + id);
-  button.setAttribute("aria-pressed", String(fav.includes(id)));
-}
-let menuObserver;
-function loadDishes() {
-  menuObserver?.disconnect();
-  const images = root.querySelectorAll("img[data-dish]");
-  const load = (img) => {
-    img.src = imageFor(item(img.dataset.dish));
-    img.removeAttribute("data-dish");
-  };
-  if (!window.IntersectionObserver) return images.forEach(load);
-  menuObserver = new IntersectionObserver(
-    (entries) => {
-      for (const entry of entries)
-        if (entry.isIntersecting) {
-          menuObserver.unobserve(entry.target);
-          load(entry.target);
-        }
-    },
-    { rootMargin: "250px 0px" },
-  );
-  images.forEach((img) => menuObserver.observe(img));
-}
-function openMenu(category="Все") {
-  cat=category;
-  includeFood=excludeFood="";
-  if($("findDish"))$("findDish").value="";
-  shop();
-  const menu=$("menu");
-  menu.focus({preventScroll:true});
-  menu.scrollIntoView({block:"start",behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"instant":"smooth"});
-}
-function shop() {
-  shortcuts();
-  $("quickFav")?.setAttribute("aria-pressed", String(cat==="♡"));
-  const installButton=$("installApp");
-  const previousSearch = $("findDish")?.value || "";
-  count();
-  const cats = [
-    "Все",
-    ...new Set(c.items.filter((i) => !i.hidden).map((i) => i.category)),
-    "♡",
-  ];
-  root.innerHTML = `${tableBar()}<div class="hero">${heroPhoto(c) ? `<img fetchpriority="high" src="${heroPhoto(c)}" alt="">` : ""}<small>${esc(c.tagline)}</small><br><small>${esc(tr(c.city).toUpperCase())} · ${c.open}:00 — ${c.close}:00</small><h1>${esc(tr(c.headline))}<br><i>${esc(tr(c.subtitle))}</i></h1><button onclick="info()">${tr("Доставка и адрес")}</button> <button class="story" onclick="story()">${tr("О нас")}</button></div>
- ${offers()}<div class="menuhead" id="menu" tabindex="-1"><h2>${tr("Меню")}</h2><input type="search" id="findDish" placeholder="${tr("Поиск по меню")}" oninput="filterMenu()"></div>
- ${foodFilters()}<details class="foodfilter" id="personal" hidden><summary>${tr("Для вас")}</summary><div id="pickList"></div></details><nav>${cats.map((v, j) => `<button data-cat="${j}" class="${v === cat ? "on" : ""}">${v==="♡"?heartIcon+" "+esc(tr("Избранное")):esc(tr(v))}</button>`).join("")}</nav>
- <section>${c.items
-   .filter(
-     (i) =>
-       !i.hidden &&
-       (cat === "Все" ||
-         i.category === cat ||
-         (cat === "♡" && fav.includes(i.id))),
-   )
-   .map(
-     (i) =>
-       `<article>${photo(i)}<button class="fav" id="fav${i.id}" aria-label="${tr("Избранное")} · ${esc(dishName(i))}" aria-pressed="${fav.includes(i.id)}" onclick="like(${i.id})">${heartIcon}</button><div><h3 class="${dishName(i).split(/\s+/).some(w=>w.length>=11)?"longDish":""}">${esc(displayTitle(dishName(i)))}${dishName(i)!==i.name?`<small class="originalName">${esc(i.name)}</small>`:""}</h3><p>${esc(tr(i.description))}</p></div><footer><b>${money(i.price)}</b><button class="red" onclick="detail(${i.id})">+ ${tr(i.category === "Пицца" ? "Выбрать" : "Добавить")}</button></footer></article>`,
-   )
-   .join("")}</section><p id="nothing" hidden>${tr("Здесь пока пусто")}</p>`;
-  if(installButton)document.querySelector(".hero").append(installButton);
-  $("findDish").value = previousSearch;
-  filterMenu();
-  loadDishes();
-  document.querySelectorAll("[data-cat]").forEach(
-    (b) =>
-      (b.onclick = () => {
-        cat = cats[b.dataset.cat];
-        shop();
-      }),
-  );
-}
-function info() {
-  popup(
-    `<h2>${esc(c.name)}</h2>${esc(tr(c.city))} · ${esc(tr(c.address))}<p>${c.open}:00 — ${c.close}:00</p>${c.delivery ? tr("Доставка") + (demo&&lang==="ru"?" от ":" ") + money(c.fee) + " " + (lang==="ru"?"· минимальный заказ":tr("при заказе от")) + " " + money(c.minimum) + ". " + tr("Бесплатно от") + " " + money(c.free) : tr("Только самовывоз")}<p>${c.promo ? tr("Скидка") + " " + c.percent + "% " + tr("по коду") + " " + esc(c.promo) : ""}</p>`,
-  );
-  if(demo&&c.delivery){$("err").insertAdjacentHTML("beforebegin",zonePicker());bindZones();}
-}
+
 function toppings() {
   return [
     [c.extra, c.surcharge],
@@ -4054,113 +3726,7 @@ function variant(k) {
   return { price, name };
 }
 const label = (k) => variant(k).name;
-function detail(id) {
-  rememberDish(id);
-  const i = item(id),
-    pizza = i.category === "Пицца";
-  const choice = (group, v, text, active = false) =>
-    '<label><input type="radio" name="' +
-    group +
-    '" value="' +
-    v +
-    '" ' +
-    (active ? "checked" : "") +
-    "><span>" +
-    esc(text) +
-    "</span></label>";
-  popup(`<div class="dishPreview"><img class="dish" src="${imageFor(i)}" alt=""><img class="dish" id="halfPhoto" alt="" hidden></div><h2>${esc(displayTitle(dishName(i)))}</h2><p>${esc(tr(i.description))}</p>
- <div id="facts"></div><form id="options">${
-   pizza
-     ? `<label class="halfLabel">${tr("Две половинки")}<select name="half" id="half"><option value="0">${tr("Один вкус")}</option>${c.items
-         .filter((x) => x.category === "Пицца" && !x.hidden && x.id !== id)
-         .map((x) => `<option value="${x.id}">${esc(dishName(x))}</option>`)
-         .join("")}</select></label><p id="halfText" hidden></p>
- <h4>${tr("Размер")}</h4><div class="pick">${[25, 30, 35].map((v) => choice("diameter", v, v + " " + tr("см"), v === 30)).join("")}</div>
- <h4>${tr("Тесто")}</h4><div class="pick">${choice("dough", 0, tr("Классическое"), true)}${choice("dough", 1, tr("Тонкое"))}</div>
- <h4>${tr("Бортик")}</h4><div class="pick">${choice("crust", 0, tr("Обычный"), true)}${choice("crust", 1, tr("Сырный") + " +4 " + c.currency)}</div>
- <h4>${lang==="ru"?"Дополнительные ингредиенты":tr("Добавить")}</h4><div class="addons">${toppings()
-   .map(
-     ([title, cost], j) =>
-       `<label><input type="checkbox" name="plus" value="${1 << j}">${esc(tr(title))} +${money(cost)}</label>`,
-   )
-   .join("")}</div>
- <details id="removeBox"><summary>${tr("Убрать ингредиенты")}</summary>${composition(
-   i,
- )
-   .map(
-     (title, j) =>
-       `<label><input type="checkbox" name="minus" value="${1 << j}"> ${esc(title)}</label>`,
-   )
-   .join("")}</details>`
-     : ""
- }
- <div class="purchase"><button type="button" id="less">−</button><b id="qty">1</b><button type="button" id="more">+</button><button class="red" id="buy"></button></div></form>`);
-  const form = $("options");
-  let qty = 1,
-    code;
-  function refresh(delta = 0) {
-    const data = new FormData(form),
-      mask = (n) => data.getAll(n).reduce((a, b) => a | Number(b), 0);
-    const half = Number(data.get("half"));
-    if (pizza) {
-      $("removeBox").hidden = !!half;
-      $("halfPhoto").hidden = $("halfText").hidden = !half;
-      if (half) {
-        $("halfPhoto").src = imageFor(item(half));
-        $("halfText").textContent =
-          tr(item(half).description) + " · " + tr("Добавки на обе половинки");
-      }
-    }
-    code = pizza
-      ? [
-          id,
-          data.get("diameter"),
-          data.get("dough"),
-          mask("plus"),
-          half ? 0 : mask("minus"),
-        ].join(":")
-      : String(id);
-    if (pizza && (half || +data.get("crust")))
-      code += ":" + data.get("crust") + ":" + half;
-    $("facts").innerHTML = facts(code);
-    if (code === id + ":30:0:0:0") code = String(id);
-    qty = Math.min(50, Math.max(1, qty + delta));
-    $("qty").textContent = qty;
-    $("buy").innerHTML =
-      tr("В корзину") + " · " + money(qty * variant(code).price);
-  }
-  $("less").onclick = () => refresh(-1);
-  $("more").onclick = () => refresh(1);
-  form.onchange = () => refresh();
-  form.onsubmit = (e) => {
-    e.preventDefault();
-    if ((cart[code] || 0) + qty > 50) return message("Максимум 50");
-    add(code, qty);
-    modal.close();
-    if (!matchMedia("(prefers-reduced-motion: reduce)").matches)
-      for (const el of [bag, $("dock")])
-        el?.animate([{ scale: "1" }, { scale: "1.09" }, { scale: "1" }], {
-          duration: 380,
-        });
-    message(tr("В корзине"));
-  };
-  refresh();
-}
-function theme() {
-  document.body.classList.toggle("night");
-  localStorage.night = document.body.classList.contains("night") ? "1" : "0";
-}
-function filterMenu() {
-  refreshPicks();
-  const text = $("findDish").value.trim().toLocaleLowerCase();
-  let count = 0;
-  for (const card of document.querySelectorAll("section article")) {
-    card.hidden = !matchesDish(card, text);
-    if (!card.hidden) count++;
-  }
-  $("nothing").hidden = !!count;
-  if(!count&&lang==="ru")$("nothing").textContent=cat==="♡"&&!fav.length?"В избранном пока пусто. Нажмите на сердечко у блюда, чтобы сохранить его.":"Ничего не нашли. Попробуйте изменить запрос или сбросить фильтры.";
-}
+
 const lines = () => Object.keys(cart).map((k) => label(k) + " × " + cart[k]);
 async function basket() {
   renderBasket(await api("rewards"));
@@ -4385,277 +3951,7 @@ function renderBasket(rewards, removed = null, draft = null, scroll = 0) {
     }
   };
 }
-async function update(n, s) {
-  await api("orders/" + n + "/" + s, {});
-  orders();
-}
-async function orders(background=false) {
-  const previousView=$("tracking");
-  if (staff) return refreshStaff();
-  const list = await api("orders");
-  let html = `<h2 id="tracking">${tr("Заказы")}</h2><small id="checkedAt"></small> <button onclick="orders()">${tr("Обновить")}</button>`;
 
-  html += "<p>" + rewardLabel(await api("rewards")) + "</p>";
-  for (const o of list) {
-    const next = o.status === 3 && !o.delivery ? 5 : o.status + 1;
-    const actions =
-      staff && o.status < 5
-        ? [next, ...(o.status < 3 ? [6] : [])]
-        : o.status === 0
-          ? [6]
-          : [];
-    html += `<hr><b>№${o.id} · ${tr(states[o.status])} · ${formatAmount(o.total)} ${esc(o.currency)}</b>${trail(o)}<p>${esc(lang==="ru"?new Date(o.created.replace(" ","T")+"Z").toLocaleString("ru-RU",{timeZone:c.timezone,dateStyle:"medium",timeStyle:"short"}):o.created)}</p>${esc(o.lines.join(", "))}<p>${esc(methodText(o))} · ${esc(o.slot?.replace("T"," ") || tr("Как можно скорее"))} · ${o.card ? tr("Карта") : tr("Наличные")}</p>${esc(o.name + " " + o.phone + " " + o.comment)}<div class="row">${actions.map((s) => `<button onclick="update(${o.id},${s})">${s === 6 ? tr("Отменить") : states[s]}</button>`).join("")}${staff ? "" : `<button id="repeat${o.id}">${tr("Повторить")}</button>`}</div>`;
-    if (o.review)
-      html +=
-        "<p>★ " + o.review.rating + " / 5 · " + esc(o.review.text) + "</p>";
-    else if (!staff && o.status === 5)
-      html += `<button onclick="review(${o.id})">${tr("Оценить заказ")}</button>`;
-  }
-  if (staff) root.innerHTML = html;
-  else {
-    if(background&&(!modal.open||!previousView||previousView!==$("tracking")))return;
-    const checked = tr("Обновлено")+" · "+new Date().toLocaleTimeString(lang);
-    if(background && previousView.lastContent === html){
-      $("checkedAt").textContent = checked;
-      $("err").textContent = "";
-      return;
-    }
-    const scroll=modal.scrollTop;
-    popup(html + (list.length ? "" : `<p>${tr("Пока нет заказов")}</p>`));
-    $("tracking").lastContent = html;
-    $("checkedAt").textContent = checked;
-    if(background)modal.scrollTop=scroll;
-    for (const o of list)
-      $("repeat" + o.id).onclick = () => {
-        if (Object.keys(o.cart).some((k) => !available(k)))
-          return message(tr("Товар больше недоступен"));
-        const merged = mergeOrder(cart, o.cart);
-        if (!merged) return message(tr("До 50 порций одного блюда"));
-        cart = merged;
-        request = uid();
-        count();
-        basket();
-      };
-  }
-}
-async function openSettings() {
-  c = await ownerProfile();
-  settings();
-}
-function settings() {
-  const labels = {
-    name: "Заведение",
-    city: "Город",
-    address: "Адрес",
-    headline: "Заголовок",
-    subtitle: "Вторая строка",
-    currency: "Валюта",
-    timezone: "Часовой пояс",
-    open: "Открытие",
-    close: "Закрытие",
-    fee: "Доставка",
-    free: "Бесплатно от",
-    minimum: "Минимум для доставки",
-    promo: "Промокод",
-    percent: "Скидка, %",
-    pickup: "Самовывоз",
-    delivery: "Доставка",
-    extra: "Добавка",
-    surcharge: "Доплата",
-    category: "Категория",
-    description: "Описание",
-    price: "Цена",
-    hidden: "Скрыть",
-  };
-  function fields(obj, prefix) {
-    return Object.keys(obj)
-      .filter((k) => Object.hasOwn(labels, k))
-      .map((k) => {
-        const v = obj[k],
-          type =
-            typeof v === "boolean"
-              ? "checkbox"
-              : typeof v === "number"
-                ? "number"
-                : "text";
-        return `<label>${labels[k]} <input id="${prefix + k}" type="${type}" value="${esc(v)}" ${v === true ? "checked" : ""}></label>`;
-      })
-      .join("");
-  }
-  popup(
-    "<h2>Настройки</h2><details><summary>Заведение и доставка</summary>" +
-      fields(c, "base") +
-      "</details><hr>" +
-      c.items
-        .map(
-          (i) =>
-            `<details><summary>${esc(i.name)} · ${money(i.price)}</summary>${fields({ hidden: false, ...i }, i.id)}</details>`,
-        )
-        .join("") +
-      '<hr><button onclick="save()">Сохранить</button> <button onclick="newItem()">Новый товар</button>',
-  );
-}
-function newItem() {
-  c.items.push({
-    id: Math.max(0, ...c.items.map((i) => i.id)) + 1,
-    name: "Новый товар",
-    price: 1,
-    category: "Пицца",
-    description: "",
-    hidden: true,
-  });
-  settings();
-}
-async function save() {
-  const copy = structuredClone(c);
-  function read(obj, prefix) {
-    for (const k of Object.keys(obj)) {
-      const input = $(prefix + k);
-      if (input)
-        obj[k] =
-          input.type === "checkbox"
-            ? input.checked
-            : input.type === "number"
-              ? Number(input.value)
-              : input.value;
-    }
-  }
-  read(copy, "base");
-  for (const i of copy.items) {
-    i.hidden = false;
-    read(i, i.id);
-  }
-  c = await api("menu", copy, "PUT");
-  paintBrand(c);
-  modal.close();
-  message("Сохранено");
-}
-async function start() {
-  c = { ...defaults, ...(await api("menu")) };
-  if (
-    !staff &&
-    !localStorage.language &&
-    !tg?.initDataUnsafe?.user?.language_code
-  )
-    lang = c.language;
-  paintBrand(c);
-  const home=$("brandHome");
-  home.setAttribute("aria-label",c.name+" · "+tr("Меню"));
-  if(staff){
-    const target=new URL(location.href);
-    target.hash="menu";
-    if(!demo)target.pathname="/";
-    home.href=target.href;
-    if(demo)home.onclick=e=>{
-      e.preventDefault();
-      location.hash="menu";
-      location.reload();
-    };
-  }else{
-    home.onclick=e=>{e.preventDefault();openMenu()};
-  }
-  if (!staff) {
-    document.documentElement.lang = lang;
-    document.querySelector("header button").textContent = tr("Заказы");
-    const select = document.createElement("select");
-    select.className = "language";
-    select.setAttribute("aria-label", "Language");
-    for (const code of languages)
-      select.add(new Option(code.toUpperCase(), code));
-    select.value = lang;
-    select.onchange = () => {
-      localStorage.language = select.value;
-      location.reload();
-    };
-    document.querySelector("header").after(select);
-    select.insertAdjacentHTML(
-      "afterend",
-      '<button id="theme" aria-label="Theme" onclick="theme()">◐</button>',
-    );
-    if (localStorage.night === "1") document.body.classList.add("night");
-    root.insertAdjacentHTML(
-      "afterend",
-      '<button id="dock" class="red" hidden onclick="basket()"></button>',
-    );
-  }
-  if (staff) {
-    if (!demo) {
-      let lastActive = Date.now();
-      for (const event of ["keydown", "pointerdown", "wheel"])
-        document.addEventListener(event, () => (lastActive = Date.now()), {
-          passive: true,
-        });
-      setInterval(() => {
-        if (key && Date.now() - lastActive >= 15 * 60 * 1000) location.reload();
-      }, 15000);
-      window.addEventListener("pageshow", (event) => {
-        if (event.persisted) location.reload();
-      });
-    }
-    bag.hidden = true;
-    document.querySelector("header button").hidden = true;
-    document.body.classList.add("management");
-    if (localStorage.night === "1") document.body.classList.add("night");
-    document
-      .querySelector("header")
-      .insertAdjacentHTML(
-        "beforeend",
-        '<button id="theme" aria-label="Theme" onclick="theme()">◐</button>',
-      );
-    if (demo) return orders();
-    root.innerHTML =
-      '<h2>Управление</h2><input id="pass" type="password" autocomplete="off" placeholder="Личный ключ"><button onclick="login()">Войти</button>';
-  } else {
-    for (const k of Object.keys(cart)) if (!available(k)) delete cart[k];
-    shop();
-    const toolbar=document.createElement("div");
-    toolbar.className="storeTools";
-    root.before(toolbar);
-    if(demo)toolbar.innerHTML=`<span class="versionLabel">${lang==="ru"?"Демо":"Demo"} · v14.8</span><div class="demo"><button onclick="switchMode(true)">${tr("Управление")}</button></div>`;
-    const language=document.querySelector(".language");
-    toolbar.append($("theme"),language);
-    if(location.hash==="#menu"){
-      history.replaceState(null,"",location.pathname+location.search);
-      requestAnimationFrame(()=>openMenu());
-    }
-    if(lang==="ru"){
-      language.setAttribute("aria-label","Язык меню");
-      $("theme").setAttribute("aria-label","Сменить тему");
-    }
-  }
-}
-
-function switchMode(admin) {
-  location.hash = admin ? "admin" : "";
-  location.reload();
-}
-function rewardLabel(r) {
-  const goal=r.count<3?3:10;
-  if(lang==="ru"){
-    const n=goal-r.count;
-    const left=n===1?"остался 1 заказ":n<5?"осталось "+n+" заказа":"осталось "+n+" заказов";
-    const current=r.discount?"Ваша постоянная скидка — "+r.discount+"%. ":"";
-    return `<span class="loyal">${current}${n>0?"До скидки "+(goal===3?5:10)+"% "+left+".":""}${n>0?`<progress aria-label="Выполнено заказов" max="${goal}" value="${r.count}"></progress>`:""}</span>`;
-  }
-  return `<span class="loyal">${tr("Моя скидка")} · ${r.discount}% · ${tr("Выполнено")} ${r.count}${r.count<10?"/"+goal+" → "+(goal===3?5:10)+"%":""}<progress aria-label="${tr("Выполнено")}" max="${goal}" value="${Math.min(goal,r.count)}"></progress></span>`;
-}
-function review(n) {
-  popup(
-    "<h2>" +
-      tr("Заказ №") +
-      n +
-      `</h2><label>${tr("Оценка")}<select id="stars">` +
-      [5, 4, 3, 2, 1].map((x) => "<option>" + x + "</option>").join("") +
-      `</select></label><textarea maxlength="500" id="note" placeholder="${tr("Как всё прошло?")}" style="height:130px"></textarea><button class="red" id="publish">${tr("Отправить отзыв")}</button>`,
-  );
-  $("publish").onclick = async () => {
-    await api("orders/" + n + "/feedback/new", {
-      rating: +$("stars").value,
-      text: $("note").value,
-    });
-    await orders();
-  };
-}
 let book,
   stockPage = "stock";
 function costPlan(cart, b) {
@@ -4945,6 +4241,715 @@ function expenseEdit() {
   };
 }
 
+let includeFood = "",
+  excludeFood = "";
+function foodFilters() {
+  return `<details class="foodfilter" ${includeFood || excludeFood ? "open" : ""}><summary>${tr("Ингредиенты")}</summary>
+    <div class="foodinputs"><label>${tr("Содержит")}<input type="search" placeholder="${lang==="ru"?"Например, грибы":""}" id="includeFood" value="${esc(includeFood)}" oninput="includeFood=this.value;filterMenu()"></label>
+    <label>${tr("Исключить")}<input type="search" placeholder="${lang==="ru"?"Например, чили":""}" id="excludeFood" value="${esc(excludeFood)}" oninput="excludeFood=this.value;filterMenu()"></label></div>
+    <small>${tr("По описанию блюд")} · ${tr("Уточните состав в заведении")}</small>
+    <button onclick="includeFood=excludeFood=$('findDish').value='';shop()">${tr("Сбросить")}</button></details>`;
+}
+function matchesDish(card, text) {
+  const words = (s) =>
+    s
+      .toLowerCase()
+      .split(/[\s,]+/)
+      .filter(Boolean);
+  const food = card.querySelector("p").textContent.toLowerCase();
+  const full = card.querySelector("h3").textContent.toLowerCase().replaceAll("\u00a0"," ") + " " + food;
+  return (
+    words(text).every((w) => full.includes(w)) &&
+    words(includeFood).every((w) => food.includes(w)) &&
+    !words(excludeFood).some((w) => food.includes(w))
+  );
+}
+function available(k) {
+  if (!/^\d+(?:\+|:(25|30|35):[01]:\d{1,2}:\d{1,3}(?::[01]:\d+)?)?$/.test(k))
+    return false;
+  const i = item(k),
+    [id, , , plus, minus, , second] = k.split(":");
+  if (
+    !i ||
+    i.hidden ||
+    (i.category !== "Пицца" && k !== String(i.id)) ||
+    plus >= 16 ||
+    minus >= 2 ** composition(i).length
+  )
+    return false;
+  if (!+second) return true;
+  const other = item(second);
+  return other?.category === "Пицца" && !other.hidden && other !== i && !+minus;
+}
+const tg = window.Telegram?.WebApp,
+  demo = !!window.seed,
+  staff =
+    location.pathname === "/admin" || (demo && location.hash === "#admin");
+const languages = ["ru", "en", "uk", "it", "ka"];
+const preference =
+  localStorage.language || tg?.initDataUnsafe?.user?.language_code || "ru";
+let lang = staff || !languages.includes(preference) ? "ru" : preference;
+function tr(value) {
+  if(lang==="ru" && Object.hasOwn(russianCopy,value))return russianCopy[value];
+  return Object.hasOwn(translations, value)
+    ? (translations[value]?.[languages.indexOf(lang) - 1] ?? value)
+    : value;
+}
+tg?.ready();
+tg?.expand();
+const uid = () =>
+  Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) =>
+    b.toString(16).padStart(2, "0"),
+  ).join("");
+const session = (localStorage.session ||= uid());
+const states = [
+  "Новый",
+  "Принят",
+  "Готовится",
+  "Готов",
+  "В пути",
+  "Выполнен",
+  "Отменён",
+];
+let c,
+  cat = "Все",
+  cart = JSON.parse(localStorage.cart || "{}"),
+  fav = JSON.parse(localStorage.fav || "[]"),
+  key = "",
+  timer,
+  request = uid();
+const amountFormat = new Intl.NumberFormat(lang, {maximumFractionDigits:2,minimumFractionDigits:2});
+function formatAmount(value){
+  if(lang!=="ru")return Number(value.toFixed(2));
+  return Number.isInteger(value)?String(value):amountFormat.format(value);
+}
+const money = v=>formatAmount(v)+" "+esc(c.currency);
+const heartIcon = `<svg class="heartIcon" width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 21C10 19.2 2 13.6 2 8.2A5.4 5.4 0 0 1 12 5.4A5.4 5.4 0 0 1 22 8.2C22 13.6 14 19.2 12 21Z" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/></svg>`;
+const item = (k) => c.items.find((i) => i.id === parseInt(k));
+function imageFor(i) {
+  const id = i.photo || i.id;
+  return window.photos?.[id] || "/static/" + id + ".webp";
+}
+const photo = (i) =>
+  `<img loading="lazy" decoding="async" alt="${esc(dishName(i))}" data-dish="${i.id}" onclick="detail(${i.id})" onerror="this.hidden=true">`;
+function message(s) {
+  if (modal.open) {
+    $("err").textContent = s;
+    return;
+  }
+  toast.textContent = s;
+  clearTimeout(timer);
+  timer = setTimeout(() => (toast.textContent = ""), 2600);
+}
+function popup(html) {
+  modal.innerHTML =
+    '<button class="close" onclick="modal.close()">✕</button>' +
+    html +
+    '<p id="err" class="error"></p>';
+  if (!modal.open) modal.showModal();
+  modal.scrollTop = 0;
+}
+async function api(path, body, method) {
+  if (demo) {
+    let list = JSON.parse(localStorage.demoOrders || "[]");
+    if (path === "couriers")
+      return [
+        { id: 1, name: "Марко" },
+        { id: 2, name: "Лука" },
+        { id: 3, name: "Анна" },
+      ];
+    if (path.startsWith("dispatch/")) {
+      const order = list.find((o) => o.id == path.split("/")[1]);
+      if (
+        !order ||
+        order.status >= 5 ||
+        !order.delivery ||
+        (order.courier || 0) !== body.previous
+      )
+        throw Error("Обновите список");
+      order.courier = body.courier;
+      localStorage.demoOrders = JSON.stringify(list);
+      return true;
+    }
+    if (path === "menu") {
+      if (body) localStorage.demoConfig = JSON.stringify(body);
+      const saved = JSON.parse(localStorage.demoConfig || "null");
+      if (
+        saved &&
+        saved.items.length === 6 &&
+        saved.items.every(
+          (v, j) => v.id === j + 1 && v.name === window.seed.items[j].name,
+        )
+      ) {
+        saved.items.push(...window.seed.items.slice(6));
+        localStorage.demoConfig = JSON.stringify(saved);
+      }
+      return saved || window.seed;
+    }
+    if (path === "pantry") return localPantry(body, list);
+    if (path === "rewards") {
+      const count = list.filter((o) => o.status === 5 && !o.sample).length;
+      return { count, discount: count >= 10 ? 10 : count >= 3 ? 5 : 0 };
+    }
+    if (path.endsWith("/feedback/new")) {
+      list.find((o) => o.id == path.split("/")[1]).review = body;
+      localStorage.demoOrders = JSON.stringify(list);
+      return true;
+    }
+    if (!staff) list = list.filter((o) => !o.sample || body);
+    if (!body) return list;
+    if (path === "orders")
+      list.unshift({
+        ...body,
+        ...costPlan(cart, localPantry(null, list)),
+        id: Math.max(0, ...list.map((o) => o.id)) + 1,
+        status: 0,
+        lines: lines(),
+        fee:
+          body.delivery &&
+          Object.keys(cart).reduce(
+            (a, k) => a + variant(k).price * cart[k],
+            0,
+          ) < c.free
+            ? areaPrice()
+            : 0,
+        total: body.expected,
+        currency: c.currency,
+        created: new Date().toISOString().slice(0, 19).replace("T", " "),
+      });
+    else {
+      const [, id, status] = path.split("/");
+      const row = list.find((o) => o.id == id);
+      const next = row.status === 3 && !row.delivery ? 5 : row.status + 1;
+      if (
+        row.status >= 5 ||
+        (+status !== next && !(+status === 6 && row.status < 3))
+      )
+        throw Error("Статус уже изменён");
+      row.status = +status;
+      if (row.status === 5) row.postedAt = new Date().toISOString();
+    }
+    localStorage.demoOrders = JSON.stringify(list);
+    return list[0].id;
+  }
+  const r = await fetch("/api/" + path, {
+    method: method || (body ? "POST" : "GET"),
+    headers: {
+      "Content-Type": "application/json",
+      "X-Key": staff ? "" : session,
+      "X-Init": staff ? "" : tg?.initData || "",
+      "X-Admin": staff ? key : "",
+    },
+    body: JSON.stringify(body),
+  });
+  const data = await r.json();
+  if (
+    r.status === 403 &&
+    staff &&
+    key &&
+    ["orders", "me", "records", "pantry", "manage", "couriers"].includes(path)
+  ) {
+    key = "";
+    generation++;
+    modal.close();
+    root.innerHTML =
+      '<p>Доступ закрыт. Проверьте ключ.</p><button onclick="location.reload()">Вернуться ко входу</button>';
+  }
+  if (path === "orders" && body && r.status === 409) {
+    const conflict = new Error("Order conflict");
+    conflict.status = 409;
+    throw conflict;
+  }
+  if (!r.ok)
+    throw Error(
+      typeof data.detail === "string" ? data.detail : "Проверьте поля формы",
+    );
+  return data;
+}
+window.onunhandledrejection = (e) => message(e.reason.message);
+function count() {
+  if($("quickBag"))$("quickBag").textContent=tr("Корзина")+" · "+Object.values(cart).reduce((a,b)=>a+b,0);
+  localStorage.cart = JSON.stringify(cart);
+  const dock = $("dock");
+  if (dock) {
+    dock.hidden = !Object.keys(cart).length;
+    dock.innerHTML =
+      tr("Корзина") +
+      " · " +
+      money(
+        Object.keys(cart).reduce((a, k) => a + variant(k).price * cart[k], 0)-comboBase()/10,
+      );
+  }
+  bag.textContent =
+    tr("Корзина") + " · " + Object.values(cart).reduce((a, b) => a + b, 0);
+}
+function add(k, d = 1) {
+  cart[k] = Math.min(50, (cart[k] || 0) + d);
+  if (cart[k] <= 0) delete cart[k];
+  request = uid();
+  count();
+}
+function like(id) {
+  fav = fav.includes(id) ? fav.filter((v) => v !== id) : [...fav, id];
+  localStorage.fav = JSON.stringify(fav);
+  refreshPicks();
+  if (cat === "♡") return shop();
+  const button = $("fav" + id);
+  button.setAttribute("aria-pressed", String(fav.includes(id)));
+}
+let menuObserver;
+function loadDishes() {
+  menuObserver?.disconnect();
+  const images = root.querySelectorAll("img[data-dish]");
+  const load = (img) => {
+    img.src = imageFor(item(img.dataset.dish));
+    img.removeAttribute("data-dish");
+  };
+  if (!window.IntersectionObserver) return images.forEach(load);
+  menuObserver = new IntersectionObserver(
+    (entries) => {
+      for (const entry of entries)
+        if (entry.isIntersecting) {
+          menuObserver.unobserve(entry.target);
+          load(entry.target);
+        }
+    },
+    { rootMargin: "250px 0px" },
+  );
+  images.forEach((img) => menuObserver.observe(img));
+}
+function openMenu(category="Все") {
+  cat=category;
+  includeFood=excludeFood="";
+  if($("findDish"))$("findDish").value="";
+  shop();
+  const menu=$("menu");
+  menu.focus({preventScroll:true});
+  menu.scrollIntoView({block:"start",behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"instant":"smooth"});
+}
+function shop() {
+  shortcuts();
+  $("quickFav")?.setAttribute("aria-pressed", String(cat==="♡"));
+  const installButton=$("installApp");
+  const previousSearch = $("findDish")?.value || "";
+  count();
+  const cats = [
+    "Все",
+    ...new Set(c.items.filter((i) => !i.hidden).map((i) => i.category)),
+    "♡",
+  ];
+  root.innerHTML = `${tableBar()}<div class="hero">${heroPhoto(c) ? `<img fetchpriority="high" src="${heroPhoto(c)}" alt="">` : ""}<small>${esc(c.tagline)}</small><br><small>${esc(tr(c.city).toUpperCase())} · ${c.open}:00 — ${c.close}:00</small><h1>${esc(tr(c.headline))}<br><i>${esc(tr(c.subtitle))}</i></h1><button onclick="info()">${tr("Доставка и адрес")}</button> <button class="story" onclick="story()">${tr("О нас")}</button></div>
+ ${offers()}<div class="menuhead" id="menu" tabindex="-1"><h2>${tr("Меню")}</h2><input type="search" id="findDish" placeholder="${tr("Поиск по меню")}" oninput="filterMenu()"></div>
+ ${foodFilters()}<details class="foodfilter" id="personal" hidden><summary>${tr("Для вас")}</summary><div id="pickList"></div></details><nav>${cats.map((v, j) => `<button data-cat="${j}" class="${v === cat ? "on" : ""}">${v==="♡"?heartIcon+" "+esc(tr("Избранное")):esc(tr(v))}</button>`).join("")}</nav>
+ <section>${c.items
+   .filter(
+     (i) =>
+       !i.hidden &&
+       (cat === "Все" ||
+         i.category === cat ||
+         (cat === "♡" && fav.includes(i.id))),
+   )
+   .map(
+     (i) =>
+       `<article>${photo(i)}<button class="fav" id="fav${i.id}" aria-label="${tr("Избранное")} · ${esc(dishName(i))}" aria-pressed="${fav.includes(i.id)}" onclick="like(${i.id})">${heartIcon}</button><div><h3 class="${dishName(i).split(/\s+/).some(w=>w.length>=11)?"longDish":""}">${esc(displayTitle(dishName(i)))}${dishName(i)!==i.name?`<small class="originalName">${esc(i.name)}</small>`:""}</h3><p>${esc(tr(i.description))}</p></div><footer><b>${money(i.price)}</b><button class="red" onclick="detail(${i.id})">+ ${tr(i.category === "Пицца" ? "Выбрать" : "Добавить")}</button></footer></article>`,
+   )
+   .join("")}</section><p id="nothing" hidden>${tr("Здесь пока пусто")}</p>`;
+  if(installButton)document.querySelector(".hero").append(installButton);
+  $("findDish").value = previousSearch;
+  filterMenu();
+  loadDishes();
+  document.querySelectorAll("[data-cat]").forEach(
+    (b) =>
+      (b.onclick = () => {
+        cat = cats[b.dataset.cat];
+        shop();
+      }),
+  );
+}
+function info() {
+  popup(
+    `<h2>${esc(c.name)}</h2>${esc(tr(c.city))} · ${esc(tr(c.address))}<p>${c.open}:00 — ${c.close}:00</p>${c.delivery ? tr("Доставка") + (demo&&lang==="ru"?" от ":" ") + money(c.fee) + " " + (lang==="ru"?"· минимальный заказ":tr("при заказе от")) + " " + money(c.minimum) + ". " + tr("Бесплатно от") + " " + money(c.free) : tr("Только самовывоз")}<p>${c.promo ? tr("Скидка") + " " + c.percent + "% " + tr("по коду") + " " + esc(c.promo) : ""}</p>`,
+  );
+  if(demo&&c.delivery){$("err").insertAdjacentHTML("beforebegin",zonePicker());bindZones();}
+}
+function detail(id) {
+  rememberDish(id);
+  const i = item(id),
+    pizza = i.category === "Пицца";
+  const choice = (group, v, text, active = false) =>
+    '<label><input type="radio" name="' +
+    group +
+    '" value="' +
+    v +
+    '" ' +
+    (active ? "checked" : "") +
+    "><span>" +
+    esc(text) +
+    "</span></label>";
+  popup(`<div class="dishPreview"><img class="dish" src="${imageFor(i)}" alt=""><img class="dish" id="halfPhoto" alt="" hidden></div><h2>${esc(displayTitle(dishName(i)))}</h2><p>${esc(tr(i.description))}</p>
+ <div id="facts"></div><form id="options">${
+   pizza
+     ? `<label class="halfLabel">${tr("Две половинки")}<select name="half" id="half"><option value="0">${tr("Один вкус")}</option>${c.items
+         .filter((x) => x.category === "Пицца" && !x.hidden && x.id !== id)
+         .map((x) => `<option value="${x.id}">${esc(dishName(x))}</option>`)
+         .join("")}</select></label><p id="halfText" hidden></p>
+ <h4>${tr("Размер")}</h4><div class="pick">${[25, 30, 35].map((v) => choice("diameter", v, v + " " + tr("см"), v === 30)).join("")}</div>
+ <h4>${tr("Тесто")}</h4><div class="pick">${choice("dough", 0, tr("Классическое"), true)}${choice("dough", 1, tr("Тонкое"))}</div>
+ <h4>${tr("Бортик")}</h4><div class="pick">${choice("crust", 0, tr("Обычный"), true)}${choice("crust", 1, tr("Сырный") + " +4 " + c.currency)}</div>
+ <h4>${lang==="ru"?"Дополнительные ингредиенты":tr("Добавить")}</h4><div class="addons">${toppings()
+   .map(
+     ([title, cost], j) =>
+       `<label><input type="checkbox" name="plus" value="${1 << j}">${esc(tr(title))} +${money(cost)}</label>`,
+   )
+   .join("")}</div>
+ <details id="removeBox"><summary>${tr("Убрать ингредиенты")}</summary>${composition(
+   i,
+ )
+   .map(
+     (title, j) =>
+       `<label><input type="checkbox" name="minus" value="${1 << j}"> ${esc(title)}</label>`,
+   )
+   .join("")}</details>`
+     : ""
+ }
+ <div class="purchase"><button type="button" id="less">−</button><b id="qty">1</b><button type="button" id="more">+</button><button class="red" id="buy"></button></div></form>`);
+  const form = $("options");
+  let qty = 1,
+    code;
+  function refresh(delta = 0) {
+    const data = new FormData(form),
+      mask = (n) => data.getAll(n).reduce((a, b) => a | Number(b), 0);
+    const half = Number(data.get("half"));
+    if (pizza) {
+      $("removeBox").hidden = !!half;
+      $("halfPhoto").hidden = $("halfText").hidden = !half;
+      if (half) {
+        $("halfPhoto").src = imageFor(item(half));
+        $("halfText").textContent =
+          tr(item(half).description) + " · " + tr("Добавки на обе половинки");
+      }
+    }
+    code = pizza
+      ? [
+          id,
+          data.get("diameter"),
+          data.get("dough"),
+          mask("plus"),
+          half ? 0 : mask("minus"),
+        ].join(":")
+      : String(id);
+    if (pizza && (half || +data.get("crust")))
+      code += ":" + data.get("crust") + ":" + half;
+    $("facts").innerHTML = facts(code);
+    if (code === id + ":30:0:0:0") code = String(id);
+    qty = Math.min(50, Math.max(1, qty + delta));
+    $("qty").textContent = qty;
+    $("buy").innerHTML =
+      tr("В корзину") + " · " + money(qty * variant(code).price);
+  }
+  $("less").onclick = () => refresh(-1);
+  $("more").onclick = () => refresh(1);
+  form.onchange = () => refresh();
+  form.onsubmit = (e) => {
+    e.preventDefault();
+    if ((cart[code] || 0) + qty > 50) return message("Максимум 50");
+    add(code, qty);
+    modal.close();
+    if (!matchMedia("(prefers-reduced-motion: reduce)").matches)
+      for (const el of [bag, $("dock")])
+        el?.animate([{ scale: "1" }, { scale: "1.09" }, { scale: "1" }], {
+          duration: 380,
+        });
+    message(tr("В корзине"));
+  };
+  refresh();
+}
+function theme() {
+  document.body.classList.toggle("night");
+  localStorage.night = document.body.classList.contains("night") ? "1" : "0";
+}
+function filterMenu() {
+  refreshPicks();
+  const text = $("findDish").value.trim().toLocaleLowerCase();
+  let count = 0;
+  for (const card of document.querySelectorAll("section article")) {
+    card.hidden = !matchesDish(card, text);
+    if (!card.hidden) count++;
+  }
+  $("nothing").hidden = !!count;
+  if(!count&&lang==="ru")$("nothing").textContent=cat==="♡"&&!fav.length?"В избранном пока пусто. Нажмите на сердечко у блюда, чтобы сохранить его.":"Ничего не нашли. Попробуйте изменить запрос или сбросить фильтры.";
+}
+async function update(n, s) {
+  await api("orders/" + n + "/" + s, {});
+  orders();
+}
+async function orders(background=false) {
+  const previousView=$("tracking");
+  if (staff) return refreshStaff();
+  const list = await api("orders");
+  let html = `<h2 id="tracking">${tr("Заказы")}</h2><small id="checkedAt"></small> <button onclick="orders()">${tr("Обновить")}</button>`;
+
+  html += "<p>" + rewardLabel(await api("rewards")) + "</p>";
+  for (const o of list) {
+    const next = o.status === 3 && !o.delivery ? 5 : o.status + 1;
+    const actions =
+      staff && o.status < 5
+        ? [next, ...(o.status < 3 ? [6] : [])]
+        : o.status === 0
+          ? [6]
+          : [];
+    html += `<hr><b>№${o.id} · ${tr(states[o.status])} · ${formatAmount(o.total)} ${esc(o.currency)}</b>${trail(o)}<p>${esc(lang==="ru"?new Date(o.created.replace(" ","T")+"Z").toLocaleString("ru-RU",{timeZone:c.timezone,dateStyle:"medium",timeStyle:"short"}):o.created)}</p>${esc(o.lines.join(", "))}<p>${esc(methodText(o))} · ${esc(o.slot?.replace("T"," ") || tr("Как можно скорее"))} · ${o.card ? tr("Карта") : tr("Наличные")}</p>${esc(o.name + " " + o.phone + " " + o.comment)}<div class="row">${actions.map((s) => `<button onclick="update(${o.id},${s})">${s === 6 ? tr("Отменить") : states[s]}</button>`).join("")}${staff ? "" : `<button id="repeat${o.id}">${tr("Повторить")}</button>`}</div>`;
+    if (o.review)
+      html +=
+        "<p>★ " + o.review.rating + " / 5 · " + esc(o.review.text) + "</p>";
+    else if (!staff && o.status === 5)
+      html += `<button onclick="review(${o.id})">${tr("Оценить заказ")}</button>`;
+  }
+  if (staff) root.innerHTML = html;
+  else {
+    if(background&&(!modal.open||!previousView||previousView!==$("tracking")))return;
+    const checked = tr("Обновлено")+" · "+new Date().toLocaleTimeString(lang);
+    if(background && previousView.lastContent === html){
+      $("checkedAt").textContent = checked;
+      $("err").textContent = "";
+      return;
+    }
+    const scroll=modal.scrollTop;
+    popup(html + (list.length ? "" : `<p>${tr("Пока нет заказов")}</p>`));
+    $("tracking").lastContent = html;
+    $("checkedAt").textContent = checked;
+    if(background)modal.scrollTop=scroll;
+    for (const o of list)
+      $("repeat" + o.id).onclick = () => {
+        if (Object.keys(o.cart).some((k) => !available(k)))
+          return message(tr("Товар больше недоступен"));
+        const merged = mergeOrder(cart, o.cart);
+        if (!merged) return message(tr("До 50 порций одного блюда"));
+        cart = merged;
+        request = uid();
+        count();
+        basket();
+      };
+  }
+}
+async function openSettings() {
+  c = await ownerProfile();
+  settings();
+}
+function settings() {
+  const labels = {
+    name: "Заведение",
+    city: "Город",
+    address: "Адрес",
+    headline: "Заголовок",
+    subtitle: "Вторая строка",
+    currency: "Валюта",
+    timezone: "Часовой пояс",
+    open: "Открытие",
+    close: "Закрытие",
+    fee: "Доставка",
+    free: "Бесплатно от",
+    minimum: "Минимум для доставки",
+    promo: "Промокод",
+    percent: "Скидка, %",
+    pickup: "Самовывоз",
+    delivery: "Доставка",
+    extra: "Добавка",
+    surcharge: "Доплата",
+    category: "Категория",
+    description: "Описание",
+    price: "Цена",
+    hidden: "Скрыть",
+  };
+  function fields(obj, prefix) {
+    return Object.keys(obj)
+      .filter((k) => Object.hasOwn(labels, k))
+      .map((k) => {
+        const v = obj[k],
+          type =
+            typeof v === "boolean"
+              ? "checkbox"
+              : typeof v === "number"
+                ? "number"
+                : "text";
+        return `<label>${labels[k]} <input id="${prefix + k}" type="${type}" value="${esc(v)}" ${v === true ? "checked" : ""}></label>`;
+      })
+      .join("");
+  }
+  popup(
+    "<h2>Настройки</h2><details><summary>Заведение и доставка</summary>" +
+      fields(c, "base") +
+      "</details><hr>" +
+      c.items
+        .map(
+          (i) =>
+            `<details><summary>${esc(i.name)} · ${money(i.price)}</summary>${fields({ hidden: false, ...i }, i.id)}</details>`,
+        )
+        .join("") +
+      '<hr><button onclick="save()">Сохранить</button> <button onclick="newItem()">Новый товар</button>',
+  );
+}
+function newItem() {
+  c.items.push({
+    id: Math.max(0, ...c.items.map((i) => i.id)) + 1,
+    name: "Новый товар",
+    price: 1,
+    category: "Пицца",
+    description: "",
+    hidden: true,
+  });
+  settings();
+}
+async function save() {
+  const copy = structuredClone(c);
+  function read(obj, prefix) {
+    for (const k of Object.keys(obj)) {
+      const input = $(prefix + k);
+      if (input)
+        obj[k] =
+          input.type === "checkbox"
+            ? input.checked
+            : input.type === "number"
+              ? Number(input.value)
+              : input.value;
+    }
+  }
+  read(copy, "base");
+  for (const i of copy.items) {
+    i.hidden = false;
+    read(i, i.id);
+  }
+  c = await api("menu", copy, "PUT");
+  paintBrand(c);
+  modal.close();
+  message("Сохранено");
+}
+async function start() {
+  c = { ...defaults, ...(await api("menu")) };
+  if (
+    !staff &&
+    !localStorage.language &&
+    !tg?.initDataUnsafe?.user?.language_code
+  )
+    lang = c.language;
+  paintBrand(c);
+  const home=$("brandHome");
+  home.setAttribute("aria-label",c.name+" · "+tr("Меню"));
+  if(staff){
+    const target=new URL(location.href);
+    target.hash="menu";
+    if(!demo)target.pathname="/";
+    home.href=target.href;
+    if(demo)home.onclick=e=>{
+      e.preventDefault();
+      location.hash="menu";
+      location.reload();
+    };
+  }else{
+    home.onclick=e=>{e.preventDefault();openMenu()};
+  }
+  if (!staff) {
+    document.documentElement.lang = lang;
+    document.querySelector("header button").textContent = tr("Заказы");
+    const select = document.createElement("select");
+    select.className = "language";
+    select.setAttribute("aria-label", "Language");
+    for (const code of languages)
+      select.add(new Option(code.toUpperCase(), code));
+    select.value = lang;
+    select.onchange = () => {
+      localStorage.language = select.value;
+      location.reload();
+    };
+    document.querySelector("header").after(select);
+    select.insertAdjacentHTML(
+      "afterend",
+      '<button id="theme" aria-label="Theme" onclick="theme()">◐</button>',
+    );
+    if (localStorage.night === "1") document.body.classList.add("night");
+    root.insertAdjacentHTML(
+      "afterend",
+      '<button id="dock" class="red" hidden onclick="basket()"></button>',
+    );
+  }
+  if (staff) {
+    if (!demo) {
+      let lastActive = Date.now();
+      for (const event of ["keydown", "pointerdown", "wheel"])
+        document.addEventListener(event, () => (lastActive = Date.now()), {
+          passive: true,
+        });
+      setInterval(() => {
+        if (key && Date.now() - lastActive >= 15 * 60 * 1000) location.reload();
+      }, 15000);
+      window.addEventListener("pageshow", (event) => {
+        if (event.persisted) location.reload();
+      });
+    }
+    bag.hidden = true;
+    document.querySelector("header button").hidden = true;
+    document.body.classList.add("management");
+    if (localStorage.night === "1") document.body.classList.add("night");
+    document
+      .querySelector("header")
+      .insertAdjacentHTML(
+        "beforeend",
+        '<button id="theme" aria-label="Theme" onclick="theme()">◐</button>',
+      );
+    if (demo) return orders();
+    root.innerHTML =
+      '<h2>Управление</h2><input id="pass" type="password" autocomplete="off" placeholder="Личный ключ"><button onclick="login()">Войти</button>';
+  } else {
+    for (const k of Object.keys(cart)) if (!available(k)) delete cart[k];
+    shop();
+    const toolbar=document.createElement("div");
+    toolbar.className="storeTools";
+    root.before(toolbar);
+    if(demo)toolbar.innerHTML=`<span class="versionLabel">${lang==="ru"?"Демо":"Demo"} · v14.8</span><div class="demo"><button onclick="switchMode(true)">${tr("Управление")}</button></div>`;
+    const language=document.querySelector(".language");
+    toolbar.append($("theme"),language);
+    if(location.hash==="#menu"){
+      history.replaceState(null,"",location.pathname+location.search);
+      requestAnimationFrame(()=>openMenu());
+    }
+    if(lang==="ru"){
+      language.setAttribute("aria-label","Язык меню");
+      $("theme").setAttribute("aria-label","Сменить тему");
+    }
+  }
+}
+
+function switchMode(admin) {
+  location.hash = admin ? "admin" : "";
+  location.reload();
+}
+function rewardLabel(r) {
+  const goal=r.count<3?3:10;
+  if(lang==="ru"){
+    const n=goal-r.count;
+    const left=n===1?"остался 1 заказ":n<5?"осталось "+n+" заказа":"осталось "+n+" заказов";
+    const current=r.discount?"Ваша постоянная скидка — "+r.discount+"%. ":"";
+    return `<span class="loyal">${current}${n>0?"До скидки "+(goal===3?5:10)+"% "+left+".":""}${n>0?`<progress aria-label="Выполнено заказов" max="${goal}" value="${r.count}"></progress>`:""}</span>`;
+  }
+  return `<span class="loyal">${tr("Моя скидка")} · ${r.discount}% · ${tr("Выполнено")} ${r.count}${r.count<10?"/"+goal+" → "+(goal===3?5:10)+"%":""}<progress aria-label="${tr("Выполнено")}" max="${goal}" value="${Math.min(goal,r.count)}"></progress></span>`;
+}
+function review(n) {
+  popup(
+    "<h2>" +
+      tr("Заказ №") +
+      n +
+      `</h2><label>${tr("Оценка")}<select id="stars">` +
+      [5, 4, 3, 2, 1].map((x) => "<option>" + x + "</option>").join("") +
+      `</select></label><textarea maxlength="500" id="note" placeholder="${tr("Как всё прошло?")}" style="height:130px"></textarea><button class="red" id="publish">${tr("Отправить отзыв")}</button>`,
+  );
+  $("publish").onclick = async () => {
+    await api("orders/" + n + "/feedback/new", {
+      rating: +$("stars").value,
+      text: $("note").value,
+    });
+    await orders();
+  };
+}
 function samples() {
   const list = JSON.parse(localStorage.demoOrders || "[]").filter(
     (o) => !o.sample,

@@ -1,4 +1,6 @@
 from . import pantry, protection
+from .pricing import Order, quote
+from .validation import check
 import hashlib, hmac, json, os, re, secrets, sqlite3, time
 from contextlib import contextmanager
 from datetime import datetime, timedelta
@@ -61,11 +63,6 @@ with connect() as db:
         "INSERT OR IGNORE INTO settings VALUES(1,?)",
         (Path("business.json").read_text(encoding="utf8"),),
     )
-
-
-def check(condition, message, code=400):
-    if not condition:
-        raise HTTPException(code, message)
 
 
 def identity(key, init):
@@ -271,88 +268,6 @@ def edit(c: dict, x_admin: str = Header("")):
         c["revision"]=current.get("revision",0)+1
         db.execute("UPDATE settings SET value=?", (json.dumps(c),))
     return c
-
-
-class Order(BaseModel):
-    request: str = Field(min_length=8, max_length=80)
-    cart: dict[str, int] = Field(min_length=1, max_length=50)
-    name: str = Field(min_length=1, max_length=80)
-    phone: str = Field(max_length=30)
-    delivery: bool
-    address: str = Field("", max_length=250)
-    comment: str = Field("", max_length=300)
-    promo: str = Field("", max_length=40)
-    slot: str = Field("",max_length=32)
-    card: bool = False
-    expected: float | None = Field(None,ge=0,allow_inf_nan=False)
-
-
-def toppings(c):
-    return [(c["extra"], c["surcharge"]), ("Грибы", 2), ("Маслины", 2), ("Руккола", 3)]
-
-
-def product(c, key):
-    match = re.fullmatch(r"([0-9]+)(?:[+]|:(25|30|35):([01]):([0-9]{1,2}):([0-9]{1,3})(?::([01]):([0-9]+))?)?", key)
-    check(match, "Некорректный товар")
-    code, size, dough, add, remove, crust, second = match.groups()
-    item = next((i for i in c["items"] if str(i["id"]) == code), None)
-    check(item and not item.get("hidden"), "Позиция недоступна")
-    price, name = item["price"], item["name"]
-    if item["category"] != "Пицца":
-        check(key == code, "Добавка недоступна")
-        return name, price
-    size = int(size or 30)
-    add = int(add or key.endswith("+"))
-    remove = int(remove or 0)
-    ingredients = [v.strip() for v in item["description"].split(",")][:8]
-    check(add < 16 and remove < 2**len(ingredients), "Проверьте состав")
-    if second and second != "0":
-        other = next((v for v in c["items"] if str(v["id"]) == second), None)
-        check(other and other != item and not other.get("hidden") and
-              other["category"] == "Пицца" and not remove, "Проверьте половинки")
-        price = (price + other["price"] + 1) // 2
-        name += " / " + other["name"]
-    price += {25: -min(4,price-1),30:0,35:6}[size]
-    options = [f"{size} см", "тонкое" if dough=="1" else "классическое"]
-    if crust == "1":
-        price += 4
-        options.append("сырный бортик")
-    for j,(title,cost) in enumerate(toppings(c)):
-        if add & (1<<j):
-            price += cost
-            options.append("+ " + title)
-    for j,title in enumerate(ingredients):
-        if remove & (1<<j):
-            options.append("− " + title)
-    return name+" ("+", ".join(options)+")",price
-
-
-def quote(c, o, discount=0):
-    lines, amount = [], 0
-    for key, q in o.cart.items():
-        check(1 <= q <= 50, "Позиция недоступна")
-        name, price = product(c, key)
-        amount += price * q
-        lines.append(f"{name} × {q}")
-    check(c["delivery" if o.delivery else "pickup"], "Способ получения недоступен")
-    check(
-        not o.delivery or amount >= c["minimum"],
-        f'Минимум для доставки {c["minimum"]} {c["currency"]}',
-    )
-    check(
-        not o.promo or o.promo.upper() == c["promo"].upper(), "Промокод недействителен"
-    )
-    fee = c["fee"] if o.delivery and amount < c["free"] else 0
-    menu = {i["id"]:i for i in c["items"] if not i.get("hidden")}
-    paired = 0
-    for a,b,n,m in [(1,6,"Margherita","Limonata"),(2,5,"Diavola","Tiramisù")]:
-        if menu.get(a,{}).get("name")==n and menu.get(b,{}).get("name")==m:
-            paired += min(o.cart.get(str(a),0),o.cart.get(str(b),0))*(menu[a]["price"]+menu[b]["price"])
-    rate = max(discount, c["percent"] if o.promo else 0)
-    saved = max(amount*rate, paired*10)
-    total = (amount*100-saved)/100 + fee
-    check(o.expected is None or total == o.expected, "Цена изменилась. Обновите меню")
-    return dict(discount=rate if amount*rate>=paired*10 else 0, savings=saved/100, lines=lines, total=total, fee=fee, currency=c["currency"])
 
 
 def enqueue(db, target, msg, buttons=None):

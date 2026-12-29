@@ -102,14 +102,17 @@ Use Python 3.12 in a virtual environment and Node.js 20 or newer. For a local se
 ```sh
 python -m pip install -r requirements.txt
 python -m unittest
+node tests/check_scripts.js
 node tests/test_checkout.js
 node tests/test_personal.js
 node tests/test_tracking.js
 ```
 
+The Python suite also runs the storefront pricing code in Node.js and compares it with the server for every menu item, pizza size, dough, topping combination and crust, plus pairs of pizza halves. This test is skipped when Node.js is unavailable.
+
 ## Build the demo
 
-The committed [index.html](index.html) is generated. Edit the sources in `frontend/` and rebuild from the project root. The web build uses the photos in `static/`. The standalone file embeds them.
+The committed [index.html](index.html) is generated. Register new storefront scripts in `frontend/index.html`. The demo builder reads the same script order. Edit the sources in `frontend/` and rebuild from the project root. The web build uses the photos in `static/`. The standalone file embeds them.
 
 ```sh
 python demo.py index.html --web

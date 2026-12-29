@@ -7,7 +7,7 @@ tmp = tempfile.TemporaryDirectory()
 os.environ.update(
     DB=tmp.name + "/test.db", ADMIN_KEY="test", BOT_TOKEN="mock", ADMIN_CHAT="999"
 )
-from backend import server, bot
+from backend import server, bot, pricing
 
 client = TestClient(server.app)
 user = {"X-Key": "a" * 32}
@@ -46,7 +46,7 @@ class Tests(unittest.TestCase):
         gate = Barrier(2)
         def submit():
             gate.wait(timeout=5)
-            return server.place("retry-user", server.Order(**data))
+            return server.place("retry-user", pricing.Order(**data))
         with ThreadPoolExecutor(max_workers=2) as pool:
             jobs = [pool.submit(submit) for _ in range(2)]
             ids = [job.result(timeout=15) for job in jobs]
@@ -201,13 +201,13 @@ class BotLanguage(unittest.TestCase):
 class Pizza(unittest.TestCase):
     def test_variants(self):
         c=server.menu()
-        name,price=server.product(c,"1:35:1:3:4")
+        name,price=pricing.product(c,"1:35:1:3:4")
         self.assertEqual(price,33)
         self.assertIn("− свежий базилик",name)
-        self.assertEqual(server.product(c,"1+")[1],25)
+        self.assertEqual(pricing.product(c,"1+")[1],25)
         for key in ("1:35:0:16:0","1:25:1:0:8","5:30:0:1:0","1:45:0:0:0"):
             with self.assertRaises(server.HTTPException):
-                server.product(c,key)
+                pricing.product(c,key)
 
     def test_custom_bot_order(self):
         state={}
@@ -220,7 +220,7 @@ class Pizza(unittest.TestCase):
         run(dict(options)["В корзину"])
         run("add:1")
         self.assertEqual(state["cart"],{"1:35:1:1:0":1,"1":1})
-        self.assertEqual(server.quote(server.menu(),server.Order(**{**data,"cart":state["cart"],"promo":"","expected":58}))["total"],58)
+        self.assertEqual(pricing.quote(server.menu(),pricing.Order(**{**data,"cart":state["cart"],"promo":"","expected":58}))["total"],58)
         run("del:1:35:1:1:0")
         self.assertEqual(state["cart"],{"1":1})
 
@@ -388,7 +388,7 @@ class PizzaTests(unittest.TestCase):
     def test_halves_price_and_stock(self):
         c = server.menu()
         key = "1:30:0:0:0:1:2"
-        name, price = server.product(c, key)
+        name, price = pricing.product(c, key)
         self.assertIn("Diavola", name)
         self.assertEqual(price, 28)
         with server.connect() as db:
@@ -396,27 +396,27 @@ class PizzaTests(unittest.TestCase):
         self.assertGreater(cost, 0)
         self.assertEqual(usage["Моцарелла"], 105)
         self.assertEqual(usage["Тесто"], 250)
-        self.assertEqual(server.product(c, "1:35:1:2:0:1:2")[1], 36)
+        self.assertEqual(pricing.product(c, "1:35:1:2:0:1:2")[1], 36)
         for invalid in ["1:30:0:0:0:1:1", "1:30:0:0:0:1:5", "1:30:0:0:1:1:2"]:
             with self.assertRaises(server.HTTPException):
-                server.product(c, invalid)
+                pricing.product(c, invalid)
 
 
 class OffersTests(unittest.TestCase):
     def test_best_discount_only(self):
         c = server.menu()
-        order = server.Order(**{**data, "expected":None, "cart":{"1":1,"6":1}, "promo":""})
-        self.assertEqual(server.quote(c,order,5)["total"],32)
+        order = pricing.Order(**{**data, "expected":None, "cart":{"1":1,"6":1}, "promo":""})
+        self.assertEqual(pricing.quote(c,order,5)["total"],32)
         order.cart["5"] = 1
-        self.assertEqual(server.quote(c,order,5)["total"],44)
+        self.assertEqual(pricing.quote(c,order,5)["total"],44)
         order.promo = c["promo"]
-        self.assertEqual(server.quote(c,order,5)["total"],42.8)
+        self.assertEqual(pricing.quote(c,order,5)["total"],42.8)
         order.promo = ""
-        self.assertEqual(server.quote(c,order,10)["total"],42.8)
+        self.assertEqual(pricing.quote(c,order,10)["total"],42.8)
 
     def test_pairs_and_custom_pizzas(self):
         c = server.menu()
-        order = server.Order(**{**data, "expected":None, "cart":{"2":2,"5":1,"1":1,"6":1}, "promo":""})
-        self.assertEqual(server.quote(c,order)["savings"],6.7)
+        order = pricing.Order(**{**data, "expected":None, "cart":{"2":2,"5":1,"1":1,"6":1}, "promo":""})
+        self.assertEqual(pricing.quote(c,order)["savings"],6.7)
         order.cart={"1:35:0:0:0":1,"6":1}
-        self.assertEqual(server.quote(c,order)["savings"],0)
+        self.assertEqual(pricing.quote(c,order)["savings"],0)

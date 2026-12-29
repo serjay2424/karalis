@@ -1,7 +1,7 @@
 // Exercise the checkout handlers with a minimal DOM. Run with node test_checkout.js.
 const assert = require("node:assert/strict");
 const vm = require("node:vm");
-const src = require("node:fs").readFileSync(__dirname+"/../frontend/app.js","utf8");
+const read = name => require("node:fs").readFileSync(__dirname+"/../frontend/"+name+".js","utf8");
 async function checkout(method, demo, conflict=false) {
   const nodes = {}, sent = [];
   const fields = {};
@@ -29,9 +29,10 @@ async function checkout(method, demo, conflict=false) {
     FormData:class { *[Symbol.iterator]() {for(const [k,v] of Object.entries(fields)) yield [k,v.value]} },
     api:async (path,data)=>{sent.push(data);return 123}
   });
-  vm.runInContext(src.slice(src.indexOf("const $ ="),src.indexOf("const uid =")).replace(/const \$ = .*\n  esc =/,"const esc =")+
-    src.slice(src.indexOf("function renderBasket"),src.indexOf("async function update("))+
-    "renderBasket({discount:0})",ctx);
+  ctx.document.getElementById = $;
+  vm.runInContext(read("dom"),ctx);
+  vm.runInContext(read("checkout"),ctx);
+  vm.runInContext("renderBasket({discount:0})",ctx);
   const submit = ()=>$("pay").onsubmit({preventDefault(){}});
   assert.equal($("stepMeter").value,1);
   $("continueOrder").onclick();
