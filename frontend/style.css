@@ -1390,7 +1390,6 @@ dialog:has(#languageList){max-width:min(94vw,380px)}
   color:inherit;
   text-decoration:none;
   border-radius:10px;
-  -webkit-tap-highlight-color:#b84c2522;
 }
 #brandHome :is(svg,img){flex:none}
 #brandHome:focus-visible{outline:3px solid #198dba;outline-offset:4px}
@@ -1523,3 +1522,56 @@ dialog .basketLine {
 .bookingCard {border:1px solid #8886;padding:14px;margin:12px 0;border-radius:16px;overflow-wrap:anywhere}
 .bookingCard input,#bookTable input,#bookTable select,#issueCode input,#issueCode select {display:block;width:100%;margin:6px 0 14px}
 #codePhone[hidden] {display:none}
+
+/* Draw press feedback inside the control, including circular icon buttons. */
+:is(button, a[href], summary, .pick label, [role="button"]) {
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+:is(button:enabled, a[href], summary, [role="button"]):active,
+.pick label:active span {
+  filter: brightness(.84);
+}
+:is(button, a[href], summary, [role="button"]):focus-visible {
+  outline: 3px solid #198dba;
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  button:enabled:active, .pick label:active span { scale: .96 }
+  #brandHome.arrive :is(svg, img), .launch :is(svg, img) {
+    animation: sunrise .52s cubic-bezier(.2,.75,.3,1) both;
+  }
+  #brandHome.arrive strong, .launch strong {
+    animation: wordmark .4s .08s ease-out both;
+  }
+  .launch {
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    display: grid;
+    place-items: center;
+    align-content: center;
+    gap: 10px;
+    padding: 6vw;
+    pointer-events: none;
+    color: var(--accent, #b62c15);
+    background: #fbf7ee;
+    animation: launchFade .85s ease-in-out forwards;
+  }
+  .night .launch { background: #101e19 }
+  .launch :is(svg, img) { width: 76px; height: 76px; object-fit: contain }
+  .launch strong { margin: 0; text-align: center; overflow-wrap: anywhere; color: inherit }
+  .night .launch strong { color: #ff9975 }
+}
+@keyframes sunrise {
+  from { opacity: 0; transform: translateY(10px) rotate(-18deg) scale(.8) }
+  to { opacity: 1; transform: none }
+}
+@keyframes wordmark {
+  from { opacity: 0; transform: translateY(6px) }
+  to { opacity: 1; transform: none }
+}
+@keyframes launchFade {
+  0%, 66% { opacity: 1 }
+  100% { opacity: 0; visibility: hidden }
+}

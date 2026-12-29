@@ -639,6 +639,30 @@ async function save() {
   modal.close();
   message("Сохранено");
 }
+function animateBrand(home) {
+  if (!matchMedia("(prefers-reduced-motion: no-preference)").matches ||
+      performance.getEntriesByType("navigation")[0]?.type === "reload" ||
+      location.hash || sessionStorage.brandShown) return;
+  sessionStorage.brandShown = "1";
+  if (!navigator.standalone && !matchMedia("(display-mode: standalone)").matches) {
+    home.classList.add("arrive");
+    return;
+  }
+  const intro = document.createElement("div");
+  intro.className = "launch";
+  intro.setAttribute("aria-hidden", "true");
+  const icon = ($("companyLogo") || home.querySelector("svg")).cloneNode(true);
+  icon.removeAttribute("id");
+  const name = document.createElement("strong");
+  name.textContent = c.name;
+  intro.append(icon, name);
+  intro.onanimationend = event => {
+    if (event.target === intro) intro.remove();
+  };
+  document.body.append(intro);
+  setTimeout(() => intro.remove(), 1100);
+}
+
 async function start() {
   c = { ...defaults, ...(await api(demo && staff ? "manage" : "menu")) };
   if (
@@ -673,6 +697,7 @@ async function start() {
       `<button id="theme" aria-label="${tr("Тёмная тема")}" aria-pressed="${localStorage.night === "1"}" onclick="theme()">◐</button>`,
     );
     if (localStorage.night === "1") document.body.classList.add("night");
+    animateBrand(home);
     root.insertAdjacentHTML(
       "afterend",
       '<button id="dock" class="red" hidden onclick="basket()"></button>',
@@ -711,7 +736,7 @@ async function start() {
     const toolbar=document.createElement("div");
     toolbar.className="storeTools";
     root.before(toolbar);
-    if(demo)toolbar.innerHTML=`<span class="versionLabel">${lang==="ru"?"Демо":"Demo"} · v16.4</span><div class="demo"><button onclick="switchMode(true)">${tr("Управление")}</button></div>`;
+    if(demo)toolbar.innerHTML=`<span class="versionLabel">${lang==="ru"?"Демо":"Demo"} · v16.5</span><div class="demo"><button onclick="switchMode(true)">${tr("Управление")}</button></div>`;
     const language=document.querySelector(".language");
     toolbar.append($("theme"),language);
     if(location.hash==="#menu"){

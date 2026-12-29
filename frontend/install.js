@@ -16,14 +16,17 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
       };
       document.querySelector("header").after(button);
     }
-    notify();
-    reg.addEventListener("updatefound",()=>{
+    function watchUpdate(){
+      notify();
       const worker=reg.installing;
       worker?.addEventListener("statechange",()=>{
         if(worker.state==="installed")setTimeout(notify,0);
       });
-    });
+    }
+    reg.addEventListener("updatefound",watchUpdate);
+    watchUpdate();
     document.addEventListener("visibilitychange",()=>{
+      notify();
       if(!document.hidden)reg.update().catch(()=>{});
     });
   }).catch(()=>{});

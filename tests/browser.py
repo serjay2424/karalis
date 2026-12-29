@@ -56,6 +56,29 @@ def check_width(page):
     assert not overflow, f"Horizontal overflow: {overflow}"
 
 
+def check_launch(browser, url):
+    page = browser.new_page(viewport={"width": 393, "height": 852}, has_touch=True,
+                            is_mobile=True, reduced_motion="no-preference")
+    try:
+        page.add_init_script("""
+          Object.defineProperty(navigator,'standalone',{value:true});
+          document.addEventListener('animationstart', e => {
+            if (e.animationName === 'launchFade') window.sawLaunch = true;
+          });
+        """)
+        page.goto(url)
+        page.wait_for_function("() => window.sawLaunch === true", timeout=5000)
+        expect(page.locator(".launch")).to_have_count(0)
+        page.reload()
+        expect(page.locator(".language")).to_be_visible()
+        expect(page.locator(".launch")).to_have_count(0)
+        page.keyboard.press("Tab")
+        assert page.evaluate("""() => document.activeElement.matches(':focus-visible') &&
+            getComputedStyle(document.activeElement).outlineStyle !== 'none'""")
+    finally:
+        page.close()
+
+
 def check_demo(browser, url, out):
     for lang, width in [("ru", 375), ("en", 390), ("uk", 360), ("it", 440), ("ka", 320)]:
         print(f"Demo: {lang} {width}px", flush=True)
@@ -68,6 +91,9 @@ def check_demo(browser, url, out):
             page.goto(url)
             expect(page.locator(".language")).to_have_text(lang.upper())
             expect(page.locator("#fav1")).to_be_visible()
+            expect(page.locator(".launch, #brandHome.arrive")).to_have_count(0)
+            assert page.locator("#quickFav, #theme, #fav1, .language, #brandHome").evaluate_all(
+                """els => els.every(el => getComputedStyle(el).webkitTapHighlightColor === 'rgba(0, 0, 0, 0)')""")
             expect(page.locator("#theme")).to_have_attribute("aria-pressed", "false")
             expect(page.locator("#findDish")).to_have_attribute("aria-label", page.locator("#findDish").get_attribute("placeholder"))
             page.wait_for_function("""() => {
@@ -334,28 +360,28 @@ def check_app_update(browser, url, demo):
     current = worker.read_text()
     context = browser.new_context(viewport={"width":390, "height":844})
     try:
-        worker.write_text(current.replace("karalis-demo-v16-4","karalis-demo-previous"))
+        worker.write_text(current.replace("karalis-demo-v16-5","karalis-demo-previous"))
         page = context.new_page()
         page.set_default_timeout(15000)
         page.goto(url)
         page.wait_for_function("() => !!navigator.serviceWorker.controller")
         page.locator("#fav1").click()
         expect(page.locator("#fav1")).to_have_attribute("aria-pressed","true")
-        page.locator(".language").click()
-        page.locator('#languageList [lang="ka"]').click()
-        expect(page.locator("html")).to_have_attribute("lang","ka")
-        expect(page.locator(".language")).to_have_text("KA")
         worker.write_text(current)
         page.evaluate("async () => { const reg = await navigator.serviceWorker.ready; await reg.update(); }")
         page.locator("#refreshStore").click()
         page.wait_for_url("**/?v=*")
-        expect(page.locator(".versionLabel")).to_contain_text("v16.4")
-        page.wait_for_function("async () => (await caches.keys()).includes('karalis-demo-v16-4')")
+        expect(page.locator(".versionLabel")).to_contain_text("v16.5")
+        page.wait_for_function("async () => (await caches.keys()).includes('karalis-demo-v16-5')")
+        page.locator(".language").click()
+        page.locator('#languageList [lang="ka"]').click()
+        expect(page.locator("html")).to_have_attribute("lang","ka")
+        expect(page.locator(".language")).to_have_text("KA")
         context.set_offline(True)
         page.reload(wait_until="domcontentloaded")
         expect(page.locator(".language")).to_have_text("KA")
         expect(page.locator("#fav1")).to_have_attribute("aria-pressed","true")
-        expect(page.locator(".versionLabel")).to_contain_text("v16.4")
+        expect(page.locator(".versionLabel")).to_contain_text("v16.5")
     finally:
         worker.write_text(current)
         context.close()
@@ -374,6 +400,7 @@ def run(engine):
         shutil.copytree("static", demo / "static")
         with serve(["http.server", "8764", "--bind", "127.0.0.1", "--directory", str(demo)],
                    "http://127.0.0.1:8764/") as url:
+            check_launch(browser, url)
             check_demo(browser, url, out)
             check_demo_handoff(browser, url, out)
             if engine == 'chromium':

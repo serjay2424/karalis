@@ -1391,7 +1391,6 @@ dialog:has(#languageList){max-width:min(94vw,380px)}
   color:inherit;
   text-decoration:none;
   border-radius:10px;
-  -webkit-tap-highlight-color:#b84c2522;
 }
 #brandHome :is(svg,img){flex:none}
 #brandHome:focus-visible{outline:3px solid #198dba;outline-offset:4px}
@@ -1524,6 +1523,59 @@ dialog .basketLine {
 .bookingCard {border:1px solid #8886;padding:14px;margin:12px 0;border-radius:16px;overflow-wrap:anywhere}
 .bookingCard input,#bookTable input,#bookTable select,#issueCode input,#issueCode select {display:block;width:100%;margin:6px 0 14px}
 #codePhone[hidden] {display:none}
+
+/* Draw press feedback inside the control, including circular icon buttons. */
+:is(button, a[href], summary, .pick label, [role="button"]) {
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+:is(button:enabled, a[href], summary, [role="button"]):active,
+.pick label:active span {
+  filter: brightness(.84);
+}
+:is(button, a[href], summary, [role="button"]):focus-visible {
+  outline: 3px solid #198dba;
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  button:enabled:active, .pick label:active span { scale: .96 }
+  #brandHome.arrive :is(svg, img), .launch :is(svg, img) {
+    animation: sunrise .52s cubic-bezier(.2,.75,.3,1) both;
+  }
+  #brandHome.arrive strong, .launch strong {
+    animation: wordmark .4s .08s ease-out both;
+  }
+  .launch {
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    display: grid;
+    place-items: center;
+    align-content: center;
+    gap: 10px;
+    padding: 6vw;
+    pointer-events: none;
+    color: var(--accent, #b62c15);
+    background: #fbf7ee;
+    animation: launchFade .85s ease-in-out forwards;
+  }
+  .night .launch { background: #101e19 }
+  .launch :is(svg, img) { width: 76px; height: 76px; object-fit: contain }
+  .launch strong { margin: 0; text-align: center; overflow-wrap: anywhere; color: inherit }
+  .night .launch strong { color: #ff9975 }
+}
+@keyframes sunrise {
+  from { opacity: 0; transform: translateY(10px) rotate(-18deg) scale(.8) }
+  to { opacity: 1; transform: none }
+}
+@keyframes wordmark {
+  from { opacity: 0; transform: translateY(6px) }
+  to { opacity: 1; transform: none }
+}
+@keyframes launchFade {
+  0%, 66% { opacity: 1 }
+  100% { opacity: 0; visibility: hidden }
+}
 </style>
 <meta name="theme-color" content="#153c2c">
 <meta name="description" content="Демо пиццерии Karalis в Тбилиси. Соберите пиццу из двух половинок, выберите комбо и проследите за тестовым заказом от кухни до доставки.">
@@ -5733,6 +5785,30 @@ async function save() {
   modal.close();
   message("Сохранено");
 }
+function animateBrand(home) {
+  if (!matchMedia("(prefers-reduced-motion: no-preference)").matches ||
+      performance.getEntriesByType("navigation")[0]?.type === "reload" ||
+      location.hash || sessionStorage.brandShown) return;
+  sessionStorage.brandShown = "1";
+  if (!navigator.standalone && !matchMedia("(display-mode: standalone)").matches) {
+    home.classList.add("arrive");
+    return;
+  }
+  const intro = document.createElement("div");
+  intro.className = "launch";
+  intro.setAttribute("aria-hidden", "true");
+  const icon = ($("companyLogo") || home.querySelector("svg")).cloneNode(true);
+  icon.removeAttribute("id");
+  const name = document.createElement("strong");
+  name.textContent = c.name;
+  intro.append(icon, name);
+  intro.onanimationend = event => {
+    if (event.target === intro) intro.remove();
+  };
+  document.body.append(intro);
+  setTimeout(() => intro.remove(), 1100);
+}
+
 async function start() {
   c = { ...defaults, ...(await api(demo && staff ? "manage" : "menu")) };
   if (
@@ -5767,6 +5843,7 @@ async function start() {
       `<button id="theme" aria-label="${tr("Тёмная тема")}" aria-pressed="${localStorage.night === "1"}" onclick="theme()">◐</button>`,
     );
     if (localStorage.night === "1") document.body.classList.add("night");
+    animateBrand(home);
     root.insertAdjacentHTML(
       "afterend",
       '<button id="dock" class="red" hidden onclick="basket()"></button>',
@@ -5805,7 +5882,7 @@ async function start() {
     const toolbar=document.createElement("div");
     toolbar.className="storeTools";
     root.before(toolbar);
-    if(demo)toolbar.innerHTML=`<span class="versionLabel">${lang==="ru"?"Демо":"Demo"} · v16.4</span><div class="demo"><button onclick="switchMode(true)">${tr("Управление")}</button></div>`;
+    if(demo)toolbar.innerHTML=`<span class="versionLabel">${lang==="ru"?"Демо":"Demo"} · v16.5</span><div class="demo"><button onclick="switchMode(true)">${tr("Управление")}</button></div>`;
     const language=document.querySelector(".language");
     toolbar.append($("theme"),language);
     if(location.hash==="#menu"){
@@ -6372,14 +6449,17 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
       };
       document.querySelector("header").after(button);
     }
-    notify();
-    reg.addEventListener("updatefound",()=>{
+    function watchUpdate(){
+      notify();
       const worker=reg.installing;
       worker?.addEventListener("statechange",()=>{
         if(worker.state==="installed")setTimeout(notify,0);
       });
-    });
+    }
+    reg.addEventListener("updatefound",watchUpdate);
+    watchUpdate();
     document.addEventListener("visibilitychange",()=>{
+      notify();
       if(!document.hidden)reg.update().catch(()=>{});
     });
   }).catch(()=>{});

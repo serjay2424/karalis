@@ -1,5 +1,11 @@
 # Karalis releases
 
+## v16.5 · Launch and touch feedback
+
+- Animate the brand once per session, with a brief installed-app introduction and reduced-motion support.
+- Match pressed states to button shapes and retain keyboard focus indicators.
+- Check for updates already installing when the page opens.
+
 ## v16.4 · Menu languages
 
 - Show language names in their native scripts, with flag icons and a check mark for the current selection. Keep the compact header and saved preference across updates.
