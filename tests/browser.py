@@ -58,7 +58,7 @@ def check_width(page):
 
 def check_launch(browser, url):
     page = browser.new_page(viewport={"width": 393, "height": 852}, has_touch=True,
-                            is_mobile=True, reduced_motion="no-preference")
+                            is_mobile=True, reduced_motion="no-preference", locale="de-DE")
     try:
         page.add_init_script("""
           Object.defineProperty(navigator,'standalone',{value:true});
@@ -79,17 +79,38 @@ def check_launch(browser, url):
         page.close()
 
 
+def check_telegram_language(browser, url):
+    page = browser.new_page(locale="en-US", reduced_motion="reduce")
+    try:
+        page.add_init_script("""
+          window.Telegram = {WebApp: {
+            initDataUnsafe: {user: {language_code: "uk-UA"}},
+            ready() {}, expand() {}
+          }};
+        """)
+        page.goto(url)
+        expect(page.locator(".language")).to_have_text("UK")
+        page.locator(".language").click()
+        page.locator('#languageList [lang="ka"]').click()
+        expect(page.locator(".language")).to_have_text("KA")
+        page.reload()
+        expect(page.locator(".language")).to_have_text("KA")
+    finally:
+        page.close()
+
+
 def check_demo(browser, url, out):
-    for lang, width in [("ru", 375), ("en", 390), ("uk", 360), ("it", 440), ("ka", 320)]:
+    for locale, width in [("ru-RU", 375), ("en-GB", 390), ("uk-UA", 360), ("it-IT", 440), ("ka-GE", 320)]:
+        lang = locale.split("-")[0]
         print(f"Demo: {lang} {width}px", flush=True)
         page = browser.new_page(viewport={"width": width, "height": 780}, has_touch=True,
-                                is_mobile=True, reduced_motion="reduce")
+                                is_mobile=True, reduced_motion="reduce", locale=locale)
         errors = []
         page.on("pageerror", lambda exc: errors.append(str(exc)))
-        page.add_init_script(f"localStorage.language = '{lang}'")
         try:
             page.goto(url)
             expect(page.locator(".language")).to_have_text(lang.upper())
+            assert page.evaluate("localStorage.getItem('language')") is None
             expect(page.locator("#fav1")).to_be_visible()
             expect(page.locator(".launch, #brandHome.arrive")).to_have_count(0)
             assert page.locator("#quickFav, #theme, #fav1, .language, #brandHome").evaluate_all(
@@ -405,6 +426,7 @@ def run(engine):
         with serve(["http.server", "8764", "--bind", "127.0.0.1", "--directory", str(demo)],
                    "http://127.0.0.1:8764/") as url:
             check_launch(browser, url)
+            check_telegram_language(browser, url)
             check_demo(browser, url, out)
             check_demo_handoff(browser, url, out)
             if engine == 'chromium':

@@ -652,8 +652,8 @@ function languageButton() {
     popup(`<h2 id="languageTitle">${tr("Язык меню")}</h2><div id="languageList" role="group" aria-labelledby="languageTitle">${choices}</div>`);
     for (const choice of $("languageList").children) {
       choice.onclick = () => {
-        if (choice.value === lang) return modal.close();
         localStorage.language = choice.value;
+        if (choice.value === lang) return modal.close();
         location.reload();
       };
     }

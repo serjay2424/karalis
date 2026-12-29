@@ -43,9 +43,14 @@ const tg = window.Telegram?.WebApp,
   staff =
     location.pathname === "/admin" || (demo && location.hash === "#admin");
 const languages = ["ru", "en", "uk", "it", "ka"];
-const preference =
-  localStorage.language || tg?.initDataUnsafe?.user?.language_code || "ru";
-let lang = staff || !languages.includes(preference) ? "ru" : preference;
+function supportedLanguage(locale) {
+  const code = typeof locale === "string" && locale.toLowerCase().split(/[-_]/, 1)[0];
+  return languages.includes(code) ? code : null;
+}
+const preference = supportedLanguage(localStorage.language)
+  || supportedLanguage(tg?.initDataUnsafe?.user?.language_code)
+  || supportedLanguage(window.navigator?.language);
+let lang = staff ? "ru" : preference || defaults.language;
 function tr(value) {
   if(lang==="ru" && Object.hasOwn(russianCopy,value))return russianCopy[value];
   return Object.hasOwn(translations, value)
@@ -665,12 +670,7 @@ function animateBrand(home) {
 
 async function start() {
   c = { ...defaults, ...(await api(demo && staff ? "manage" : "menu")) };
-  if (
-    !staff &&
-    !localStorage.language &&
-    !tg?.initDataUnsafe?.user?.language_code
-  )
-    lang = c.language;
+  if (!staff && !preference) lang = supportedLanguage(c.language) || defaults.language;
   paintBrand(c);
   const home=$("brandHome");
   home.setAttribute("aria-label",c.name+" · "+tr("Меню"));
