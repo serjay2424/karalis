@@ -71,6 +71,7 @@ const types = {
     "Свежая",
     "выпечка",
   ],
+  restaurant: ["Ресторан", "TRATTORIA", "#8b392b", "#213d35", 28, "Итальянская", "кухня"],
   burger: [
     "Бургерная",
     "BURGER BAR",
@@ -209,14 +210,14 @@ function showWizard() {
     `<label>${label}<input type="file" data-file="${key}" accept="image/png,image/jpeg,image/webp"></label>${draft[key] ? `<button type="button" data-remove="${key}">Удалить изображение</button>` : ""}`;
   let html = "";
   if (wizardStep === 0)
-    html = `<div id="miniBrand"></div>${select("kind", "Тип заведения", Object.fromEntries(Object.entries(types).map(([k, v]) => [k, v[0]])))}<p>Тип меняет оформление. Товары выбираются отдельно на шаге 3.</p>${fields("name", "Название")}${fields("tagline", "Подпись над заголовком", "text", 80)}<div class="duo">${fields("headline", "Заголовок", "text", 55)}${fields("subtitle", "Вторая строка", "text", 55)}${fields("accent", "Кнопки", "color")}${fields("secondary", "Второй цвет", "color")}</div>${upload("logo", "Логотип")}${upload("cover", "Обложка")}<label>О нас<textarea data-prop="about" maxlength="1800" placeholder="Для Karalis оставьте пустым, чтобы использовать историю на пяти языках">${esc(draft.about)}</textarea></label>`;
+    html = `<div id="miniBrand"></div>${select("kind", "Тип заведения", Object.fromEntries(Object.entries(types).map(([k, v]) => [k, v[0]])))}<p>Тип меняет оформление. На шаге 3 можно применить пример меню или сохранить свой каталог.</p>${fields("name", "Название")}${fields("tagline", "Подпись над заголовком", "text", 80)}<div class="duo">${fields("headline", "Заголовок", "text", 55)}${fields("subtitle", "Вторая строка", "text", 55)}${fields("accent", "Кнопки", "color")}${fields("secondary", "Второй цвет", "color")}</div>${upload("logo", "Логотип")}${upload("cover", "Обложка")}<label>О нас<textarea data-prop="about" maxlength="1800" placeholder="Для Karalis оставьте пустым, чтобы использовать историю на пяти языках">${esc(draft.about)}</textarea></label>`;
   if (wizardStep === 1)
     html = `<div class="duo">${fields("country", "Страна")}${fields("city", "Город", "text", 80)}</div>${fields("address", "Адрес", "text", 200)}${fields("timezone", "Часовой пояс, например Europe/Rome", "text", 80)}
  <div class="duo">${select("language", "Язык витрины", { ru: "Русский", uk: "Українська", en: "English", it: "Italiano", ka: "ქართული" })}${fields("phonePrefix", "Код телефона", "text", 5)}${fields("currency", "Валюта", "text", 8)}${fields("open", "Открытие, час", "number")}${fields("close", "Закрытие, час", "number")}</div><p>Смена валюты не пересчитывает цены и склад. Для другой компании используйте отдельную базу.</p>
  ${["delivery", "pickup"].map((k, i) => `<label><input type="checkbox" data-prop="${k}" ${draft[k] ? "checked" : ""}> ${i ? "Самовывоз" : "Доставка"}</label>`).join("")}
  <div class="duo">${fields("fee", "Доставка", "number")}${fields("minimum", "Мин. заказ", "number")}${fields("free", "Бесплатно от", "number")}${fields("promo", "Промокод", "text", 40)}${fields("percent", "Скидка, %", "number")}</div>`;
   if (wizardStep === 2)
-    html = `<p>Оставьте отмеченными товары, которые должны быть на витрине. Можно изменить название, категорию и цену.</p><button type="button" id="createProduct">+ Новый товар</button>
+    html = `${presetControls()}<p>Оставьте отмеченными товары, которые должны быть на витрине. Можно изменить название, категорию и цену.</p><button type="button" id="createProduct">+ Новый товар</button>
  ${draft.items
    .map(
      (
@@ -234,7 +235,7 @@ function showWizard() {
        `<label>${label}<input data-product="${j}" data-field="${k}" type="${k === "price" ? "number" : "text"}" value="${esc(i[k])}" ${k === "price" ? 'min="1" max="100000"' : ""}></label>`,
    )
    .join("")}
- <label>Фото из каталога<select data-product="${j}" data-field="photo">${Array.from({ length: 30 }, (_, n) => `<option value="${n + 1}" ${(i.photo || i.id) === n + 1 ? "selected" : ""}>${n + 1} · ${esc(c.items.find((v) => v.id === n + 1)?.name || "Фото")}</option>`).join("")}</select></label></details></div>`,
+ <label>Фото из каталога<select data-product="${j}" data-field="photo"><option value="0" ${i.photo===0?"selected":""}>Значок категории</option>${Array.from({ length: 30 }, (_, n) => `<option value="${n + 1}" ${(i.photo ?? i.id) === n + 1 ? "selected" : ""}>${n + 1} · ${esc(c.items.find((v) => v.id === n + 1)?.name || "Фото")}</option>`).join("")}</select></label></details></div>`,
    )
    .join("")}`;
   if (wizardStep === 3)
@@ -319,6 +320,7 @@ function showWizard() {
       wizardStep--;
       showWizard();
     };
+  bindPreset();
   if ($("createProduct"))
     $("createProduct").onclick = () => {
       draft.items.unshift({

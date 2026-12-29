@@ -1,5 +1,11 @@
 # Karalis releases
 
+## v15.0 · Kitchen and reporting
+
+- Track accepted orders and cooking time on a dedicated kitchen display.
+- Review hourly demand, daily profit and low stock. Export three Excel XML worksheets.
+- Try six menu presets in the setup wizard before saving.
+
 ## v14.9 · Mobile delivery and accessibility
 
 - Load smaller versions of the banner and the first four dishes on narrow screens.

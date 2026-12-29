@@ -1458,3 +1458,28 @@ dialog .basketLine {
 .orderDone>strong {font-size:24px}
 .orderDone details {text-align:left;margin:20px 0}
 .orderDone h2 {margin:14px 0;padding:0}
+
+.kdsGrid,.opsGrid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.kdsLane,.opsBox {padding:16px;background:#998d7216;border-radius:20px;min-width:0}
+.kdsLane h3,.opsBox h3 {margin:0 0 14px}
+.kdsCard {border:1px solid #94897155;border-left:6px solid #43876a;border-radius:16px;padding:16px;margin:12px 0;background:#fffdf7;overflow-wrap:anywhere}
+.night .kdsCard{background:#19352b}
+.kdsCard[data-heat=soon]{border-left-color:#d79619}
+.kdsCard[data-heat=late]{border-left-color:#cf4326;background:#d549281a}
+.kdsCard button {width:100%;font-size:17px;min-height:52px}
+.kdsHead,.kdsClock {display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.kdsHead b,.kdsClock time{font:bold 25px/1.4 system-ui;font-variant-numeric:tabular-nums}
+.kdsCard ul{padding-left:20px;font-size:18px}
+.kdsNote{background:#e8af3826;padding:10px;border-radius:8px}
+.kdsClock{margin-bottom:12px}
+.kdsClock small{font-weight:bold}
+.opsGrid{margin:18px 0}
+.opsBox{overflow-wrap:anywhere}
+.opsBox progress{width:100%;accent-color:#397e5f}
+.opsHours{display:grid;grid-template-columns:44px 1fr auto;align-items:center;gap:10px}
+@media(max-width:680px){.kdsGrid,.opsGrid{grid-template-columns:1fr}.kdsLane{padding:10px}}
+.opsDays{max-height:360px;overflow:auto}
+.opsHours{min-height:32px}
+.opsBox progress.loss{accent-color:#c84a33}
+.preset{padding:16px;border-radius:16px;background:#9485661c;border:1px solid #94856644}
+.preset button{background:var(--secondary);color:var(--secondaryInk)}

@@ -168,6 +168,8 @@ class Team(unittest.TestCase):
         self.assertEqual(move(operator,1),200)
         kitchen = client.get("/api/orders",headers=chef).json()
         record = next(r for r in kitchen if r["id"]==n)
+        self.assertTrue(record["stageAt"])
+        self.assertTrue(record["delivery"])
         self.assertFalse(set(record) & {"phone","name","address","total"})
         self.assertEqual(client.get("/api/team",headers=operator).status_code,403)
         self.assertEqual(client.put("/api/menu",headers=operator,json={}).status_code,403)

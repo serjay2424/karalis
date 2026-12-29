@@ -102,4 +102,4 @@ def validate_profile(c):
         return False
     if not all(valid_picture(c.get(k,"")) for k in ("logo","cover")):
         return False
-    return c.get("language","ru") in ("ru","uk","it","en","ka") and c.get("kind","pizza") in ("pizza","cafe","bakery","burger","sushi","flowers","shop")
+    return c.get("language","ru") in ("ru","uk","it","en","ka") and c.get("kind","pizza") in ("pizza","restaurant","cafe","bakery","burger","sushi","flowers","shop")

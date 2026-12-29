@@ -20,6 +20,7 @@ jobs:
       - run: node tests/test_checkout.js
       - run: node tests/test_personal.js
       - run: node tests/test_tracking.js
+      - run: node tests/test_operations.js
       - run: python demo.py index.html --web && git diff --exit-code index.html
 
   browser:

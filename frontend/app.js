@@ -84,6 +84,7 @@ const money = v=>formatAmount(v)+" "+esc(c.currency);
 const heartIcon = `<svg class="heartIcon" width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 21C10 19.2 2 13.6 2 8.2A5.4 5.4 0 0 1 12 5.4A5.4 5.4 0 0 1 22 8.2C22 13.6 14 19.2 12 21Z" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/></svg>`;
 const item = (k) => c.items.find((i) => i.id === parseInt(k));
 function imageFor(i) {
+  if (i.photo === 0) return dishPlaceholder(i);
   const id = i.photo || i.id;
   return window.photos?.[id] || "/static/" + id + ".webp";
 }
@@ -184,6 +185,7 @@ async function api(path, body, method) {
       )
         throw Error("Статус уже изменён");
       row.status = +status;
+      row.stageAt = new Date().toISOString().slice(0,19).replace("T"," ");
       if (row.status === 5) row.postedAt = new Date().toISOString();
     }
     localStorage.demoOrders = JSON.stringify(list);
@@ -676,7 +678,7 @@ async function start() {
     const toolbar=document.createElement("div");
     toolbar.className="storeTools";
     root.before(toolbar);
-    if(demo)toolbar.innerHTML=`<span class="versionLabel">${lang==="ru"?"Демо":"Demo"} · v14.9</span><div class="demo"><button onclick="switchMode(true)">${tr("Управление")}</button></div>`;
+    if(demo)toolbar.innerHTML=`<span class="versionLabel">${lang==="ru"?"Демо":"Demo"} · v15.0</span><div class="demo"><button onclick="switchMode(true)">${tr("Управление")}</button></div>`;
     const language=document.querySelector(".language");
     toolbar.append($("theme"),language);
     if(location.hash==="#menu"){
@@ -742,14 +744,15 @@ function samples() {
       comment: "",
       address: "Демо",
       delivery: j % 2,
-      created: new Date(Date.now() - (j % 7) * 86400000)
+      created: new Date(Date.now() - ([11,14].includes(j)?18*60000:(j % 7) * 86400000))
         .toISOString()
         .slice(0, 19)
         .replace("T", " "),
       lines: [i.name + " × " + qty],
       total: i.price * qty + (j % 2 ? c.fee : 0),
       currency: c.currency,
-      status: j === 16 ? 0 : j === 15 ? 3 : j === 13 ? 4 : j === 12 ? 6 : 5,
+      stageAt: new Date(Date.now() - (j === 14 ? 2 : 17)*60000).toISOString().slice(0,19).replace("T"," "),
+      status: j === 14 ? 1 : j === 11 ? 2 : j === 16 ? 0 : j === 15 ? 3 : j === 13 ? 4 : j === 12 ? 6 : 5,
       courier: j === 13 ? 1 : 0,
       review:
         j >= 12 || j % 4 ? null : { rating: j % 3 ? 5 : 4, text: "Демоотзыв" },
@@ -777,7 +780,7 @@ function finance(rows) {
   rangeEnd ||= today;
   rangeStart ||= shiftDay(today, -6);
   $("view").innerHTML =
-    `<h2>Продажи</h2><div class="range"><label>С<input type="date" id="since" value="${rangeStart}"></label><label>По<input type="date" id="until" value="${rangeEnd}"></label><button id="apply">Показать</button><button id="week">7 дней</button><button id="month">30 дней</button><button id="exportSales">CSV ↓</button></div><div id="report"></div>`;
+    `<h2>Продажи</h2><div class="range"><label>С<input type="date" id="since" value="${rangeStart}"></label><label>По<input type="date" id="until" value="${rangeEnd}"></label><button id="apply">Показать</button><button id="week">7 дней</button><button id="month">30 дней</button><button id="exportSales">CSV ↓</button><button id="exportBook">Excel XML ↓</button></div><div id="report"></div>`;
   function apply(span) {
     const end = span ? today : $("until").value,
       start = span ? shiftDay(today, 1 - span) : $("since").value;
@@ -827,8 +830,10 @@ function finance(rows) {
       expenses.filter((e) => e.date === day),
     ),
   ]);
-  $("exportSales").onclick = () => {
-    const csv = [
+  const hours = hourlySales(done, c.timezone);
+  const low = Object.entries(book.stock).filter(([,s]) => s.qty <= s.low)
+    .sort((a,b) => (a[1].qty-a[1].low)-(b[1].qty-b[1].low));
+  const daily = [
       [
         "Дата",
         "Выполнено",
@@ -841,7 +846,10 @@ function finance(rows) {
         "Расчётная прибыль",
       ],
       ...buckets,
-    ]
+    ];
+  $("exportBook").onclick = () => downloadWorkbook(daily, hours, low);
+  $("exportSales").onclick = () => {
+    const csv = daily
       .map((r) => r.join(";"))
       .join("\r\n");
     const a = document.createElement("a");
@@ -862,7 +870,13 @@ function finance(rows) {
   $("report").innerHTML =
     `<div class="stats profit"><article>Расчётная прибыль<h3>${net === "" ? "—" : money(net)}</h3></article><article>Себестоимость<h3>${cost === "" ? "—" : money(cost)}</h3></article><article>Прочие расходы<h3>${money(spent)}</h3></article></div><p>${net === "" ? "Есть заказы без данных о себестоимости. Прибыль за период не рассчитана." : "Выручка минус ингредиенты и внесённые расходы. Неучтённые расходы и налоги не вычитаются."}</p>` +
     dashboard(period, groups) +
+    salesHighlights(hours, buckets, low) +
     `<div class="stats">${split.map(([k, v]) => `<article>${k}<h3>${v}</h3></article>`).join("")}</div><p>По дате создания заказа · ${esc(c.timezone)}. Способ оплаты указан покупателем. Оплаты с банком не сверяются.</p>`;
+  if ($("openLow")) $("openLow").onclick = async () => {
+    panelTab = stockPage = "stock";
+    await orders();
+    if ($("onlyLow")) $("onlyLow").click();
+  };
 }
 function customers(rows) {
   const clients = new Map();
@@ -978,7 +992,7 @@ setInterval(async () => {
     !$("sync") ||
     document.hidden ||
     modal.open ||
-    !["queue", "delivery"].includes(panelTab)
+    !["queue", "delivery", "kitchen"].includes(panelTab)
   )
     return;
   try {
@@ -1055,6 +1069,7 @@ async function login() {
   key = $("pass").value.trim();
   if (!key) return message("Введите ключ");
   member = await api("me");
+  panelTab = "queue";
   if (member.role === "owner") c = await ownerProfile();
   await orders();
 }
@@ -1065,6 +1080,8 @@ function renderPanel(list) {
   const tabs = [
     ["queue", panelTab === "queue" ? "Заказы · " + active.length : "Заказы"],
   ];
+  if (owner || member.role === "operator") tabs.push(["kitchen","Кухня"]);
+  if (kitchen) tabs[0][1] = "Кухня · " + active.length;
   const canDispatch = owner || member.role === "operator";
   if (canDispatch)
     tabs.push([
@@ -1088,6 +1105,8 @@ function renderPanel(list) {
  <nav>${tabs.map(([id, title]) => `<button class="${panelTab === id ? "on" : ""}" onclick="panelTab='${id}';searchTerm='';queueFilter='all';orders()">${title}</button>`).join("")}
  </nav><div class="actions">${demo&&owner?'<button onclick="qrMenu()">QR-меню</button>':""}${owner ? '<button class="launchBuilder" onclick="wizard()">Конструктор</button><button onclick="openSettings()">Меню и город</button>' : ""}
  ${owner && !demo ? '<button onclick="team()">Сотрудники</button><button onclick="audit()">Журнал</button>' : ""}${controls}</div><div id="view"></div>`;
+  if (kitchen || panelTab === "kitchen") return kitchenBoard(list);
+  kitchenSeen = null;
   if (owner && panelTab === "stock") return inventory();
   if (owner && panelTab === "stats") return finance(list);
   if (owner && panelTab === "clients") return customers(list);

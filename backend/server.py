@@ -56,6 +56,7 @@ with connect() as db:
     for field in ("attempts", "retry_at"):
         if field not in columns:
             db.execute(f"ALTER TABLE outbox ADD COLUMN {field} INTEGER NOT NULL DEFAULT 0")
+    db.execute("CREATE INDEX IF NOT EXISTS order_stage ON transitions(order_id,status,id)")
     db.execute("CREATE INDEX IF NOT EXISTS outbox_target ON outbox(target,id)")
     db.commit()
     pantry.initialize(db)
@@ -241,7 +242,7 @@ def edit(c: dict, x_admin: str = Header("")):
             check(set(i) <= {"id","name","price","description","category","hidden","photo"},
                   "Invalid item")
             check(type(i.get("hidden",False)) is bool and type(i.get("photo",1)) is int
-                  and 1<=i.get("photo",1)<=30 and len(i["name"])<=80 and len(i["category"])<=60
+                  and 0<=i.get("photo",1)<=30 and len(i["name"])<=80 and len(i["category"])<=60
                   and len(i["description"])<=500 and i["name"].strip(),"Invalid item")
             check(
                 type(i["id"]) is int
@@ -429,7 +430,10 @@ def staff_queue(key):
         db.execute("BEGIN")
         member = authorize(db, key)
         role = member["role"]
-        query = """SELECT o.*, d.employee FROM orders o
+        query = """SELECT o.*, d.employee,
+                   (SELECT t.created FROM transitions t WHERE t.order_id=o.id
+                    AND t.status=o.status ORDER BY t.id LIMIT 1) AS stage_at
+                   FROM orders o
                    LEFT JOIN dispatch d ON d.order_id=o.id """
         args = ()
         if role == "kitchen":
@@ -445,6 +449,8 @@ def staff_queue(key):
             body = json.loads(row["body"])
             view = dict(id=row["id"], status=row["status"], created=row["created"],
                         lines=body["lines"], slot=body["slot"], comment=body["comment"])
+            if row["status"] in (1, 2):
+                view.update(stageAt=row["stage_at"] or row["created"], delivery=body["delivery"])
             if role != "kitchen":
                 for field in ("address","delivery","name","phone","total","currency","card"):
                     view[field] = body[field]

@@ -1459,6 +1459,31 @@ dialog .basketLine {
 .orderDone>strong {font-size:24px}
 .orderDone details {text-align:left;margin:20px 0}
 .orderDone h2 {margin:14px 0;padding:0}
+
+.kdsGrid,.opsGrid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.kdsLane,.opsBox {padding:16px;background:#998d7216;border-radius:20px;min-width:0}
+.kdsLane h3,.opsBox h3 {margin:0 0 14px}
+.kdsCard {border:1px solid #94897155;border-left:6px solid #43876a;border-radius:16px;padding:16px;margin:12px 0;background:#fffdf7;overflow-wrap:anywhere}
+.night .kdsCard{background:#19352b}
+.kdsCard[data-heat=soon]{border-left-color:#d79619}
+.kdsCard[data-heat=late]{border-left-color:#cf4326;background:#d549281a}
+.kdsCard button {width:100%;font-size:17px;min-height:52px}
+.kdsHead,.kdsClock {display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.kdsHead b,.kdsClock time{font:bold 25px/1.4 system-ui;font-variant-numeric:tabular-nums}
+.kdsCard ul{padding-left:20px;font-size:18px}
+.kdsNote{background:#e8af3826;padding:10px;border-radius:8px}
+.kdsClock{margin-bottom:12px}
+.kdsClock small{font-weight:bold}
+.opsGrid{margin:18px 0}
+.opsBox{overflow-wrap:anywhere}
+.opsBox progress{width:100%;accent-color:#397e5f}
+.opsHours{display:grid;grid-template-columns:44px 1fr auto;align-items:center;gap:10px}
+@media(max-width:680px){.kdsGrid,.opsGrid{grid-template-columns:1fr}.kdsLane{padding:10px}}
+.opsDays{max-height:360px;overflow:auto}
+.opsHours{min-height:32px}
+.opsBox progress.loss{accent-color:#c84a33}
+.preset{padding:16px;border-radius:16px;background:#9485661c;border:1px solid #94856644}
+.preset button{background:var(--secondary);color:var(--secondaryInk)}
 </style>
 <meta name="theme-color" content="#153c2c">
 <meta name="description" content="Демо пиццерии Karalis в Тбилиси. Соберите пиццу из двух половинок, выберите комбо и проследите за тестовым заказом от кухни до доставки.">
@@ -2788,6 +2813,72 @@ function displayTitle(title) {
   return lang==="ru" ? title.replace(/(^| )(с|и|в|из|на|к|по|без) +/giu, "$1$2\u00a0") : title;
 }
 
+// A preset only changes the wizard draft. Keep existing IDs for recipes and order history.
+const menuPresets = {
+  pizza: {items:[1,2,3,4,9,5,6,24]},
+  cafe: {items:[22,23,5,19,20,21,24]},
+  bakery: {items:[15,20,21,22,23], extra:[
+    ["Круассан","Выпечка",6,"Слоёное тесто, сливочное масло"],
+    ["Булочка с корицей","Выпечка",7,"Корица, сахар, сливочная глазурь"]
+  ]},
+  restaurant: {items:[13,14,16,17,18,28,29,30,19,22,24]},
+  burger: {items:[6,24], extra:[
+    ["Классический бургер","Бургеры",19,"Говядина, салат, томат, лук"],
+    ["Чизбургер","Бургеры",21,"Говядина, чеддер, огурцы, соус"],
+    ["Картофель фри","Закуски",7,"Картофель, соль"]
+  ]},
+  sushi: {items:[24], extra:[
+    ["Филадельфия","Роллы",26,"Лосось, сливочный сыр, рис, нори"],
+    ["Маки с огурцом","Роллы",12,"Огурец, рис, нори"],
+    ["Нигири с лососем","Суши",14,"Лосось, рис"]
+  ]}
+};
+function presetItems(items, kind) {
+  const preset = menuPresets[kind];
+  const next = items.map(item => ({...item, hidden:true}));
+  let id = Math.max(30,...next.map(i=>i.id));
+  for (const code of preset.items) {
+    const original = next.find(i => i.id === code && i.name === sampleFood[code]?.name);
+    if (original) original.hidden = false;
+  }
+  for (const [name,category,price,description] of preset.extra || []) {
+    const existing = next.find(i=>i.name === name && i.category === category);
+    if (existing) existing.hidden = false;
+    else next.unshift({id:++id,name,category,price,description,photo:0,hidden:false});
+  }
+  return next.some(i=>!i.hidden) ? next : null;
+}
+function presetControls() {
+  const preset = menuPresets[draft.kind];
+  if (!preset) return "";
+  const names = [...(preset.extra || []).map(row=>row[0]),...preset.items.map(id=>sampleFood[id].name)];
+  return `<div class="preset"><b>${types[draft.kind][0]} · пример меню</b><p>${names.map(esc).join(" · ")}</p>
+  <p>Другие позиции будут скрыты, но останутся в каталоге. Проверьте цены и рецептуры до запуска.</p>
+  <button type="button" id="applyPreset">Применить к черновику</button>
+  <button type="button" id="undoPreset" hidden>Отменить шаблон</button></div>`;
+}
+function bindPreset() {
+  if (!$("applyPreset")) return;
+  const before = draft.items;
+  $("applyPreset").onclick = () => {
+    const next = presetItems(draft.items, draft.kind);
+    if (!next) return message("В каталоге нет подходящих позиций");
+    draft.items = next;
+    showWizard();
+    $("applyPreset").hidden = true;
+    $("undoPreset").hidden = false;
+    $("undoPreset").onclick = () => {
+      draft.items = before;
+      showWizard();
+    };
+  };
+}
+function dishPlaceholder(i) {
+  const icon = new Map([["Бургеры","🍔"],["Суши","🍣"],["Роллы","🍣"],["Выпечка","🥐"],["Закуски","🍟"]]).get(i.category) || "🍽";
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="500" height="360"><rect width="100%" height="100%" fill="#f7e9d0"/><text x="250" y="226" text-anchor="middle" font-size="142">${icon}</text></svg>`;
+  return "data:image/svg+xml,"+encodeURIComponent(svg);
+}
+
 const storyCopy = {
   ru: [
     "Ещё по кусочку?",
@@ -2861,6 +2952,7 @@ const types = {
     "Свежая",
     "выпечка",
   ],
+  restaurant: ["Ресторан", "TRATTORIA", "#8b392b", "#213d35", 28, "Итальянская", "кухня"],
   burger: [
     "Бургерная",
     "BURGER BAR",
@@ -2999,14 +3091,14 @@ function showWizard() {
     `<label>${label}<input type="file" data-file="${key}" accept="image/png,image/jpeg,image/webp"></label>${draft[key] ? `<button type="button" data-remove="${key}">Удалить изображение</button>` : ""}`;
   let html = "";
   if (wizardStep === 0)
-    html = `<div id="miniBrand"></div>${select("kind", "Тип заведения", Object.fromEntries(Object.entries(types).map(([k, v]) => [k, v[0]])))}<p>Тип меняет оформление. Товары выбираются отдельно на шаге 3.</p>${fields("name", "Название")}${fields("tagline", "Подпись над заголовком", "text", 80)}<div class="duo">${fields("headline", "Заголовок", "text", 55)}${fields("subtitle", "Вторая строка", "text", 55)}${fields("accent", "Кнопки", "color")}${fields("secondary", "Второй цвет", "color")}</div>${upload("logo", "Логотип")}${upload("cover", "Обложка")}<label>О нас<textarea data-prop="about" maxlength="1800" placeholder="Для Karalis оставьте пустым, чтобы использовать историю на пяти языках">${esc(draft.about)}</textarea></label>`;
+    html = `<div id="miniBrand"></div>${select("kind", "Тип заведения", Object.fromEntries(Object.entries(types).map(([k, v]) => [k, v[0]])))}<p>Тип меняет оформление. На шаге 3 можно применить пример меню или сохранить свой каталог.</p>${fields("name", "Название")}${fields("tagline", "Подпись над заголовком", "text", 80)}<div class="duo">${fields("headline", "Заголовок", "text", 55)}${fields("subtitle", "Вторая строка", "text", 55)}${fields("accent", "Кнопки", "color")}${fields("secondary", "Второй цвет", "color")}</div>${upload("logo", "Логотип")}${upload("cover", "Обложка")}<label>О нас<textarea data-prop="about" maxlength="1800" placeholder="Для Karalis оставьте пустым, чтобы использовать историю на пяти языках">${esc(draft.about)}</textarea></label>`;
   if (wizardStep === 1)
     html = `<div class="duo">${fields("country", "Страна")}${fields("city", "Город", "text", 80)}</div>${fields("address", "Адрес", "text", 200)}${fields("timezone", "Часовой пояс, например Europe/Rome", "text", 80)}
  <div class="duo">${select("language", "Язык витрины", { ru: "Русский", uk: "Українська", en: "English", it: "Italiano", ka: "ქართული" })}${fields("phonePrefix", "Код телефона", "text", 5)}${fields("currency", "Валюта", "text", 8)}${fields("open", "Открытие, час", "number")}${fields("close", "Закрытие, час", "number")}</div><p>Смена валюты не пересчитывает цены и склад. Для другой компании используйте отдельную базу.</p>
  ${["delivery", "pickup"].map((k, i) => `<label><input type="checkbox" data-prop="${k}" ${draft[k] ? "checked" : ""}> ${i ? "Самовывоз" : "Доставка"}</label>`).join("")}
  <div class="duo">${fields("fee", "Доставка", "number")}${fields("minimum", "Мин. заказ", "number")}${fields("free", "Бесплатно от", "number")}${fields("promo", "Промокод", "text", 40)}${fields("percent", "Скидка, %", "number")}</div>`;
   if (wizardStep === 2)
-    html = `<p>Оставьте отмеченными товары, которые должны быть на витрине. Можно изменить название, категорию и цену.</p><button type="button" id="createProduct">+ Новый товар</button>
+    html = `${presetControls()}<p>Оставьте отмеченными товары, которые должны быть на витрине. Можно изменить название, категорию и цену.</p><button type="button" id="createProduct">+ Новый товар</button>
  ${draft.items
    .map(
      (
@@ -3024,7 +3116,7 @@ function showWizard() {
        `<label>${label}<input data-product="${j}" data-field="${k}" type="${k === "price" ? "number" : "text"}" value="${esc(i[k])}" ${k === "price" ? 'min="1" max="100000"' : ""}></label>`,
    )
    .join("")}
- <label>Фото из каталога<select data-product="${j}" data-field="photo">${Array.from({ length: 30 }, (_, n) => `<option value="${n + 1}" ${(i.photo || i.id) === n + 1 ? "selected" : ""}>${n + 1} · ${esc(c.items.find((v) => v.id === n + 1)?.name || "Фото")}</option>`).join("")}</select></label></details></div>`,
+ <label>Фото из каталога<select data-product="${j}" data-field="photo"><option value="0" ${i.photo===0?"selected":""}>Значок категории</option>${Array.from({ length: 30 }, (_, n) => `<option value="${n + 1}" ${(i.photo ?? i.id) === n + 1 ? "selected" : ""}>${n + 1} · ${esc(c.items.find((v) => v.id === n + 1)?.name || "Фото")}</option>`).join("")}</select></label></details></div>`,
    )
    .join("")}`;
   if (wizardStep === 3)
@@ -3109,6 +3201,7 @@ function showWizard() {
       wizardStep--;
       showWizard();
     };
+  bindPreset();
   if ($("createProduct"))
     $("createProduct").onclick = () => {
       draft.items.unshift({
@@ -4251,6 +4344,161 @@ function expenseEdit() {
   };
 }
 
+function hourlySales(orders, timezone) {
+  const hour = new Intl.DateTimeFormat("en-GB", {timeZone:timezone, hour:"2-digit", hourCycle:"h23"});
+  const rows = Array.from({length:24}, (_, i) => [String(i).padStart(2,"0")+":00",0,0]);
+  for (const order of orders) {
+    const row = rows[Number(hour.format(new Date(order.created.replace(" ","T")+"Z")))];
+    row[1]++;
+    row[2] = Math.round((row[2]+order.total)*100)/100;
+  }
+  return rows;
+}
+
+function salesHighlights(hours, days, low) {
+  const best = Math.max(...hours.map(row=>row[1]));
+  const maxNet = Math.max(1,...days.map(row=>Math.abs(row[8])));
+  return `<div class="opsGrid">
+    <div class="opsBox" id="hourly"><h3>Заказы по часам</h3>
+    <p>Выполненные · время создания · ${esc(c.timezone)}</p>
+    ${best ? hours.filter(row=>row[1]).map(([hour,n,sales]) =>
+      `<div class="opsHours"><span>${hour}</span><progress value="${n}" max="${best}" aria-label="${n} заказов"></progress><span>${n} · ${money(sales)}</span></div>`).join("") : "Нет продаж"}
+    </div>
+    <div class="opsBox"><h3>Прибыль по дням</h3>
+    <p>Красным показан убыток. Прочерк означает, что неизвестна себестоимость.</p>
+    <div class="opsDays">${days.map(row=>`<div class="opsHours"><span>${row[0].slice(8)}.${row[0].slice(5,7)}</span>
+      <progress class="${row[8]<0?"loss":""}" max="${maxNet}" value="${Math.abs(row[8])}" aria-label="Прибыль за ${row[0]}"></progress>
+      <span>${row[8]===""?"—":money(row[8])}</span></div>`).join("")}</div>
+    </div></div>
+    ${low.length ? `<div class="opsBox"><h3>Пора пополнить · ${low.length}</h3>
+    <p>Текущий остаток на пороге или ниже</p>
+    ${low.slice(0,5).map(([name,s])=>`<p>${esc(name)} · ${amountText(s.qty)} из ${amountText(s.low)}</p>`).join("")}
+    <button id="openLow">Проверить склад</button></div>` : ""}`;
+}
+
+// Excel 2003 XML supports typed cells and multiple worksheets without a remote library.
+function salesWorkbook(sheets) {
+  const xml = v => esc(String(v).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g,"")).replaceAll(">","&gt;");
+  const cell = value => `<Cell><Data ss:Type="${typeof value==="number"?"Number":"String"}">${xml(value)}</Data></Cell>`;
+  return '<?xml version="1.0" encoding="UTF-8"?><?mso-application progid="Excel.Sheet"?>' +
+    '<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">' +
+    Object.entries(sheets).map(([name,rows])=>`<Worksheet ss:Name="${xml(name)}"><Table>
+      <Column ss:Width="130" ss:Span="${rows[0].length-1}"/>
+      ${rows.map(row=>`<Row>${row.map(cell).join("")}</Row>`).join("")}
+    </Table></Worksheet>`).join("")+"</Workbook>";
+}
+
+function downloadWorkbook(days, hours, low) {
+  const data = salesWorkbook({
+    "Продажи":days,
+    "По часам":[["Время","Выполнено","Выручка"], ...hours],
+    "Пополнение":[["Ингредиент","Остаток, г","Порог, г"],...low.map(([name,s])=>[name,s.qty,s.low])]
+  });
+  const link = document.createElement("a");
+  link.download = `Karalis-${rangeStart}-${rangeEnd}.xml`;
+  link.href = URL.createObjectURL(new Blob([data], {type:"application/xml"}));
+  link.click();
+  setTimeout(()=>URL.revokeObjectURL(link.href),1000);
+}
+
+// The server sends UTC transition timestamps. Refresh clocks independently of polling.
+let kitchenSound = null;
+let kitchenSeen = null;
+function stageClock(since, now = Date.now()) {
+  const seconds = Math.max(0, Math.floor((now - since) / 1000));
+  return Math.floor(seconds / 60) + ":" + String(seconds % 60).padStart(2, "0");
+}
+function tickKitchen() {
+  const now = Date.now();
+  for (const timer of document.querySelectorAll("#kds time")) {
+    if (!timer.dataset.target) {
+      timer.textContent = stageClock(Number(timer.dataset.since), now);
+      continue;
+    }
+    const minutes = (now - Number(timer.dataset.since)) / 60000;
+    const target = Number(timer.dataset.target);
+    timer.textContent = stageClock(Number(timer.dataset.since), now);
+    const card = timer.closest(".kdsCard");
+    card.dataset.heat = minutes >= target ? "late" : minutes >= target * .8 ? "soon" : "normal";
+    card.querySelector("small").textContent = minutes >= target ? "Дольше нормы" :
+      minutes >= target * .8 ? "Скоро срок" : "На этапе";
+  }
+}
+setInterval(tickKitchen, 1000);
+
+function kitchenPing() {
+  if (!kitchenSound || kitchenSound.state !== "running") return;
+  const tone = kitchenSound.createOscillator();
+  const gain = kitchenSound.createGain();
+  const now = kitchenSound.currentTime;
+  tone.frequency.value = 740;
+  gain.gain.setValueAtTime(.075, now);
+  gain.gain.exponentialRampToValueAtTime(.001, now + .34);
+  tone.connect(gain).connect(kitchenSound.destination);
+  tone.start(now);
+  tone.stop(now + .35);
+}
+async function toggleKitchenSound() {
+  if (!kitchenSound) kitchenSound = new AudioContext();
+  if (kitchenSound.state === "running" && $("kdsSound").getAttribute("aria-pressed") === "true") {
+    await kitchenSound.suspend();
+  } else {
+    await kitchenSound.resume();
+    kitchenPing();
+  }
+  soundLabel();
+}
+function soundLabel() {
+  const button = $("kdsSound");
+  if (!button) return;
+  const on = kitchenSound?.state === "running";
+  button.textContent = on ? "Звук включён" : "Включить звук";
+  button.setAttribute("aria-pressed", String(on));
+}
+function kitchenBoard(list) {
+  const tickets = list.filter(o => [1,2].includes(o.status));
+  if (kitchenSeen && tickets.some(o => !kitchenSeen.has(o.id))) kitchenPing();
+  kitchenSeen = new Set(tickets.map(o => o.id));
+  function card(o) {
+    const since = Date.parse((o.stageAt || o.created).replace(" ", "T")+"Z");
+    const cooking = o.status === 2;
+    const method = o.tableNo ? "Столик №" + Number(o.tableNo) : o.delivery ? "Доставка" : "Самовывоз";
+    return `<div class="kdsCard">
+      <div class="kdsHead"><b>№${Number(o.id)}</b><span>${method}</span></div>
+      ${o.slot ? `<p>Предзаказ · ${esc(o.slot.replace("T"," "))}</p>` : ""}
+      <ul>${o.lines.map(line => `<li>${esc(line)}</li>`).join("")}</ul>
+      ${o.comment ? `<p class="kdsNote">${esc(o.comment)}</p>` : ""}
+      <div class="kdsClock"><small>Ожидает по времени</small><time data-since="${since}" data-target="${cooking?20:o.slot?"":5}"></time></div>
+      <button class="red" onclick="update(${Number(o.id)},${o.status+1})">${cooking?"Готово":"Начать готовить"}</button>
+    </div>`;
+  }
+  function lane(status, name) {
+    const rows = tickets.filter(o => o.status === status)
+      .sort((a,b) => (a.stageAt||a.created).localeCompare(b.stageAt||b.created));
+    return `<div class="kdsLane"><h3>${name} · ${rows.length}</h3>
+      ${rows.map(card).join("") || "<p>Нет заказов на этом этапе</p>"}</div>`;
+  }
+  $("view").innerHTML = `<div id="kds">
+    <div class="row">
+      <button id="kdsSound" onclick="toggleKitchenSound()"></button>
+      ${document.fullscreenEnabled ? '<button id="kdsFull">На весь экран</button>' : ""}
+    </div>
+    <p>Время на этапе · ожидание 5 мин · приготовление 20 мин. В очереди только принятые заказы.</p>
+    <div class="kdsGrid">${lane(1,"В очереди")}${lane(2,"Готовятся")}</div>
+  </div>`;
+  soundLabel();
+  tickKitchen();
+  if ($("kdsFull")) $("kdsFull").onclick = async () => {
+    if (document.fullscreenElement) await document.exitFullscreen();
+    else await document.documentElement.requestFullscreen();
+  };
+  fullscreenLabel();
+}
+function fullscreenLabel() {
+  if ($("kdsFull")) $("kdsFull").textContent = document.fullscreenElement ? "Свернуть" : "На весь экран";
+}
+document.addEventListener("fullscreenchange", fullscreenLabel);
+
 let includeFood = "",
   excludeFood = "";
 function foodFilters() {
@@ -4337,6 +4585,7 @@ const money = v=>formatAmount(v)+" "+esc(c.currency);
 const heartIcon = `<svg class="heartIcon" width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 21C10 19.2 2 13.6 2 8.2A5.4 5.4 0 0 1 12 5.4A5.4 5.4 0 0 1 22 8.2C22 13.6 14 19.2 12 21Z" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/></svg>`;
 const item = (k) => c.items.find((i) => i.id === parseInt(k));
 function imageFor(i) {
+  if (i.photo === 0) return dishPlaceholder(i);
   const id = i.photo || i.id;
   return window.photos?.[id] || "/static/" + id + ".webp";
 }
@@ -4437,6 +4686,7 @@ async function api(path, body, method) {
       )
         throw Error("Статус уже изменён");
       row.status = +status;
+      row.stageAt = new Date().toISOString().slice(0,19).replace("T"," ");
       if (row.status === 5) row.postedAt = new Date().toISOString();
     }
     localStorage.demoOrders = JSON.stringify(list);
@@ -4929,7 +5179,7 @@ async function start() {
     const toolbar=document.createElement("div");
     toolbar.className="storeTools";
     root.before(toolbar);
-    if(demo)toolbar.innerHTML=`<span class="versionLabel">${lang==="ru"?"Демо":"Demo"} · v14.9</span><div class="demo"><button onclick="switchMode(true)">${tr("Управление")}</button></div>`;
+    if(demo)toolbar.innerHTML=`<span class="versionLabel">${lang==="ru"?"Демо":"Demo"} · v15.0</span><div class="demo"><button onclick="switchMode(true)">${tr("Управление")}</button></div>`;
     const language=document.querySelector(".language");
     toolbar.append($("theme"),language);
     if(location.hash==="#menu"){
@@ -4995,14 +5245,15 @@ function samples() {
       comment: "",
       address: "Демо",
       delivery: j % 2,
-      created: new Date(Date.now() - (j % 7) * 86400000)
+      created: new Date(Date.now() - ([11,14].includes(j)?18*60000:(j % 7) * 86400000))
         .toISOString()
         .slice(0, 19)
         .replace("T", " "),
       lines: [i.name + " × " + qty],
       total: i.price * qty + (j % 2 ? c.fee : 0),
       currency: c.currency,
-      status: j === 16 ? 0 : j === 15 ? 3 : j === 13 ? 4 : j === 12 ? 6 : 5,
+      stageAt: new Date(Date.now() - (j === 14 ? 2 : 17)*60000).toISOString().slice(0,19).replace("T"," "),
+      status: j === 14 ? 1 : j === 11 ? 2 : j === 16 ? 0 : j === 15 ? 3 : j === 13 ? 4 : j === 12 ? 6 : 5,
       courier: j === 13 ? 1 : 0,
       review:
         j >= 12 || j % 4 ? null : { rating: j % 3 ? 5 : 4, text: "Демоотзыв" },
@@ -5030,7 +5281,7 @@ function finance(rows) {
   rangeEnd ||= today;
   rangeStart ||= shiftDay(today, -6);
   $("view").innerHTML =
-    `<h2>Продажи</h2><div class="range"><label>С<input type="date" id="since" value="${rangeStart}"></label><label>По<input type="date" id="until" value="${rangeEnd}"></label><button id="apply">Показать</button><button id="week">7 дней</button><button id="month">30 дней</button><button id="exportSales">CSV ↓</button></div><div id="report"></div>`;
+    `<h2>Продажи</h2><div class="range"><label>С<input type="date" id="since" value="${rangeStart}"></label><label>По<input type="date" id="until" value="${rangeEnd}"></label><button id="apply">Показать</button><button id="week">7 дней</button><button id="month">30 дней</button><button id="exportSales">CSV ↓</button><button id="exportBook">Excel XML ↓</button></div><div id="report"></div>`;
   function apply(span) {
     const end = span ? today : $("until").value,
       start = span ? shiftDay(today, 1 - span) : $("since").value;
@@ -5080,8 +5331,10 @@ function finance(rows) {
       expenses.filter((e) => e.date === day),
     ),
   ]);
-  $("exportSales").onclick = () => {
-    const csv = [
+  const hours = hourlySales(done, c.timezone);
+  const low = Object.entries(book.stock).filter(([,s]) => s.qty <= s.low)
+    .sort((a,b) => (a[1].qty-a[1].low)-(b[1].qty-b[1].low));
+  const daily = [
       [
         "Дата",
         "Выполнено",
@@ -5094,7 +5347,10 @@ function finance(rows) {
         "Расчётная прибыль",
       ],
       ...buckets,
-    ]
+    ];
+  $("exportBook").onclick = () => downloadWorkbook(daily, hours, low);
+  $("exportSales").onclick = () => {
+    const csv = daily
       .map((r) => r.join(";"))
       .join("\r\n");
     const a = document.createElement("a");
@@ -5115,7 +5371,13 @@ function finance(rows) {
   $("report").innerHTML =
     `<div class="stats profit"><article>Расчётная прибыль<h3>${net === "" ? "—" : money(net)}</h3></article><article>Себестоимость<h3>${cost === "" ? "—" : money(cost)}</h3></article><article>Прочие расходы<h3>${money(spent)}</h3></article></div><p>${net === "" ? "Есть заказы без данных о себестоимости. Прибыль за период не рассчитана." : "Выручка минус ингредиенты и внесённые расходы. Неучтённые расходы и налоги не вычитаются."}</p>` +
     dashboard(period, groups) +
+    salesHighlights(hours, buckets, low) +
     `<div class="stats">${split.map(([k, v]) => `<article>${k}<h3>${v}</h3></article>`).join("")}</div><p>По дате создания заказа · ${esc(c.timezone)}. Способ оплаты указан покупателем. Оплаты с банком не сверяются.</p>`;
+  if ($("openLow")) $("openLow").onclick = async () => {
+    panelTab = stockPage = "stock";
+    await orders();
+    if ($("onlyLow")) $("onlyLow").click();
+  };
 }
 function customers(rows) {
   const clients = new Map();
@@ -5231,7 +5493,7 @@ setInterval(async () => {
     !$("sync") ||
     document.hidden ||
     modal.open ||
-    !["queue", "delivery"].includes(panelTab)
+    !["queue", "delivery", "kitchen"].includes(panelTab)
   )
     return;
   try {
@@ -5308,6 +5570,7 @@ async function login() {
   key = $("pass").value.trim();
   if (!key) return message("Введите ключ");
   member = await api("me");
+  panelTab = "queue";
   if (member.role === "owner") c = await ownerProfile();
   await orders();
 }
@@ -5318,6 +5581,8 @@ function renderPanel(list) {
   const tabs = [
     ["queue", panelTab === "queue" ? "Заказы · " + active.length : "Заказы"],
   ];
+  if (owner || member.role === "operator") tabs.push(["kitchen","Кухня"]);
+  if (kitchen) tabs[0][1] = "Кухня · " + active.length;
   const canDispatch = owner || member.role === "operator";
   if (canDispatch)
     tabs.push([
@@ -5341,6 +5606,8 @@ function renderPanel(list) {
  <nav>${tabs.map(([id, title]) => `<button class="${panelTab === id ? "on" : ""}" onclick="panelTab='${id}';searchTerm='';queueFilter='all';orders()">${title}</button>`).join("")}
  </nav><div class="actions">${demo&&owner?'<button onclick="qrMenu()">QR-меню</button>':""}${owner ? '<button class="launchBuilder" onclick="wizard()">Конструктор</button><button onclick="openSettings()">Меню и город</button>' : ""}
  ${owner && !demo ? '<button onclick="team()">Сотрудники</button><button onclick="audit()">Журнал</button>' : ""}${controls}</div><div id="view"></div>`;
+  if (kitchen || panelTab === "kitchen") return kitchenBoard(list);
+  kitchenSeen = null;
   if (owner && panelTab === "stock") return inventory();
   if (owner && panelTab === "stats") return finance(list);
   if (owner && panelTab === "clients") return customers(list);

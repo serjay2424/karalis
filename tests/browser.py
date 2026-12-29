@@ -1,12 +1,14 @@
 """Run from the project root with python -m tests.browser chromium or webkit."""
 
 import os
+import re
 import secrets
 import shutil
 import subprocess
 import sys
 import tempfile
 import time
+import xml.etree.ElementTree as ET
 from contextlib import contextmanager
 from datetime import datetime, timedelta
 from pathlib import Path
@@ -139,6 +141,14 @@ def check_order(browser, url, key, out):
         expect(guest.locator('.trail [aria-current] span')).to_have_text("2", timeout=20000)
         check_width(guest)
         snapshot(guest, out / "tracking.png")
+        owner.bring_to_front()
+        owner.get_by_role("button", name="Кухня", exact=True).click()
+        expect(owner.locator(".kdsCard")).to_have_count(1)
+        expect(owner.locator(".kdsCard")).not_to_contain_text("Example 1")
+        owner.locator(".kdsCard button").click()
+        expect(owner.locator(".kdsCard button")).to_have_text("Готово")
+        owner.locator(".kdsCard button").click()
+        expect(owner.locator(".kdsCard")).to_have_count(0)
         assert not errors, errors
     except Exception:
         snapshot(guest, out / "failure-guest.png")
@@ -194,9 +204,26 @@ def check_demo_handoff(browser, url, out):
         owner.locator('button[onclick="samples()"]').click()
         expect(owner.locator(".ticket")).to_have_count(18)
         snapshot(owner, out / "tour-queue.png")
+        owner.get_by_role("button", name="Кухня", exact=True).click()
+        expect(owner.locator(".kdsCard")).to_have_count(3)
+        expect(owner.locator(".kdsCard time").first).to_have_text(re.compile(r"^\d+:\d\d$"))
+        snapshot(owner, out / "kitchen.png")
         owner.get_by_role("button", name="Аналитика").click()
         expect(owner.locator("#report")).to_be_visible()
+        expect(owner.locator("#hourly progress").first).to_be_visible()
         snapshot(owner, out / "tour-report.png")
+        with owner.expect_download() as downloaded:
+            owner.locator("#exportBook").click()
+        workbook = ET.parse(downloaded.value.path())
+        assert len(workbook.findall("{*}Worksheet")) == 3
+        owner.locator(".launchBuilder").click()
+        owner.locator('[data-prop="kind"]').select_option("burger")
+        owner.locator("#nextStep").click()
+        owner.locator("#nextStep").click()
+        owner.locator("#applyPreset").click()
+        expect(owner.locator(".catalogLine input[data-show]:checked")).to_have_count(5)
+        owner.locator("#undoPreset").click()
+        expect(owner.locator(".catalogLine input[data-show]:checked")).to_have_count(30)
     finally:
         context.close()
 

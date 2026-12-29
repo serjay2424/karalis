@@ -41,7 +41,7 @@ Select **Пример данных** to populate the dashboard with fictional or
 
 The QR cards point to the public demo. Reissue them for a real venue. Delivery times are estimates. Payment is on receipt. The project targets one location.
 
-**v14.9** · Python · FastAPI · SQLite · JavaScript · Docker Compose · Telegram Mini App
+**v15.0** · Python · FastAPI · SQLite · JavaScript · Docker Compose · Telegram Mini App
 
 ## Verification
 
@@ -94,6 +94,7 @@ node tests/check_scripts.js
 node tests/test_checkout.js
 node tests/test_personal.js
 node tests/test_tracking.js
+node tests/test_operations.js
 ```
 
 The Python suite also runs the storefront pricing code in Node.js and compares it with the server for every menu item, pizza size, dough, topping combination and crust, plus pairs of pizza halves. This test is skipped when Node.js is unavailable.
