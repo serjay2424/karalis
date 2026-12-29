@@ -25,7 +25,7 @@ html += (
     + read("business.json").replace("</", r"<\/")
     + ";window.pantrySeed=" + read("pantry.json").replace("</", r"<\/")
     + ";window.photos="
-    + json.dumps(photos)
+    + json.dumps(photos, sort_keys=True)
     + ";</script><script>"
     + read("frontend/locale.js") + "\n"
     + read("frontend/branding.js") + "\n"
