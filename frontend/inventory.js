@@ -292,3 +292,50 @@ function expenseEdit() {
     });
   };
 }
+
+// Warehouse costs are suggestions only. Changing stock prices never reprices a live menu.
+async function creditEditor() {
+  const [profile, pantry] = await Promise.all([ownerProfile(), api("pantry")]);
+  const pizzas = profile.items.filter(i => i.category === "Пицца");
+  function rows(i) {
+    const recipe = Object.entries(pantry.recipes[i.id] || {});
+    return ingredientNames(i).map((name, j, names) => {
+      if (!name || names.indexOf(name) !== j) return "";
+      const part = recipe.find(([key]) => key.toLowerCase() === name.toLowerCase());
+      const cost = part && part[1] * pantry.stock[part[0]]?.price / 1000;
+      const value = Object.hasOwn(i.removalCredits || {}, name) ? i.removalCredits[name] : 0;
+      return `<label><span>${esc(name)}
+        ${Number.isFinite(cost) ? `<small>По рецепту ≈ ${cost.toFixed(2)} ${esc(profile.currency)}</small>` : ""}
+        </span><input type="number" inputmode="numeric" data-part="${j}" min="0" max="100000" required value="${esc(value)}"></label>`;
+    }).join("");
+  }
+  popup(`<h2>Скидки за ингредиенты</h2>
+    <form id="creditEditor">
+      <label><input type="checkbox" name="enabled" ${profile.removalDiscounts !== false ? "checked" : ""}> Снижать цену при исключении ингредиентов</label>
+      <p>Укажите скидку в ${esc(profile.currency)} для 30 см. Ноль оставляет цену без изменений.
+      Для 25 и 35 см сумма пересчитывается по весу и округляется до целого.
+      Предел — 40% цены пиццы до добавок. Промокоды применяются после пересчёта.</p>
+      ${pizzas.map(i => `<details data-pizza="${i.id}"><summary>${esc(i.name)} · ${i.price} ${esc(profile.currency)}</summary>${rows(i)}</details>`).join("")}
+      <button class="red">Сохранить</button>
+    </form>`);
+  const form = $("creditEditor");
+  form.onsubmit = async event => {
+    event.preventDefault();
+    profile.removalDiscounts = form.elements.enabled.checked;
+    for (const i of pizzas) {
+      const names = ingredientNames(i);
+      const inputs = form.querySelectorAll(`[data-pizza="${i.id}"] input`);
+      i.removalCredits = Object.fromEntries(Array.from(inputs, input =>
+        [names[input.dataset.part], input.valueAsNumber]));
+    }
+    const saveButton = form.querySelector("button");
+    saveButton.disabled = true;
+    try {
+      c = await api("menu", profile, "PUT");
+      modal.close();
+      message("Настройки сохранены");
+    } finally {
+      saveButton.disabled = false;
+    }
+  };
+}

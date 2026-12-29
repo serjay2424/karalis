@@ -2,6 +2,8 @@
 
 ## v16.5 · Launch and touch feedback
 
+- Price omitted ingredients across the storefront, checkout and Telegram. Owners can edit the 30 cm credits under **Скидки за ингредиенты**. The 25 cm and 35 cm amounts use 70% and 135% of each credit, rounded to whole currency units. Credits are capped at 40% of the sized base before extras and promotions. Existing server menus without credits keep their prices until configured.
+
 - Animate the brand once per session, with a brief installed-app introduction and reduced-motion support.
 - Match pressed states to button shapes and retain keyboard focus indicators.
 - Check for updates already installing when the page opens.

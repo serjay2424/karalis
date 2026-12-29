@@ -19,6 +19,11 @@ class PriceParity(unittest.TestCase):
         codes = [str(i["id"]) for i in items]
         for first in pizzas:
             codes.append(f"{first}+")
+            pizza = next(i for i in items if i["id"] == first)
+            for size in (25, 30, 35):
+                for mask in range(1, 1 << len(pizza["description"].split(","))):
+                    codes.append(f"{first}:{size}:0:0:{mask}")
+                    codes.append(f"{first}:{size}:1:5:{mask}:1:0")
             for size, thin, extras, crust in product((25, 30, 35), (0, 1), range(16), (0, 1)):
                 codes.append(f"{first}:{size}:{thin}:{extras}:0:{crust}:0")
             for second in pizzas:

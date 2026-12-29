@@ -114,6 +114,15 @@ function popup(html) {
   modal.scrollTop = 0;
 }
 async function api(path, body, method) {
+  // Drop stale rates after the owner renames or removes ingredients.
+  if (path === "menu" && method === "PUT") {
+    for (const dish of body.items) {
+      if (!dish.removalCredits) continue;
+      const names = ingredientNames(dish);
+      dish.removalCredits = Object.fromEntries(Object.entries(dish.removalCredits)
+        .filter(([name]) => names.includes(name)));
+    }
+  }
   if (path === "menu" && body && new Blob([JSON.stringify(body)]).size > 1500000)
     throw Error("Меню больше 1,5 МБ. Уменьшите или удалите часть фотографий");
   if (demo) {
@@ -156,6 +165,14 @@ async function api(path, body, method) {
       ) {
         saved.items.push(...window.seed.items.slice(saved.items.length));
         localStorage.demoConfig = JSON.stringify(saved);
+      }
+      if (saved && saved.name === window.seed.name) {
+        for (const dish of saved.items) {
+          const original = window.seed.items.find(i => i.id === dish.id);
+          if (original?.removalCredits && original.name === dish.name &&
+              original.description === dish.description && original.price === dish.price)
+            dish.removalCredits ??= original.removalCredits;
+        }
       }
       const profile = saved || window.seed;
       return body || path === "manage" ? profile : demoAvailability(profile, list);
@@ -423,12 +440,12 @@ function detail(id) {
  )
    .map(
      (title, j) =>
-       `<label><input type="checkbox" name="minus" value="${1 << j}"> ${esc(title)}</label>`,
+       `<label><input type="checkbox" name="minus" value="${1 << j}"> ${esc(title)} <b class="creditHint"></b></label>`,
    )
    .join("")}</details>`
      : ""
  }
- <div class="purchase"><button type="button" id="less">−</button><b id="qty">1</b><button type="button" id="more">+</button><button class="red" id="buy"></button></div></form>`);
+ <div class="purchase"><div id="creditSummary" aria-live="polite" hidden></div><button type="button" id="less">−</button><b id="qty">1</b><button type="button" id="more">+</button><button class="red" id="buy"></button></div></form>`);
   const form = $("options");
   let qty = 1,
     code;
@@ -460,8 +477,24 @@ function detail(id) {
     if (code === id + ":30:0:0:0") code = String(id);
     qty = Math.min(50, Math.max(1, qty + delta));
     $("qty").textContent = qty;
-    $("buy").innerHTML =
-      tr("В корзину") + " · " + money(qty * variant(code).price);
+    const { price, credit, base } = variant(code);
+    if (pizza && !half) {
+      const size = data.get("diameter"), maskNow = mask("minus");
+      form.querySelectorAll('[name="minus"]').forEach(input => {
+        const change = removalCredit(i, size, maskNow ^ Number(input.value), base);
+        const delta = Math.abs(change - credit);
+        input.nextElementSibling.innerHTML = delta ? "−" + money(delta) : "";
+      });
+    }
+    const summary = $("creditSummary");
+    summary.hidden = !credit;
+    summary.innerHTML = credit
+      ? `<s>${money(qty * (price + credit))}</s> → <b>${money(qty * price)}</b> · ${tr("Экономия")} ${money(qty * credit)}`
+      : "";
+    const buy = $("buy"), previous = buy.innerHTML;
+    buy.innerHTML = tr("В корзину") + " · " + money(qty * price);
+    if (previous && previous !== buy.innerHTML && matchMedia("(prefers-reduced-motion: no-preference)").matches)
+      buy.animate([{scale: ".97"}, {scale: "1"}], {duration: 180});
   }
   $("less").onclick = () => refresh(-1);
   $("more").onclick = () => refresh(1);
@@ -1190,7 +1223,7 @@ function renderPanel(list) {
     : '<button onclick="logout()">Выйти</button>';
   root.innerHTML = `<small>${owner ? esc(c.name) : esc(member.name)} · ${roleNames[member.role]}</small> <small id="sync"></small><div class="row"><h2>${kitchen ? "Кухня" : "Управление"}</h2><button onclick="orders()">Обновить</button></div>
  <nav>${tabs.map(([id, title]) => `<button class="${panelTab === id ? "on" : ""}" onclick="panelTab='${id}';searchTerm='';queueFilter='all';orders()">${title}</button>`).join("")}
- </nav><div class="actions">${demo&&owner?'<button onclick="qrMenu()">QR-меню</button>':""}${owner ? '<button onclick="intakeSettings()">Приём заказов</button><button onclick="bookingPanel()">Брони</button><button onclick="voucherPanel()">Промокоды и сертификаты</button><button onclick="hoursEditor()">График</button><button class="launchBuilder" onclick="wizard()">Конструктор</button><button onclick="openSettings()">Меню и город</button>' : ""}
+ </nav><div class="actions">${demo&&owner?'<button onclick="qrMenu()">QR-меню</button>':""}${owner ? '<button onclick="intakeSettings()">Приём заказов</button><button onclick="bookingPanel()">Брони</button><button onclick="voucherPanel()">Промокоды и сертификаты</button><button onclick="hoursEditor()">График</button><button class="launchBuilder" onclick="wizard()">Конструктор</button><button onclick="openSettings()">Меню и город</button><button onclick="creditEditor()">Скидки за ингредиенты</button>' : ""}
  ${owner && !demo ? '<button onclick="team()">Сотрудники</button><button onclick="audit()">Журнал</button>' : ""}${controls}</div>${owner && notice ? `<div class="intakeNotice" role="status">${esc(notice)}</div>` : ""}${owner && ["queue","kitchen"].includes(panelTab) ? kitchenOverview(active,c.kitchenLimit) : ""}<div id="view"></div>`;
   if (kitchen || panelTab === "kitchen") return kitchenBoard(list);
   kitchenSeen = null;

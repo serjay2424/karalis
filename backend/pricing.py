@@ -26,6 +26,18 @@ def toppings(c):
     return [(c["extra"], c["surcharge"]), ("Грибы", 2), ("Маслины", 2), ("Руккола", 3)]
 
 
+def removal_credit(c, item, size, mask, base):
+    """Apply per-ingredient credits before toppings. Keep at least 60% of the sized base."""
+    if not mask or not c.get("removalDiscounts", True):
+        return 0
+    rates = item.get("removalCredits", {})
+    scale = {25: 70, 30: 100, 35: 135}[size]
+    names = [part.strip() for part in item["description"].split(",")[:8]]
+    credit = sum((rates.get(name, 0) * scale + 50) // 100
+                 for j, name in enumerate(names) if mask & (1 << j) and names.index(name) == j)
+    return min(credit, base * 40 // 100)
+
+
 def product(c, key):
     match = re.fullmatch(r"([0-9]+)(?:[+]|:(25|30|35):([01]):([0-9]{1,2}):([0-9]{1,3})(?::([01]):([0-9]+))?)?", key)
     check(match and len(key)<=80, "Некорректный товар")
@@ -48,6 +60,7 @@ def product(c, key):
         price = (price + other["price"] + 1) // 2
         name += " / " + other["name"]
     price += {25: -min(4,price-1),30:0,35:6}[size]
+    price -= removal_credit(c, item, size, remove, price)
     options = [f"{size} см", "тонкое" if dough=="1" else "классическое"]
     if crust == "1":
         price += 4

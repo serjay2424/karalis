@@ -295,8 +295,9 @@ def edit(c: dict, x_admin: str = Header("")):
         venue.validate(c)
         check(not c["promo"].strip().upper().startswith("K-"), "Reserved prefix")
         check(protection.validate_profile(c), "Invalid profile")
+        check(type(c.get("removalDiscounts", True)) is bool, "Invalid discount setting")
         check(set(c) <= set(json.loads(Path("business.json").read_text(encoding="utf8"))) |
-              {"country","kind","tagline","about","language","accent","secondary",
+              {"removalDiscounts","country","kind","tagline","about","language","accent","secondary",
                "phonePrefix","logo","cover","revision","paused","autoStop","kitchenLimit","hours"}, "Invalid fields")
         check(
             set(json.loads(Path("business.json").read_text(encoding="utf8"))) <= set(c),
@@ -345,8 +346,13 @@ def edit(c: dict, x_admin: str = Header("")):
         for i in c["items"]:
             check(type(i.get("stopped", False)) is bool and protection.valid_picture(i.get("image", "")),
                   "Invalid item settings")
-            check(set(i) <= {"id","name","price","description","category","hidden","photo","image","stopped"},
+            check(set(i) <= {"id","name","price","description","category","hidden","photo","image","stopped","removalCredits"},
                   "Invalid item")
+            credits = i.get("removalCredits", {})
+            names = {v.strip() for v in i["description"].split(",")[:8]}
+            check(isinstance(credits, dict) and all(
+                name and name in names and type(value) is int and 0 <= value <= 100000
+                for name, value in credits.items()), "Invalid ingredient credits")
             check(type(i.get("hidden",False)) is bool and type(i.get("photo",1)) is int
                   and 0<=i.get("photo",1)<=31 and len(i["name"])<=80 and len(i["category"])<=60
                   and len(i["description"])<=500 and i["name"].strip(),"Invalid item")

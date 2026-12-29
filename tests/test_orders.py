@@ -254,6 +254,25 @@ class Pizza(unittest.TestCase):
             with self.assertRaises(server.HTTPException):
                 pricing.product(c,key)
 
+    def test_ingredient_credits(self):
+        menu = server.menu()
+        key = "31:30:0:0:5"
+        self.assertEqual(pricing.product(menu, key)[1], 40)
+        self.assertEqual(pricing.product(menu, "31:25:0:0:5")[1], 39)
+        self.assertEqual(pricing.product(menu, "31:35:0:0:5")[1], 43)
+        self.assertEqual(pricing.product(menu, "31:30:0:0:224")[1], 49)
+        self.assertEqual(pricing.product({**menu, "removalDiscounts":False}, key)[1], 49)
+        dish = next(i for i in menu["items"] if i["id"] == 31)
+        dish["removalCredits"]["мидии"] = 1000
+        self.assertEqual(pricing.product(menu, "31:30:0:1:5:1:0")[1], 37)
+        title, _ = bot.flow("222", {}, "build:"+key, "", "Test")
+        self.assertIn("40", title)
+        order = dict(cart={key:2}, delivery=False, request="credit-test")
+        headers = {"X-Key": secrets.token_hex(16)}
+        for expected, status in [(1, 400), (72, 200)]:
+            response = client.post("/api/orders", headers=headers, json={**data, **order, "expected":expected})
+            self.assertEqual(response.status_code, status, response.text)
+
     def test_custom_bot_order(self):
         state={}
         def run(action):
@@ -375,6 +394,10 @@ class WizardTests(unittest.TestCase):
             return client.put("/api/menu", headers=admin, json={**original, **changes})
         try:
             self.assertEqual(save(accent="red").status_code, 400)
+            self.assertEqual(save(removalDiscounts="false").status_code, 400)
+            for invalid in (-1, 100001, True, 1.5):
+                bad = dict(original["items"][0], removalCredits={"Сан-Марцано": invalid})
+                self.assertEqual(save(items=[bad, *original["items"][1:]]).status_code, 400)
             self.assertEqual(save(logo="data:image/svg+xml,hello").status_code, 400)
             first, *rest = original["items"]
             self.assertEqual(save(items=[dict(first, hidden=True), *rest]).status_code, 200)

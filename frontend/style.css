@@ -1595,3 +1595,14 @@ dialog .seaPizza .dish { height: auto; aspect-ratio: 1 }
   border-left: 3px solid #d69545;
   font: italic 17px/1.4 Georgia, serif;
 }
+
+#creditEditor details { padding: 10px 0; border-bottom: 1px solid #8885 }
+#creditEditor details label { display: grid; grid-template-columns: minmax(0, 1fr) 88px; align-items: center; gap: 8px; overflow-wrap: anywhere }
+#creditEditor details small { display: block; font-weight: normal }
+#creditEditor details input { width: 100%; padding-inline: 10px }
+#creditEditor button { margin-top: 14px }
+#creditSummary { flex-basis: 100%; font-size: 14px; text-align: center }
+#creditSummary s { opacity: .75 }
+.creditHint, #creditSummary b { color: #126447; white-space: nowrap }
+.night :is(.creditHint, #creditSummary b) { color: #9ee5b9 }
+#removeBox label { cursor: pointer; padding: 6px 0; overflow-wrap: anywhere }

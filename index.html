@@ -1596,6 +1596,17 @@ dialog .seaPizza .dish { height: auto; aspect-ratio: 1 }
   border-left: 3px solid #d69545;
   font: italic 17px/1.4 Georgia, serif;
 }
+
+#creditEditor details { padding: 10px 0; border-bottom: 1px solid #8885 }
+#creditEditor details label { display: grid; grid-template-columns: minmax(0, 1fr) 88px; align-items: center; gap: 8px; overflow-wrap: anywhere }
+#creditEditor details small { display: block; font-weight: normal }
+#creditEditor details input { width: 100%; padding-inline: 10px }
+#creditEditor button { margin-top: 14px }
+#creditSummary { flex-basis: 100%; font-size: 14px; text-align: center }
+#creditSummary s { opacity: .75 }
+.creditHint, #creditSummary b { color: #126447; white-space: nowrap }
+.night :is(.creditHint, #creditSummary b) { color: #9ee5b9 }
+#removeBox label { cursor: pointer; padding: 6px 0; overflow-wrap: anywhere }
 </style>
 <meta name="theme-color" content="#153c2c">
 <meta name="description" content="Демо пиццерии Karalis в Тбилиси. Соберите пиццу из двух половинок, выберите комбо и проследите за тестовым заказом от кухни до доставки.">
@@ -1641,28 +1652,50 @@ dialog .seaPizza .dish { height: auto; aspect-ratio: 1 }
       "name": "Margherita",
       "category": "Пицца",
       "description": "Сан-Марцано, фьор ди латте, свежий базилик",
-      "price": 22
+      "price": 22,
+      "removalCredits": {
+        "Сан-Марцано": 1,
+        "фьор ди латте": 3,
+        "свежий базилик": 0
+      }
     },
     {
       "id": 2,
       "name": "Diavola",
       "category": "Пицца",
       "description": "Острая салями, моцарелла, томаты, чили",
-      "price": 25
+      "price": 25,
+      "removalCredits": {
+        "Острая салями": 2,
+        "моцарелла": 3,
+        "томаты": 1,
+        "чили": 0
+      }
     },
     {
       "id": 3,
       "name": "Porcini",
       "category": "Пицца",
       "description": "Белые грибы, сливочная основа, тимьян",
-      "price": 29
+      "price": 29,
+      "removalCredits": {
+        "Белые грибы": 2,
+        "сливочная основа": 2,
+        "тимьян": 0
+      }
     },
     {
       "id": 4,
       "name": "Quattro Formaggi",
       "category": "Пицца",
       "description": "Горгонзола, пармезан, моцарелла, пекорино",
-      "price": 27
+      "price": 27,
+      "removalCredits": {
+        "Горгонзола": 1,
+        "пармезан": 3,
+        "моцарелла": 2,
+        "пекорино": 1
+      }
     },
     {
       "id": 5,
@@ -1683,42 +1716,72 @@ dialog .seaPizza .dish { height: auto; aspect-ratio: 1 }
       "name": "Prosciutto",
       "price": 28,
       "category": "Пицца",
-      "description": "Прошутто, руккола, пармезан"
+      "description": "Прошутто, руккола, пармезан",
+      "removalCredits": {
+        "Прошутто": 6,
+        "руккола": 1,
+        "пармезан": 2
+      }
     },
     {
       "id": 8,
       "name": "Napoli",
       "price": 26,
       "category": "Пицца",
-      "description": "Анчоусы, маслины, томаты"
+      "description": "Анчоусы, маслины, томаты",
+      "removalCredits": {
+        "Анчоусы": 1,
+        "маслины": 1,
+        "томаты": 1
+      }
     },
     {
       "id": 9,
       "name": "Pistacchio",
       "price": 32,
       "category": "Пицца",
-      "description": "Мортаделла, фисташки, страчателла"
+      "description": "Мортаделла, фисташки, страчателла",
+      "removalCredits": {
+        "Мортаделла": 2,
+        "фисташки": 1,
+        "страчателла": 2
+      }
     },
     {
       "id": 10,
       "name": "Ortolana",
       "price": 24,
       "category": "Пицца",
-      "description": "Цукини, перец, моцарелла"
+      "description": "Цукини, перец, моцарелла",
+      "removalCredits": {
+        "Цукини": 2,
+        "перец": 2,
+        "моцарелла": 3
+      }
     },
     {
       "id": 11,
       "name": "Burrata",
       "price": 33,
       "category": "Пицца",
-      "description": "Буррата, черри, базилик"
+      "description": "Буррата, черри, базилик",
+      "removalCredits": {
+        "Буррата": 7,
+        "черри": 2,
+        "базилик": 0
+      }
     },
     {
       "id": 12,
       "name": "Gamberi",
       "price": 36,
       "category": "Пицца",
-      "description": "Креветки, чеснок, петрушка"
+      "description": "Креветки, чеснок, петрушка",
+      "removalCredits": {
+        "Креветки": 6,
+        "чеснок": 0,
+        "петрушка": 0
+      }
     },
     {
       "id": 13,
@@ -1809,21 +1872,36 @@ dialog .seaPizza .dish { height: auto; aspect-ratio: 1 }
       "name": "Capricciosa",
       "price": 30,
       "category": "Пицца",
-      "description": "Артишоки, ветчина, грибы"
+      "description": "Артишоки, ветчина, грибы",
+      "removalCredits": {
+        "Артишоки": 1,
+        "ветчина": 2,
+        "грибы": 1
+      }
     },
     {
       "id": 26,
       "name": "Pere e gorgonzola",
       "price": 31,
       "category": "Пицца",
-      "description": "Груша, горгонзола, моцарелла"
+      "description": "Груша, горгонзола, моцарелла",
+      "removalCredits": {
+        "Груша": 2,
+        "горгонзола": 2,
+        "моцарелла": 2
+      }
     },
     {
       "id": 27,
       "name": "Tonno",
       "price": 27,
       "category": "Пицца",
-      "description": "Тунец, красный лук, томаты"
+      "description": "Тунец, красный лук, томаты",
+      "removalCredits": {
+        "Тунец": 2,
+        "красный лук": 1,
+        "томаты": 1
+      }
     },
     {
       "id": 28,
@@ -1851,7 +1929,17 @@ dialog .seaPizza .dish { height: auto; aspect-ratio: 1 }
       "name": "Marina",
       "price": 49,
       "category": "Пицца",
-      "description": "Осьминог на гриле, креветки, мидии, боттарга, Сан-Марцано, лимонная цедра, петрушка, оливковое масло"
+      "description": "Осьминог на гриле, креветки, мидии, боттарга, Сан-Марцано, лимонная цедра, петрушка, оливковое масло",
+      "removalCredits": {
+        "Осьминог на гриле": 6,
+        "креветки": 5,
+        "мидии": 3,
+        "боттарга": 3,
+        "Сан-Марцано": 1,
+        "лимонная цедра": 0,
+        "петрушка": 0,
+        "оливковое масло": 0
+      }
     }
   ]
 };window.pantrySeed={
@@ -2372,6 +2460,7 @@ const esc = (s) =>
       .replaceAll('"', "&quot;");
 
 const translations = {
+  "Экономия": ["You save", "Економія", "Risparmi", "დანაზოგი"],
   "Осьминог на гриле, креветки, мидии, боттарга, Сан-Марцано, лимонная цедра, петрушка, оливковое масло": [
     "Grilled octopus, prawns, mussels, bottarga, San Marzano tomatoes, lemon zest, parsley, olive oil",
     "Восьминіг на грилі, креветки, мідії, ботарга, томати Сан-Марцано, лимонна цедра, петрушка, оливкова олія",
@@ -4106,6 +4195,19 @@ function composition(i) {
     .slice(0, 8)
     .map((v) => v.trim());
 }
+function ingredientNames(i) {
+  return i.description.split(",").slice(0, 8).map(s => s.trim());
+}
+function removalCredit(i, size, mask, base) {
+  if (!mask || c.removalDiscounts === false) return 0;
+  const scale = {25: 70, 30: 100, 35: 135}[size];
+  const rates = i.removalCredits || {};
+  const credit = ingredientNames(i).reduce((sum, name, j, names) => {
+    if (!(mask & (1 << j)) || names.indexOf(name) !== j || !Object.hasOwn(rates, name)) return sum;
+    return sum + Math.floor((rates[name] * scale + 50) / 100);
+  }, 0);
+  return Math.min(credit, Math.floor(base * 40 / 100));
+}
 function variant(k) {
   const i = item(k),
     [
@@ -4117,7 +4219,7 @@ function variant(k) {
       crust = "0",
       second = "0",
     ] = k.split(":");
-  let price = i.price,
+  let credit = 0, base = i.price, price = i.price,
     name = dishName(i);
   if (i.category === "Пицца") {
     if (+second) {
@@ -4125,6 +4227,9 @@ function variant(k) {
       name += " / " + dishName(item(second));
     }
     price += size === "25" ? -Math.min(4, price - 1) : size === "35" ? 6 : 0;
+    base = price;
+    credit = removalCredit(i, size, +minus, base);
+    price -= credit;
     name +=
       " · " +
       size +
@@ -4146,7 +4251,7 @@ function variant(k) {
       if (minus & (1 << j)) name += " − " + title;
     });
   }
-  return { price, name };
+  return { price, name, credit, base };
 }
 const label = (k) => variant(k).name;
 
@@ -4702,6 +4807,53 @@ function expenseEdit() {
       label,
       amount: +$("expenseAmount").value,
     });
+  };
+}
+
+// Warehouse costs are suggestions only. Changing stock prices never reprices a live menu.
+async function creditEditor() {
+  const [profile, pantry] = await Promise.all([ownerProfile(), api("pantry")]);
+  const pizzas = profile.items.filter(i => i.category === "Пицца");
+  function rows(i) {
+    const recipe = Object.entries(pantry.recipes[i.id] || {});
+    return ingredientNames(i).map((name, j, names) => {
+      if (!name || names.indexOf(name) !== j) return "";
+      const part = recipe.find(([key]) => key.toLowerCase() === name.toLowerCase());
+      const cost = part && part[1] * pantry.stock[part[0]]?.price / 1000;
+      const value = Object.hasOwn(i.removalCredits || {}, name) ? i.removalCredits[name] : 0;
+      return `<label><span>${esc(name)}
+        ${Number.isFinite(cost) ? `<small>По рецепту ≈ ${cost.toFixed(2)} ${esc(profile.currency)}</small>` : ""}
+        </span><input type="number" inputmode="numeric" data-part="${j}" min="0" max="100000" required value="${esc(value)}"></label>`;
+    }).join("");
+  }
+  popup(`<h2>Скидки за ингредиенты</h2>
+    <form id="creditEditor">
+      <label><input type="checkbox" name="enabled" ${profile.removalDiscounts !== false ? "checked" : ""}> Снижать цену при исключении ингредиентов</label>
+      <p>Укажите скидку в ${esc(profile.currency)} для 30 см. Ноль оставляет цену без изменений.
+      Для 25 и 35 см сумма пересчитывается по весу и округляется до целого.
+      Предел — 40% цены пиццы до добавок. Промокоды применяются после пересчёта.</p>
+      ${pizzas.map(i => `<details data-pizza="${i.id}"><summary>${esc(i.name)} · ${i.price} ${esc(profile.currency)}</summary>${rows(i)}</details>`).join("")}
+      <button class="red">Сохранить</button>
+    </form>`);
+  const form = $("creditEditor");
+  form.onsubmit = async event => {
+    event.preventDefault();
+    profile.removalDiscounts = form.elements.enabled.checked;
+    for (const i of pizzas) {
+      const names = ingredientNames(i);
+      const inputs = form.querySelectorAll(`[data-pizza="${i.id}"] input`);
+      i.removalCredits = Object.fromEntries(Array.from(inputs, input =>
+        [names[input.dataset.part], input.valueAsNumber]));
+    }
+    const saveButton = form.querySelector("button");
+    saveButton.disabled = true;
+    try {
+      c = await api("menu", profile, "PUT");
+      modal.close();
+      message("Настройки сохранены");
+    } finally {
+      saveButton.disabled = false;
+    }
   };
 }
 
@@ -5391,6 +5543,15 @@ function popup(html) {
   modal.scrollTop = 0;
 }
 async function api(path, body, method) {
+  // Drop stale rates after the owner renames or removes ingredients.
+  if (path === "menu" && method === "PUT") {
+    for (const dish of body.items) {
+      if (!dish.removalCredits) continue;
+      const names = ingredientNames(dish);
+      dish.removalCredits = Object.fromEntries(Object.entries(dish.removalCredits)
+        .filter(([name]) => names.includes(name)));
+    }
+  }
   if (path === "menu" && body && new Blob([JSON.stringify(body)]).size > 1500000)
     throw Error("Меню больше 1,5 МБ. Уменьшите или удалите часть фотографий");
   if (demo) {
@@ -5433,6 +5594,14 @@ async function api(path, body, method) {
       ) {
         saved.items.push(...window.seed.items.slice(saved.items.length));
         localStorage.demoConfig = JSON.stringify(saved);
+      }
+      if (saved && saved.name === window.seed.name) {
+        for (const dish of saved.items) {
+          const original = window.seed.items.find(i => i.id === dish.id);
+          if (original?.removalCredits && original.name === dish.name &&
+              original.description === dish.description && original.price === dish.price)
+            dish.removalCredits ??= original.removalCredits;
+        }
       }
       const profile = saved || window.seed;
       return body || path === "manage" ? profile : demoAvailability(profile, list);
@@ -5700,12 +5869,12 @@ function detail(id) {
  )
    .map(
      (title, j) =>
-       `<label><input type="checkbox" name="minus" value="${1 << j}"> ${esc(title)}</label>`,
+       `<label><input type="checkbox" name="minus" value="${1 << j}"> ${esc(title)} <b class="creditHint"></b></label>`,
    )
    .join("")}</details>`
      : ""
  }
- <div class="purchase"><button type="button" id="less">−</button><b id="qty">1</b><button type="button" id="more">+</button><button class="red" id="buy"></button></div></form>`);
+ <div class="purchase"><div id="creditSummary" aria-live="polite" hidden></div><button type="button" id="less">−</button><b id="qty">1</b><button type="button" id="more">+</button><button class="red" id="buy"></button></div></form>`);
   const form = $("options");
   let qty = 1,
     code;
@@ -5737,8 +5906,24 @@ function detail(id) {
     if (code === id + ":30:0:0:0") code = String(id);
     qty = Math.min(50, Math.max(1, qty + delta));
     $("qty").textContent = qty;
-    $("buy").innerHTML =
-      tr("В корзину") + " · " + money(qty * variant(code).price);
+    const { price, credit, base } = variant(code);
+    if (pizza && !half) {
+      const size = data.get("diameter"), maskNow = mask("minus");
+      form.querySelectorAll('[name="minus"]').forEach(input => {
+        const change = removalCredit(i, size, maskNow ^ Number(input.value), base);
+        const delta = Math.abs(change - credit);
+        input.nextElementSibling.innerHTML = delta ? "−" + money(delta) : "";
+      });
+    }
+    const summary = $("creditSummary");
+    summary.hidden = !credit;
+    summary.innerHTML = credit
+      ? `<s>${money(qty * (price + credit))}</s> → <b>${money(qty * price)}</b> · ${tr("Экономия")} ${money(qty * credit)}`
+      : "";
+    const buy = $("buy"), previous = buy.innerHTML;
+    buy.innerHTML = tr("В корзину") + " · " + money(qty * price);
+    if (previous && previous !== buy.innerHTML && matchMedia("(prefers-reduced-motion: no-preference)").matches)
+      buy.animate([{scale: ".97"}, {scale: "1"}], {duration: 180});
   }
   $("less").onclick = () => refresh(-1);
   $("more").onclick = () => refresh(1);
@@ -6467,7 +6652,7 @@ function renderPanel(list) {
     : '<button onclick="logout()">Выйти</button>';
   root.innerHTML = `<small>${owner ? esc(c.name) : esc(member.name)} · ${roleNames[member.role]}</small> <small id="sync"></small><div class="row"><h2>${kitchen ? "Кухня" : "Управление"}</h2><button onclick="orders()">Обновить</button></div>
  <nav>${tabs.map(([id, title]) => `<button class="${panelTab === id ? "on" : ""}" onclick="panelTab='${id}';searchTerm='';queueFilter='all';orders()">${title}</button>`).join("")}
- </nav><div class="actions">${demo&&owner?'<button onclick="qrMenu()">QR-меню</button>':""}${owner ? '<button onclick="intakeSettings()">Приём заказов</button><button onclick="bookingPanel()">Брони</button><button onclick="voucherPanel()">Промокоды и сертификаты</button><button onclick="hoursEditor()">График</button><button class="launchBuilder" onclick="wizard()">Конструктор</button><button onclick="openSettings()">Меню и город</button>' : ""}
+ </nav><div class="actions">${demo&&owner?'<button onclick="qrMenu()">QR-меню</button>':""}${owner ? '<button onclick="intakeSettings()">Приём заказов</button><button onclick="bookingPanel()">Брони</button><button onclick="voucherPanel()">Промокоды и сертификаты</button><button onclick="hoursEditor()">График</button><button class="launchBuilder" onclick="wizard()">Конструктор</button><button onclick="openSettings()">Меню и город</button><button onclick="creditEditor()">Скидки за ингредиенты</button>' : ""}
  ${owner && !demo ? '<button onclick="team()">Сотрудники</button><button onclick="audit()">Журнал</button>' : ""}${controls}</div>${owner && notice ? `<div class="intakeNotice" role="status">${esc(notice)}</div>` : ""}${owner && ["queue","kitchen"].includes(panelTab) ? kitchenOverview(active,c.kitchenLimit) : ""}<div id="view"></div>`;
   if (kitchen || panelTab === "kitchen") return kitchenBoard(list);
   kitchenSeen = null;

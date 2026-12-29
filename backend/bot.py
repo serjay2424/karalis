@@ -146,7 +146,9 @@ def flow(user, state, action, text, name):
         for j,(t,cost) in enumerate(pricing.toppings(c)):
             buttons.append(option(3,1<<j,f"+ {translate(t,lang)} · {cost} {c['currency']}"))
         for j,t in enumerate(item["description"].split(",")[:8]):
-            buttons.append(option(4,1<<j,"− "+translate(t.strip().capitalize(),lang)))
+            label, callback = option(4, 1 << j, "− " + translate(t.strip().capitalize(), lang))
+            amount = abs(price - pricing.product(c, callback.split(":", 1)[1])[1])
+            buttons.append((label + (f" · −{amount} {c['currency']}" if amount else ""), callback))
         return f"{title} · {price} {c['currency']}", buttons+[("В корзину","add:"+code)]+HOME
     if action.startswith(("add:", "del:")):
         k = action.split(":",1)[1]
