@@ -25,6 +25,20 @@ class Window:
             self.entries.popitem(last=False)
         return count < limit
 
+def trusted_peers(value):
+    if not value:
+        return []
+    try:
+        peers = value.split(",")
+        for peer in peers:
+            address = ipaddress.ip_address(peer)
+            if address.is_unspecified or address.is_multicast or "%" in peer:
+                raise ValueError()
+        return peers
+    except ValueError:
+        raise RuntimeError("Provide individual trusted proxy addresses separated by commas") from None
+
+
 def network(host):
     # Only use the peer selected by Uvicorn, never raw forwarding headers.
     try:

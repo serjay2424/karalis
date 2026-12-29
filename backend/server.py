@@ -37,8 +37,7 @@ if ADMIN and (len(ADMIN) < 32 or len(set(ADMIN)) < 8 or not ADMIN.isascii()
     raise RuntimeError("Set ADMIN_KEY to a random token of at least 32 ASCII characters")
 if CHAT and not re.fullmatch(r"[1-9][0-9]{0,18}", CHAT):
     raise RuntimeError("ADMIN_CHAT must be a positive private chat ID")
-if "*" in os.getenv("FORWARDED_ALLOW_IPS", ""):
-    raise RuntimeError("Specify the trusted proxy IP explicitly")
+protection.trusted_peers(os.getenv("FORWARDED_ALLOW_IPS", ""))
 app = FastAPI(title="OrderFlow", docs_url=None, redoc_url=None, openapi_url=None)
 protection.install(app)
 app.mount("/static", StaticFiles(directory="static"))

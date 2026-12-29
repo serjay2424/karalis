@@ -761,6 +761,8 @@ class SecurityTests(unittest.TestCase):
             with sqlite3.connect(source) as db:
                 db.execute("CREATE TABLE settings(id INTEGER PRIMARY KEY)")
                 db.execute("INSERT INTO settings VALUES(1)")
+                for table in ("orders", "pantry", "bookings", "vouchers"):
+                    db.execute(f"CREATE TABLE {table}(id INTEGER PRIMARY KEY)")
             for i in range(9):
                 path = daily(source,Path(folder),date(2026,12,1)+timedelta(days=i))
             self.assertEqual(len(list(Path(folder).glob("karalis-*.db"))),7)
@@ -789,3 +791,33 @@ class SecurityTests(unittest.TestCase):
             server.logout(logged["session"])
             with self.assertRaises(server.HTTPException):
                 server.manage(logged["session"])
+
+    def test_transport_errors_hide_telegram_url(self):
+        import httpx
+        from unittest.mock import patch
+        marker = secrets.token_hex(16)
+        with patch.object(bot.httpx,"post",side_effect=httpx.ConnectError(marker)):
+            with self.assertRaises(bot.TelegramError) as failure:
+                bot.telegram("getMe")
+            self.assertNotIn(marker,str(failure.exception))
+            self.assertIsNone(failure.exception.__context__)
+        with patch.object(bot.httpx,"post",return_value=httpx.Response(429,json={"parameters":{"retry_after":70}})):
+            with self.assertRaises(bot.TelegramError) as limited:
+                bot.telegram("getMe")
+            self.assertEqual(limited.exception.retry_after,70)
+
+    def test_release_checks(self):
+        from backend.release_check import check
+        self.assertIsNone(check("static/1.webp",b"image",public=True))
+        self.assertTrue(check("static/internal.json",b"{}",public=True))
+        self.assertTrue(check("secrets/admin_key",b"test"))
+        self.assertTrue(check("notes.txt",b"12345678:"+b"A"*36))
+        self.assertTrue(check("archive",b"SQLite format 3\0"))
+
+    def test_trusted_proxy_addresses(self):
+        from backend.protection import trusted_peers
+        self.assertEqual(trusted_peers(""),[])
+        self.assertEqual(trusted_peers("192.0.2.1,::1"),["192.0.2.1","::1"])
+        for value in ("*", "0.0.0.0/0", "::/0", "0.0.0.0", "192.0.2.1,"):
+            with self.assertRaises(RuntimeError):
+                trusted_peers(value)

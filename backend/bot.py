@@ -36,13 +36,28 @@ def translate(text, lang):
     return "\n".join(line(v) for v in text.split("\n"))
 
 
+class TelegramError(RuntimeError):
+    def __init__(self, retry_after=0):
+        super().__init__("Telegram request failed")
+        self.retry_after = retry_after
+
+
 def telegram(method, **data):
-    r = httpx.post(
-        f"https://api.telegram.org/bot{TOKEN}/{method}", json=data, timeout=15,
-        follow_redirects=False, trust_env=False
-    )
-    r.raise_for_status()
-    return r.json()["result"]
+    # The transport exception can contain the full URL. Never propagate it.
+    delay = 0
+    try:
+        response = httpx.post(
+            f"https://api.telegram.org/bot{TOKEN}/{method}", json=data, timeout=15,
+            follow_redirects=False, trust_env=False
+        )
+        payload = response.json()
+        if response.is_success and payload.get("ok") is True:
+            return payload["result"]
+        if response.status_code == 429:
+            delay = max(0, min(86400, int(payload["parameters"]["retry_after"])))
+    except (httpx.HTTPError, ValueError, TypeError, KeyError, AttributeError, OverflowError):
+        pass
+    raise TelegramError(delay)
 
 
 def send(target, msg, buttons=None):
@@ -275,14 +290,11 @@ def flush():
         for r in rows:
             try:
                 send(r["target"], r["message"], json.loads(r["buttons"]))
-            except (httpx.HTTPError, ValueError, KeyError) as exc:
+            except (TelegramError, httpx.HTTPError, ValueError, KeyError) as exc:
                 attempts = r["attempts"] + 1
                 delay = min(3600, 30 * 2 ** (attempts - 1))
-                if isinstance(exc, httpx.HTTPStatusError) and exc.response.status_code == 429:
-                    try:
-                        delay = max(delay, int(exc.response.json()["parameters"]["retry_after"]))
-                    except (ValueError, KeyError, TypeError):
-                        pass
+                if isinstance(exc, TelegramError):
+                    delay = max(delay, exc.retry_after)
                 db.execute("UPDATE outbox SET attempts=?, retry_at=? WHERE id=?",
                            (attempts, int(time.time()) + delay, r["id"]))
                 print("Notification", r["id"], "attempt", attempts, type(exc).__name__)

@@ -1,5 +1,11 @@
 # Karalis releases
 
+## v16.3 · Release safeguards
+
+- Check tracked files and the Pages artifact for private files and common credential formats.
+- Restrict trusted proxy configuration to individual addresses. Keep Telegram transport details out of exceptions.
+- Verify that daily snapshots can be restored in isolation before rotating older copies.
+
 ## v16.2 · Isolated credentials and backups
 
 - Verify Mini App data with Telegram's Ed25519 production public key and BOT_ID. Clients must supply a signature.

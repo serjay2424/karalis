@@ -17,13 +17,15 @@ jobs:
         with:
           python-version: '3.12'
       - run: |
+          python -m backend.release_check
           pip install -r requirements.txt
           python -m unittest
           node --check frontend/locale.js
           node --check frontend/app.js
-          mkdir -p public
+          mkdir public
           cp -r static sw.js manifest.webmanifest share.jpg icon-*.png public/
           python demo.py public/index.html --web
+          python -m backend.release_check public
       - uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa # v3
         with:
           path: public

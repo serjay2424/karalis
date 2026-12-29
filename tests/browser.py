@@ -323,6 +323,34 @@ def check_demo_handoff(browser, url, out):
         context.close()
 
 
+def check_app_update(browser, url, demo):
+    """Exercise an installed worker, the update prompt and offline navigation."""
+    worker = demo / "sw.js"
+    current = worker.read_text()
+    context = browser.new_context(viewport={"width":390, "height":844})
+    try:
+        worker.write_text(current.replace("karalis-demo-v16-3","karalis-demo-previous"))
+        page = context.new_page()
+        page.set_default_timeout(15000)
+        page.goto(url)
+        page.wait_for_function("() => !!navigator.serviceWorker.controller")
+        page.locator("#fav1").click()
+        expect(page.locator("#fav1")).to_have_attribute("aria-pressed","true")
+        worker.write_text(current)
+        page.evaluate("async () => { const reg = await navigator.serviceWorker.ready; await reg.update(); }")
+        page.locator("#refreshStore").click()
+        page.wait_for_url("**/?v=*")
+        expect(page.locator(".versionLabel")).to_contain_text("v16.3")
+        page.wait_for_function("async () => (await caches.keys()).includes('karalis-demo-v16-3')")
+        context.set_offline(True)
+        page.reload(wait_until="domcontentloaded")
+        expect(page.locator("#fav1")).to_have_attribute("aria-pressed","true")
+        expect(page.locator(".versionLabel")).to_contain_text("v16.3")
+    finally:
+        worker.write_text(current)
+        context.close()
+
+
 def run(engine):
     out = Path("browser-results") / engine
     out.mkdir(parents=True, exist_ok=True)
@@ -338,6 +366,8 @@ def run(engine):
                    "http://127.0.0.1:8764/") as url:
             check_demo(browser, url, out)
             check_demo_handoff(browser, url, out)
+            if engine == 'chromium':
+                check_app_update(browser, url, demo)
         key = secrets.token_hex(32)
         seed = secrets.token_bytes(20)
         with serve(["uvicorn", "backend.server:app", "--port", "8765"], "http://127.0.0.1:8765/",
