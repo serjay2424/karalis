@@ -1,5 +1,10 @@
 # Karalis demo releases
 
+## v13 · Table service and delivery
+
+- Add twelve table links, downloadable QR codes and printable cards.
+- Preview delivery fees by zone and track order progress across tabs.
+
 ## v12 · Portfolio edition
 
 - Add standard pizza combos, cart suggestions and delivery progress.

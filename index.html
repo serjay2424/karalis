@@ -1241,6 +1241,21 @@ article img[data-dish]{background:linear-gradient(100deg,#95764312,#95764324,#95
  .sets:not(.suggestions) strong{font-size:12px}
  .menuhead{scroll-margin-top:12px}
 }
+
+#zones{padding:14px;background:#a88c5b16;border-radius:18px;margin:12px 0}
+#zones small{display:block;font-size:12px;line-height:1.5}
+#zones svg{display:block;width:100%;border-radius:12px;margin:10px 0;cursor:pointer}
+.zoneButtons{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}
+.zoneButtons button{font-size:14px;padding:8px 2px;border-radius:12px}
+.zoneButtons [aria-pressed=true],.tableBar{background:var(--accent);color:var(--accentInk)}
+.tableBar{border-radius:14px;padding:8px 16px;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center;font-weight:bold}
+.trail{padding:0;display:flex;list-style:none;gap:3px;flex-wrap:wrap;margin:14px 0}
+.trail li{flex:1;min-width:43px;font-size:11px;overflow-wrap:anywhere;border-top:5px solid #9995;padding-top:5px}
+.trail .done{border-color:#499574}
+.trail [aria-current]{border-color:var(--accent);font-weight:bold}
+@media(prefers-reduced-motion:no-preference){.trail [aria-current]{animation:appear .4s ease-out}}
+#qrSave,#qrOpen{color:inherit}
+.tableBar button{color:#163e30;background:#fff6e0;min-width:36px;font-size:18px}
 </style>
 <meta name="theme-color" content="#153c2c">
 <meta name="description" content="Build a half-and-half pizza, choose a combo and explore a restaurant dashboard in this interactive Karalis demo.">
@@ -2890,6 +2905,89 @@ function shortcuts(){
   <button class="red" id="quickBag" onclick="basket()"></button></div>`);
 }
 
+const qrImages=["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"];
+
+Object.assign(translations,{
+ "Столик":["Table","Столик","Tavolo","მაგიდა"],
+ "Зона":["Zone","Зона","Zona","ზონა"],
+ "Зоны доставки · демо":["Delivery zones · demo","Зони доставки · демо","Zone di consegna · demo","მიწოდების ზონები · დემო"],
+ "Условная схема":["Illustrative map","Умовна схема","Schema indicativo","პირობითი სქემა"],
+ "мин":["min","хв","min","წთ"],
+ "Отследить заказ":["Track order","Відстежити замовлення","Segui ordine","შეკვეთის თვალყურის დევნება"],
+ "Отменён":["Cancelled","Скасовано","Annullato","გაუქმებული"]
+});
+const requestedTable = new URLSearchParams(location.search).get("table");
+let tableNo=window.seed && /^(?:[1-9]|1[0-2])$/.test(requestedTable)?Number(requestedTable):0;
+let area=0;
+const zones=["A","B","C"];
+const areaPrice=()=>c.fee+(demo?[0,3,6][area]:0);
+function leaveTable(){
+  tableNo=0;
+  const url=new URL(location.href);
+  url.searchParams.delete("table");
+  history.replaceState(null,"",url);
+  shop();
+}
+function tableBar(){
+  return tableNo?`<div class="tableBar">${tr("Столик")} №${tableNo} <button onclick="leaveTable()" aria-label="×">×</button></div>`:"";
+}
+function zonePicker(){
+  if(!demo||!c.delivery)return "";
+  return `<div id="zones">
+  <strong>${tr("Зоны доставки · демо")}</strong>
+  <small>${tr("Условная схема")} · ${tr("Бесплатно от")} ${money(c.free)}</small>
+  <svg viewBox="0 0 340 140" aria-hidden="true">
+  <defs><pattern id="roads" width="43" height="33" patternUnits="userSpaceOnUse" patternTransform="rotate(-19)"><path d="M0 0H43V33H0Z" fill="none" stroke="white" stroke-width="2" opacity=".55"/></pattern></defs>
+  <path data-area="2" fill="#efd2a3" d="M0 0H340V140H0Z"/>
+  <ellipse data-area="1" fill="#acd3af" cx="137" cy="70" rx="121" ry="86"/>
+  <ellipse data-area="0" fill="#458469" cx="119" cy="70" rx="66" ry="48"/>
+  <g pointer-events="none"><path fill="url(#roads)" d="M0 0H340V140H0Z"/>
+  <path d="M12 -8Q20 40 85 60T141 152" stroke="#85bfdc" stroke-width="10" fill="none"/>
+  ${[132,217,295].map((x,i)=>`<circle data-marker="${i}" cx="${x}" cy="68" r="16"/><text x="${x}" y="73" text-anchor="middle" font-weight="bold" fill="white">${zones[i]}</text>`).join("")}</g></svg>
+  <div class="zoneButtons">${zones.map((z,i)=>`<button type="button" data-area="${i}">${z} · ${money(c.fee+3*i)}<small>${25+i*15}–${40+i*15} ${tr("мин")}</small></button>`).join("")}</div></div>`;
+}
+function bindZones(refresh){
+  const pane=$("zones");
+  if(!pane)return;
+  function paint(){
+    pane.querySelectorAll("[data-marker]").forEach((el,i)=>el.setAttribute("fill",i===area?"#bc432c":"#173d31"));
+    pane.querySelectorAll("button").forEach((el,i)=>el.setAttribute("aria-pressed",String(i===area)));
+  }
+  pane.querySelectorAll("[data-area]").forEach(el=>el.onclick=()=>{
+    area=Number(el.dataset.area);paint();refresh?.();
+  });
+  paint();
+}
+function methodText(o){
+  if(o.tableNo)return tr("Столик")+" №"+o.tableNo;
+  if(!o.delivery)return tr("Самовывоз");
+  return [o.address,zones[o.area]?tr("Зона")+" "+zones[o.area]:""].filter(Boolean).join(" · ");
+}
+function trail(o){
+  if(o.status===6)return "";
+  const steps=o.delivery?[0,1,2,3,4,5]:[0,1,2,3,5];
+  return `<ol class="trail" aria-label="${tr("Отследить заказ")}">${steps.map(s=>
+    `<li class="${s<=o.status?'done':''}" ${s===o.status?'aria-current="step"':''}>${esc(tr(states[s]))}</li>`).join("")}</ol>`;
+}
+window.addEventListener("storage",e=>{
+  if(e.key!=="demoOrders"||!demo)return;
+  if(!staff&&modal.open&&$("tracking"))orders(true);
+  if(staff&&!modal.open&&document.querySelector("#sync"))refreshStaff(true);
+});
+function qrMenu(){
+  popup(`<h2>QR-меню</h2><p>Демоверсия Karalis · заказы остаются на устройстве гостя.</p>
+  <label>Столик <select id="qrNumber">${qrImages.map((_,i)=>`<option>${i+1}</option>`).join("")}</select></label>
+  <img id="qrCode" alt="QR" style="display:block;width:224px;height:auto;margin:14px auto">
+  <div class="row"><a id="qrSave">Скачать PNG</a><a id="qrOpen" target="_blank" rel="noopener">Открыть меню ↗</a></div>`);
+  const select=$("qrNumber");
+  select.onchange=()=>{
+    $("qrCode").src=$("qrSave").href="data:image/png;base64,"+qrImages[select.selectedIndex];
+    $("qrSave").download="Karalis-"+select.value+".png";
+    $("qrOpen").href="https://serjay2424.github.io/karalis/?table="+select.value;
+  };
+  select.onchange();
+}
+
 let includeFood = "",
   excludeFood = "";
 function foodFilters() {
@@ -3356,7 +3454,7 @@ async function api(path, body, method) {
             (a, k) => a + variant(k).price * cart[k],
             0,
           ) < c.free
-            ? c.fee
+            ? areaPrice()
             : 0,
         total: body.expected,
         currency: c.currency,
@@ -3467,7 +3565,7 @@ function shop() {
     ...new Set(c.items.filter((i) => !i.hidden).map((i) => i.category)),
     "♡",
   ];
-  root.innerHTML = `<div class="hero">${heroPhoto(c) ? `<img fetchpriority="high" src="${heroPhoto(c)}" alt="">` : ""}<small>${esc(c.tagline)}</small><br><small>${esc(tr(c.city).toUpperCase())} · ${c.open}:00 — ${c.close}:00</small><h1>${esc(tr(c.headline))}<br><i>${esc(tr(c.subtitle))}</i></h1><button onclick="info()">${tr("Доставка и адрес")}</button> <button class="story" onclick="story()">${tr("О нас")}</button></div>
+  root.innerHTML = `${tableBar()}<div class="hero">${heroPhoto(c) ? `<img fetchpriority="high" src="${heroPhoto(c)}" alt="">` : ""}<small>${esc(c.tagline)}</small><br><small>${esc(tr(c.city).toUpperCase())} · ${c.open}:00 — ${c.close}:00</small><h1>${esc(tr(c.headline))}<br><i>${esc(tr(c.subtitle))}</i></h1><button onclick="info()">${tr("Доставка и адрес")}</button> <button class="story" onclick="story()">${tr("О нас")}</button></div>
  ${offers()}<div class="menuhead"><h2>${tr("Меню")}</h2><input type="search" id="findDish" placeholder="${tr("Поиск по меню")}" oninput="filterMenu()"></div>
  ${foodFilters()}<nav>${cats.map((v, j) => `<button data-cat="${j}" class="${v === cat ? "on" : ""}">${esc(v === "♡" ? "♡ " + tr("Избранное") : tr(v))}</button>`).join("")}</nav>
  <section>${c.items
@@ -3498,6 +3596,7 @@ function info() {
   popup(
     `<h2>${esc(c.name)}</h2>${esc(tr(c.city))} · ${esc(tr(c.address))}<p>${c.open}:00 — ${c.close}:00</p>${c.delivery ? tr("Доставка") + " " + money(c.fee) + " " + tr("при заказе от") + " " + money(c.minimum) + ". " + tr("Бесплатно от") + " " + money(c.free) : tr("Только самовывоз")}<p>${c.promo ? tr("Скидка") + " " + c.percent + "% " + tr("по коду") + " " + esc(c.promo) : ""}</p>`,
   );
+  if(demo&&c.delivery){$("err").insertAdjacentHTML("beforebegin",zonePicker());bindZones();}
 }
 function toppings() {
   return [
@@ -3675,8 +3774,8 @@ async function basket() {
         )
         .join("") +
       `
- ${suggest()}<form id="pay"><select name="method">${c.delivery ? `<option value="d">${tr("Доставка")}</option>` : ""}${c.pickup ? `<option value="p">${tr("Самовывоз")}</option>` : ""}</select>
- <input name="address" placeholder="${tr("Улица, дом, квартира")}" maxlength="250">
+ ${suggest()}<form id="pay"><select name="method">${tableNo?`<option value="t">${tr("Столик")} №${tableNo}</option>`:""}${c.delivery ? `<option value="d">${tr("Доставка")}</option>` : ""}${c.pickup ? `<option value="p">${tr("Самовывоз")}</option>` : ""}</select>
+ ${zonePicker()}<input name="address" placeholder="${tr("Улица, дом, квартира")}" maxlength="250">
  <input name="name" placeholder="${tr("Имя")}" required maxlength="80" value="${esc(tg?.initDataUnsafe?.user?.first_name)}">
  <input name="phone" type="tel" placeholder="${esc(c.phonePrefix)}…" required pattern="[+]?[0-9]{7,15}">
  <input name="comment" placeholder="${tr("Комментарий")}" maxlength="300">
@@ -3710,13 +3809,14 @@ async function basket() {
       f.method instanceof HTMLElement
         ? f.method.value === "d"
         : f.elements.namedItem("method").value === "d";
+    if($("zones"))$("zones").hidden=!delivery;
     f.address.hidden = !delivery;
     f.address.required = delivery;
     let sum = Object.keys(cart).reduce(
       (a, k) => a + cart[k] * variant(k).price,
       0,
     );
-    let fee = delivery && sum < c.free ? c.fee : 0,
+    let fee = delivery && sum < c.free ? areaPrice() : 0,
       promo = f.promo.value.trim().toUpperCase();
     const rate=Math.max(rewards.discount,promo && promo===c.promo.toUpperCase()?c.percent:0);
     const saving=Math.max(sum*rate,comboBase()*10);
@@ -3726,9 +3826,7 @@ async function basket() {
       (fee?tr("До бесплатной доставки")+" · "+money(c.free-sum)+"<br>":"")+
       rewardLabel(rewards) +
       "<br>" +
-      tr("Доставка") +
-      " " +
-      money(fee) +
+      (delivery ? tr("Доставка")+" "+money(fee) : f.elements.namedItem("method").selectedOptions[0].textContent) +
       " · <b>" +
       tr("Итого") +
       " " +
@@ -3736,6 +3834,7 @@ async function basket() {
       "</b>";
     return { delivery, promo, expected, sum };
   }
+  bindZones(calc);
   f.oninput = calc;
   calc();
   f.onsubmit = async (e) => {
@@ -3749,6 +3848,7 @@ async function basket() {
     try {
       const id = await api("orders", {
         ...Object.fromEntries(new FormData(f)),
+        ...(demo?{tableNo:f.elements.namedItem("method").value==="t"?tableNo:0,area:delivery?area:null}:{}),
         cart,
         request,
         delivery,
@@ -3771,10 +3871,11 @@ async function update(n, s) {
   await api("orders/" + n + "/" + s, {});
   orders();
 }
-async function orders() {
+async function orders(background=false) {
+  const previousView=$("tracking");
   if (staff) return refreshStaff();
   const list = await api("orders");
-  let html = `<h2>${tr("Заказы")}</h2><button onclick="orders()">${tr("Обновить")}</button>`;
+  let html = `<h2 id="tracking">${tr("Заказы")}</h2><button onclick="orders()">${tr("Обновить")}</button>`;
 
   html += "<p>" + rewardLabel(await api("rewards")) + "</p>";
   for (const o of list) {
@@ -3785,7 +3886,7 @@ async function orders() {
         : o.status === 0
           ? [6]
           : [];
-    html += `<hr><b>№${o.id} · ${tr(states[o.status])} · ${o.total} ${esc(o.currency)}</b><p>${esc(o.created)}</p>${esc(o.lines.join(", "))}<p>${esc(o.delivery ? o.address : tr("Самовывоз"))} · ${esc(o.slot || tr("Как можно скорее"))} · ${o.card ? tr("Карта") : tr("Наличные")}</p>${esc(o.name + " " + o.phone + " " + o.comment)}<div class="row">${actions.map((s) => `<button onclick="update(${o.id},${s})">${s === 6 ? tr("Отменить") : states[s]}</button>`).join("")}${staff ? "" : `<button id="repeat${o.id}">${tr("Повторить")}</button>`}</div>`;
+    html += `<hr><b>№${o.id} · ${tr(states[o.status])} · ${o.total} ${esc(o.currency)}</b>${trail(o)}<p>${esc(o.created)}</p>${esc(o.lines.join(", "))}<p>${esc(methodText(o))} · ${esc(o.slot || tr("Как можно скорее"))} · ${o.card ? tr("Карта") : tr("Наличные")}</p>${esc(o.name + " " + o.phone + " " + o.comment)}<div class="row">${actions.map((s) => `<button onclick="update(${o.id},${s})">${s === 6 ? tr("Отменить") : states[s]}</button>`).join("")}${staff ? "" : `<button id="repeat${o.id}">${tr("Повторить")}</button>`}</div>`;
     if (o.review)
       html +=
         "<p>★ " + o.review.rating + " / 5 · " + esc(o.review.text) + "</p>";
@@ -3794,7 +3895,10 @@ async function orders() {
   }
   if (staff) root.innerHTML = html;
   else {
+    if(background&&(!modal.open||!previousView||previousView!==$("tracking")))return;
+    const scroll=modal.scrollTop;
     popup(html + (list.length ? "" : `<p>${tr("Пока нет заказов")}</p>`));
+    if(background)modal.scrollTop=scroll;
     for (const o of list)
       $("repeat" + o.id).onclick = () => {
         if (Object.keys(o.cart).some((k) => !available(k)))
@@ -4531,6 +4635,10 @@ async function refreshStaff(auto = false) {
       new Date().toLocaleTimeString("ru", { timeZone: c.timezone });
 }
 setInterval(async () => {
+  if(!demo&&!staff&&!document.hidden&&modal.open&&$("tracking")){
+    try {await orders(true)}catch(e){if($("tracking"))message(e.message)}
+    return;
+  }
   if (
     !staff ||
     !$("sync") ||
@@ -4644,7 +4752,7 @@ function renderPanel(list) {
     : '<button onclick="location.reload()">Выйти</button>';
   root.innerHTML = `<small>${owner ? esc(c.name) : esc(member.name)} · ${roleNames[member.role]}</small> <small id="sync"></small><div class="row"><h2>${kitchen ? "Кухня" : "Управление"}</h2><button onclick="orders()">Обновить</button></div>
  <nav>${tabs.map(([id, title]) => `<button class="${panelTab === id ? "on" : ""}" onclick="panelTab='${id}';searchTerm='';queueFilter='all';orders()">${title}</button>`).join("")}
- </nav><div class="actions">${owner ? '<button class="launchBuilder" onclick="wizard()">Конструктор</button><button onclick="openSettings()">Меню и город</button>' : ""}
+ </nav><div class="actions">${demo&&owner?'<button onclick="qrMenu()">QR-меню</button>':""}${owner ? '<button class="launchBuilder" onclick="wizard()">Конструктор</button><button onclick="openSettings()">Меню и город</button>' : ""}
  ${owner && !demo ? '<button onclick="team()">Сотрудники</button><button onclick="audit()">Журнал</button>' : ""}${controls}</div><div id="view"></div>`;
   if (owner && panelTab === "stock") return inventory();
   if (owner && panelTab === "stats") return finance(list);
@@ -4680,8 +4788,8 @@ function renderPanel(list) {
             timeStyle: "short",
           });
           return `<article class="ticket"><div class="row"><h3>№${o.id}</h3><span class="badge status${o.status}">${states[o.status]}</span><small>${esc(date)}</small></div>
-   <b>${o.lines.map(esc).join(" · ")}</b>
-   ${kitchen ? "" : `<p>${esc(o.name)} · ${esc(o.phone)}</p><p>${o.delivery ? "Доставка · " + esc(o.address) : "Самовывоз"} · ${o.card ? "Карта" : "Наличные"} · <b>${o.total} ${esc(o.currency)}</b></p>`}
+   ${kitchen&&o.tableNo?"<strong>"+esc(methodText(o))+"</strong><br>":""}<b>${o.lines.map(esc).join(" · ")}</b>
+   ${kitchen ? "" : `<p>${esc(o.name)} · ${esc(o.phone)}</p><p>${o.delivery ? "Доставка · " + esc(methodText(o)) : esc(methodText(o))} · ${o.card ? "Карта" : "Наличные"} · <b>${o.total} ${esc(o.currency)}</b></p>`}
    ${canDispatch && o.delivery && o.status < 5 ? dispatchPicker(o) : ""}
    ${o.slot ? "<b>К " + esc(o.slot.replace("T", " ")) + "</b>" : ""}
    ${o.comment ? "<p>" + esc(o.comment) + "</p>" : ""}

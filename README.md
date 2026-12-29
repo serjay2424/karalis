@@ -8,7 +8,19 @@ Karalis lets guests build a pizza and follow an order from the menu to the kitch
 
 [![Karalis desktop storefront with the Sardinian pizza menu](docs/menu.jpg)](https://serjay2424.github.io/karalis/)
 
-**v12** · HTML · CSS · JavaScript · Web App Manifest · Service Worker · [Changelog](CHANGELOG.md)
+**v13** · HTML · CSS · JavaScript · Web App Manifest · Service Worker · [Changelog](CHANGELOG.md)
+
+## Table service and delivery
+
+[Try table 7](https://serjay2424.github.io/karalis/?table=7) · [Print 12 demo table cards](docs/Karalis-QR.pdf)
+
+Open the dashboard in a second tab in the same browser profile. Place a table order, open **Orders** and accept it in the dashboard. The progress bar updates when the status changes. Each device has its own demo data.
+
+For delivery, select A, B or C on the illustrative map. The fee and estimated time depend on your selection. The zones are fictional and do not use GPS.
+
+| Delivery zones | Table order progress |
+| --- | --- |
+| ![Demo delivery zones](docs/zones.jpg) | ![Order progress for table 7](docs/tracking.jpg) |
 
 ## Try a complete order
 
