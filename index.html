@@ -1293,7 +1293,7 @@ section article h3{overflow-wrap:anywhere}
   border-color:#ff9c84;
 }
 #quickFav:focus-visible,.fav:focus-visible{outline:3px solid #198dba;outline-offset:2px}
-.purchase :is(#less,#more),dialog>.row:has(button[onclick^="add("]) button {
+.purchase :is(#less,#more),.basketLine .quantity button {
   display:inline-grid;
   place-items:center;
   flex:0 0 40px;
@@ -1302,7 +1302,7 @@ section article h3{overflow-wrap:anywhere}
   padding:0;
   border-radius:50%;
 }
-dialog>.row:has(button[onclick^="add("]) b{min-width:0;overflow-wrap:anywhere}
+.basketLine b{min-width:0;overflow-wrap:anywhere}
 
 .storeTools{
   display:flex;
@@ -1417,6 +1417,20 @@ body {
   background-repeat:no-repeat!important;
   background-size:5px 5px!important;
 }
+
+dialog .basketLine {
+  display:grid;
+  grid-template-columns:minmax(0,1fr) auto;
+  gap:8px;
+  padding-bottom:12px;
+  border-bottom:1px solid color-mix(in srgb,currentColor 16%,transparent);
+}
+.basketLine b {grid-column:1/-1}
+.quantity,.restoreLine {display:flex;align-items:center;gap:10px}
+.quantity span {min-width:2ch;text-align:center;font-variant-numeric:tabular-nums}
+.basketLine .removeLine {background:transparent;color:inherit;border:none;text-decoration:underline;padding:6px;font-size:14px}
+.restoreLine {flex-wrap:wrap;justify-content:space-between;margin-bottom:16px}
+.restoreLine span {overflow-wrap:anywhere}
 </style>
 <meta name="theme-color" content="#153c2c">
 <meta name="description" content="Build a half-and-half pizza, choose a combo and explore a restaurant dashboard in this interactive Karalis demo.">
@@ -2143,6 +2157,10 @@ body {
   "expenses": [],
   "moves": []
 };window.photos={"hero": "./static/hero.webp", "26": "./static/26.webp", "16": "./static/16.webp", "21": "./static/21.webp", "27": "./static/27.webp", "about": "./static/about.webp", "19": "./static/19.webp", "12": "./static/12.webp", "5": "./static/5.webp", "10": "./static/10.webp", "30": "./static/30.webp", "13": "./static/13.webp", "7": "./static/7.webp", "6": "./static/6.webp", "18": "./static/18.webp", "28": "./static/28.webp", "29": "./static/29.webp", "2": "./static/2.webp", "17": "./static/17.webp", "1": "./static/1.webp", "4": "./static/4.webp", "14": "./static/14.webp", "24": "./static/24.webp", "3": "./static/3.webp", "11": "./static/11.webp", "22": "./static/22.webp", "15": "./static/15.webp", "20": "./static/20.webp", "23": "./static/23.webp", "25": "./static/25.webp", "9": "./static/9.webp", "8": "./static/8.webp"};</script><script>const translations = {
+  "Вернуть": ["Restore", "Повернути", "Ripristina", "აღდგენა"],
+  "Удалить": ["Remove", "Видалити", "Rimuovi", "წაშლა"],
+  "Меньше": ["Decrease", "Менше", "Diminuisci", "შემცირება"],
+  "Больше": ["Increase", "Більше", "Aumenta", "გაზრდა"],
   Все: ["All", "Усі", "Tutto", "ყველა"],
   Пицца: ["Pizza", "Піца", "Pizze", "პიცა"],
   Десерты: ["Desserts", "Десерти", "Dolci", "დესერტები"],
@@ -4001,16 +4019,40 @@ function filterMenu() {
 }
 const lines = () => Object.keys(cart).map((k) => label(k) + " × " + cart[k]);
 async function basket() {
-  const previous = $("pay") ? Object.fromEntries(new FormData($("pay"))) : null;
-  const rewards = await api("rewards");
-  if (!Object.keys(cart).length)
-    return popup(`<h2>${tr("Корзина пуста")}</h2>`);
+  renderBasket(await api("rewards"));
+}
+function renderBasket(rewards, removed = null, draft = null, scroll = 0) {
+  const previous = $("pay") ? Object.fromEntries(new FormData($("pay"))) : draft;
+  const undo = removed
+    ? `<div class="restoreLine"><span>${esc(label(removed.key))} × ${removed.qty}</span><button id="restoreItem">${tr("Вернуть")}</button></div>`
+    : "";
+  function bindRestore() {
+    if (!removed) return;
+    $("restoreItem").onclick = () => {
+      add(removed.key, removed.qty);
+      renderBasket(rewards, null, previous, scroll);
+    };
+  }
+  if (!Object.keys(cart).length) {
+    popup(`<h2>${tr("Корзина пуста")}</h2>${undo}<button class="red" id="emptyMenu">${tr("Меню")}</button>`);
+    bindRestore();
+    $("emptyMenu").onclick = () => { modal.close(); $("brandHome").click(); };
+    return;
+  }
   popup(
-    `<h2>${tr("Корзина")}</h2>` +
+    `<h2>${tr("Корзина")}</h2>` + undo +
       Object.keys(cart)
         .map(
           (k) =>
-            `<div class="row"><b>${esc(label(k))}<br>${money(variant(k).price * cart[k])}</b><button onclick="add('${k}',-1);basket()">−</button>${cart[k]}<button onclick="add('${k}');basket()">+</button></div>`,
+            `<div class="row basketLine">
+              <b>${esc(label(k))}<br>${money(variant(k).price * cart[k])}</b>
+              <div class="quantity">
+                <button aria-label="${tr("Меньше")} · ${esc(label(k))}">−</button>
+                <span>${cart[k]}</span>
+                <button aria-label="${tr("Больше")} · ${esc(label(k))}" ${cart[k]>=50?"disabled":""}>+</button>
+              </div>
+              <button class="removeLine" aria-label="${tr("Удалить")} · ${esc(label(k))}">${tr("Удалить")}</button>
+            </div>`,
         )
         .join("") +
       `
@@ -4024,6 +4066,21 @@ async function basket() {
  <select name="payment"><option>${tr("Наличными")}</option><option>${tr("Картой при получении")}</option></select>
  <p id="summary"></p><button class="red">${demo ? tr("Создать тестовый заказ") : tr("Подтвердить заказ")}</button></form>`,
   );
+  bindRestore();
+  const keys = Object.keys(cart);
+  modal.querySelectorAll(".basketLine").forEach((row, i) => {
+    const key = keys[i];
+    const [minus, plus, remove] = row.querySelectorAll("button");
+    function change(delta) {
+      const qty = cart[key];
+      const offset = modal.scrollTop;
+      add(key, delta);
+      renderBasket(rewards, cart[key] ? removed : {key, qty}, previous, cart[key] ? offset : 0);
+    }
+    minus.onclick = () => change(-1);
+    plus.onclick = () => change(1);
+    remove.onclick = () => change(-cart[key]);
+  });
   const f = $("pay");
   if (demo) {
     f.autocomplete = "off";
@@ -4077,6 +4134,7 @@ async function basket() {
   bindZones(calc);
   f.oninput = calc;
   calc();
+  modal.scrollTop = scroll;
   f.onsubmit = async (e) => {
     e.preventDefault();
     const { delivery, promo, expected, sum } = calc();
@@ -4323,7 +4381,7 @@ async function start() {
     const toolbar=document.createElement("div");
     toolbar.className="storeTools";
     root.before(toolbar);
-    if(demo)toolbar.innerHTML=`<span class="versionLabel">${lang==="ru"?"Демо":"Demo"} · v14.3</span><div class="demo"><button onclick="switchMode(true)">${tr("Управление")}</button></div>`;
+    if(demo)toolbar.innerHTML=`<span class="versionLabel">${lang==="ru"?"Демо":"Demo"} · v14.4</span><div class="demo"><button onclick="switchMode(true)">${tr("Управление")}</button></div>`;
     const language=document.querySelector(".language");
     toolbar.append($("theme"),language);
     if(location.hash==="#menu"){
