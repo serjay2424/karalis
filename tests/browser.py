@@ -1,6 +1,9 @@
 """Run from the project root with python -m tests.browser chromium or webkit."""
 
 import os
+import base64
+from cryptography.hazmat.primitives import hashes
+from cryptography.hazmat.primitives.twofactor.totp import TOTP
 import re
 import secrets
 import shutil
@@ -96,7 +99,7 @@ def check_demo(browser, url, out):
             page.close()
 
 
-def check_order(browser, url, key, out):
+def check_order(browser, url, key, out, seed):
     guest = browser.new_page(viewport={"width": 393, "height": 852}, is_mobile=True,
                              has_touch=True, reduced_motion="reduce")
     owner = browser.new_page(viewport={"width": 1280, "height": 900})
@@ -131,6 +134,8 @@ def check_order(browser, url, key, out):
         expect(guest.locator('.trail [aria-current] span')).to_have_text("1")
         owner.goto(url + "admin")
         owner.locator("#pass").fill(key)
+        code = TOTP(seed,6,hashes.SHA1(),30).generate(int(time.time())).decode()
+        owner.locator("#ownerOtp").fill(code)
         owner.locator("main button").click()
         expect(owner.locator(".ticket")).to_have_count(1)
         expect(owner.locator(".ticket")).to_contain_text("Playwright")
@@ -175,6 +180,8 @@ def check_order(browser, url, key, out):
         owner.locator("#hoursForm select").first.select_option("off")
         owner.locator("#hoursForm .red").click()
         expect(owner.locator("#hoursForm")).not_to_be_visible()
+        owner.get_by_role("button", name="Выйти", exact=True).click()
+        expect(owner.locator("#pass")).to_be_visible()
         assert not errors, errors
     except Exception:
         snapshot(guest, out / "failure-guest.png")
@@ -332,9 +339,11 @@ def run(engine):
             check_demo(browser, url, out)
             check_demo_handoff(browser, url, out)
         key = secrets.token_hex(32)
+        seed = secrets.token_bytes(20)
         with serve(["uvicorn", "backend.server:app", "--port", "8765"], "http://127.0.0.1:8765/",
-                   DB=str(Path(tmp) / "orders.db"), ADMIN_KEY=key, BOT_TOKEN="", ADMIN_CHAT="") as url:
-            check_order(browser, url, key, out)
+                   DB=str(Path(tmp) / "orders.db"), ADMIN_KEY=key, ADMIN_KEY_FILE="", ADMIN_TOTP_FILE="", ADMIN_TOTP=base64.b32encode(seed).decode(),
+                   REQUIRE_OWNER_OTP="1", BOT_ID="", BOT_TOKEN="", ADMIN_CHAT="") as url:
+            check_order(browser, url, key, out, seed)
         browser.close()
 
 

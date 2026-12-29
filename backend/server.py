@@ -27,6 +27,8 @@ if BOT_ID and not re.fullmatch(r"[1-9][0-9]{0,18}", BOT_ID):
     raise RuntimeError("BOT_ID must be the numeric bot identifier")
 ADMIN = secret("ADMIN_KEY")
 OTP = secret("ADMIN_TOTP")
+if os.getenv("REQUIRE_OWNER_OTP","0") != "0" and not OTP:
+    raise RuntimeError("Owner two-factor authentication is required but not configured")
 if OTP and (not ADMIN or not re.fullmatch("[A-Z2-7]{32}",OTP)):
     raise RuntimeError("Set an owner key and a 32-character Base32 TOTP secret")
 CHAT = os.getenv("ADMIN_CHAT", "")

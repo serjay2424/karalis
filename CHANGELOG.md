@@ -1,5 +1,11 @@
 # Karalis releases
 
+## v16.2 · Isolated credentials and backups
+
+- Verify Mini App data with Telegram's Ed25519 production public key and BOT_ID. Clients must supply a signature.
+- Restrict bot and owner secrets to their respective containers and verify bot identity and polling settings on startup.
+- Add optional time-based two-factor login for owners and daily SQLite snapshots in a network-isolated container.
+
 ## v16.1 · Security and deployment
 
 - Enforce explicit actors, stronger administrator credentials, signed Telegram identity validation and a one-hour Mini App session window.

@@ -7,6 +7,8 @@ import secrets
 TEST_ADMIN = secrets.token_hex(32)
 tmp = tempfile.TemporaryDirectory()
 os.environ.update(
+    ADMIN_KEY_FILE="", ADMIN_TOTP_FILE="", ADMIN_TOTP="", REQUIRE_OWNER_OTP="0",
+    BOT_TOKEN="", BOT_TOKEN_FILE="", APP_URL="", FORWARDED_ALLOW_IPS="",
     DB=tmp.name + "/test.db", ADMIN_KEY=TEST_ADMIN, BOT_ID="23456", ADMIN_CHAT="999"
 )
 from backend import server, bot, pricing

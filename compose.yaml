@@ -14,6 +14,7 @@ services:
     <<: *app
     environment:
       APP_URL: ${APP_URL:-}
+      REQUIRE_OWNER_OTP: ${REQUIRE_OWNER_OTP:-0}
       ADMIN_KEY_FILE: /run/secrets/admin_key
       BOT_ID: ${BOT_ID:-}
       ADMIN_CHAT: ${ADMIN_CHAT:-}
