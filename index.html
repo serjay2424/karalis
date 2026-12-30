@@ -619,10 +619,8 @@ input[type="checkbox"] {
   accent-color: #b6391e;
 }
 .purchase {
-  position: sticky;
-  bottom: -22px;
   background: #fbf7ee;
-  padding: 12px 0;
+  padding: 10px 0 0;
   flex-wrap: wrap;
 }
 .purchase .red {
@@ -732,9 +730,7 @@ input[type="checkbox"] {
   dialog {
     padding: 15px;
   }
-  .purchase {
-    bottom: -15px;
-  }
+
 }
 @media (prefers-reduced-motion: no-preference) {
   dialog[open] {
@@ -1602,11 +1598,38 @@ dialog .seaPizza .dish { height: auto; aspect-ratio: 1 }
 #creditEditor details small { display: block; font-weight: normal }
 #creditEditor details input { width: 100%; padding-inline: 10px }
 #creditEditor button { margin-top: 14px }
-#creditSummary { flex-basis: 100%; font-size: 14px; text-align: center }
+/* Keep the order controls out of the ingredient scroll area. */
+dialog:has(#options) { padding: 12px 16px 16px; overflow: hidden }
+dialog:has(#options) .close { position: absolute; right: 14px; top: 12px }
+dialog:has(#options) .error:empty { display: none }
+#options {
+  display: flex;
+  flex-direction: column;
+  max-height: 80vh;
+  max-height: calc(88dvh - 32px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+}
+.dishScroll { overflow-y: auto; overscroll-behavior: contain; padding: 0 4px 8px; min-height: 0 }
+.purchase { flex-shrink: 0; border-top: 1px solid #8884 }
+.creditSlot { flex-basis: 100%; min-height: 21px; font-size: 14px; text-align: center }
+
 #creditSummary s { opacity: .75 }
 .creditHint, #creditSummary b { color: #126447; white-space: nowrap }
 .night :is(.creditHint, #creditSummary b) { color: #9ee5b9 }
-#removeBox label { cursor: pointer; padding: 6px 0; overflow-wrap: anywhere }
+#removeBox label {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  margin: 0;
+  border-top: 1px solid #8883;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+  touch-action: manipulation;
+}
+#removeBox input { width: 20px; height: 20px; margin: 0 }
+#removeBox .noCredit { color: inherit; opacity: .75; font-weight: normal; font-size: 12px; white-space: normal; max-width: 8em; text-align: right }
+#removeBox label:has(input:checked) span { text-decoration: line-through }
 </style>
 <meta name="theme-color" content="#153c2c">
 <meta name="description" content="Демо пиццерии Karalis в Тбилиси. Соберите пиццу из двух половинок, выберите комбо и проследите за тестовым заказом от кухни до доставки.">
@@ -2460,6 +2483,7 @@ const esc = (s) =>
       .replaceAll('"', "&quot;");
 
 const translations = {
+  "Без скидки": ["No discount", "Без знижки", "Nessuno sconto", "ფასდაკლების გარეშე"],
   "Экономия": ["You save", "Економія", "Risparmi", "დანაზოგი"],
   "Осьминог на гриле, креветки, мидии, боттарга, Сан-Марцано, лимонная цедра, петрушка, оливковое масло": [
     "Grilled octopus, prawns, mussels, bottarga, San Marzano tomatoes, lemon zest, parsley, olive oil",
@@ -5595,11 +5619,11 @@ async function api(path, body, method) {
         saved.items.push(...window.seed.items.slice(saved.items.length));
         localStorage.demoConfig = JSON.stringify(saved);
       }
-      if (saved && saved.name === window.seed.name) {
+      if (saved && saved.currency === window.seed.currency && saved.removalDiscounts === undefined) {
         for (const dish of saved.items) {
           const original = window.seed.items.find(i => i.id === dish.id);
           if (original?.removalCredits && original.name === dish.name &&
-              original.description === dish.description && original.price === dish.price)
+              original.description === dish.description && original.category === dish.category)
             dish.removalCredits ??= original.removalCredits;
         }
       }
@@ -5848,8 +5872,8 @@ function detail(id) {
     "><span>" +
     esc(text) +
     "</span></label>";
-  popup(`<div class="dishPreview${isMarina(i) ? " seaPizza" : ""}"><img class="dish" src="${imageFor(i)}" alt=""><img class="dish" id="halfPhoto" alt="" hidden></div><h2>${esc(displayTitle(dishName(i)))}</h2>${isMarina(i) ? `<div class="marinaNote">${tr("Цедру и боттаргу из икры кефали добавляем после печи, чтобы сохранить аромат лимона и вкус моря.")}</div>` : ""}<p>${esc(tr(i.description))}</p>
- <div id="facts"></div><form id="options">${
+  popup(`<form id="options"><div class="dishScroll"><div class="dishPreview${isMarina(i) ? " seaPizza" : ""}"><img class="dish" src="${imageFor(i)}" alt=""><img class="dish" id="halfPhoto" alt="" hidden></div><h2>${esc(displayTitle(dishName(i)))}</h2>${isMarina(i) ? `<div class="marinaNote">${tr("Цедру и боттаргу из икры кефали добавляем после печи, чтобы сохранить аромат лимона и вкус моря.")}</div>` : ""}<p>${esc(tr(i.description))}</p>
+ <div id="facts"></div>${
    pizza
      ? `<label class="halfLabel">${tr("Две половинки")}<select name="half" id="half"><option value="0">${tr("Один вкус")}</option>${c.items
          .filter((x) => x.category === "Пицца" && !x.hidden && x.id !== id)
@@ -5869,12 +5893,12 @@ function detail(id) {
  )
    .map(
      (title, j) =>
-       `<label><input type="checkbox" name="minus" value="${1 << j}"> ${esc(title)} <b class="creditHint"></b></label>`,
+       `<label><input type="checkbox" name="minus" value="${1 << j}"><span>${esc(title)}</span><b class="creditHint"></b></label>`,
    )
    .join("")}</details>`
      : ""
  }
- <div class="purchase"><div id="creditSummary" aria-live="polite" hidden></div><button type="button" id="less">−</button><b id="qty">1</b><button type="button" id="more">+</button><button class="red" id="buy"></button></div></form>`);
+ </div><div class="purchase"><div class="creditSlot" aria-live="polite"><div id="creditSummary" hidden></div></div><button type="button" id="less">−</button><b id="qty">1</b><button type="button" id="more">+</button><button class="red" id="buy"></button></div></form>`);
   const form = $("options");
   let qty = 1,
     code;
@@ -5912,10 +5936,13 @@ function detail(id) {
       form.querySelectorAll('[name="minus"]').forEach(input => {
         const change = removalCredit(i, size, maskNow ^ Number(input.value), base);
         const delta = Math.abs(change - credit);
-        input.nextElementSibling.innerHTML = delta ? "−" + money(delta) : "";
+        const hint = input.parentElement.querySelector(".creditHint");
+        hint.innerHTML = delta ? "−" + money(delta) : tr("Без скидки");
+        hint.classList.toggle("noCredit", !delta);
       });
     }
     const summary = $("creditSummary");
+    summary.parentElement.hidden = !pizza || !!half;
     summary.hidden = !credit;
     summary.innerHTML = credit
       ? `<s>${money(qty * (price + credit))}</s> → <b>${money(qty * price)}</b> · ${tr("Экономия")} ${money(qty * credit)}`

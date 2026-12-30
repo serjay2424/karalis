@@ -166,11 +166,11 @@ async function api(path, body, method) {
         saved.items.push(...window.seed.items.slice(saved.items.length));
         localStorage.demoConfig = JSON.stringify(saved);
       }
-      if (saved && saved.name === window.seed.name) {
+      if (saved && saved.currency === window.seed.currency && saved.removalDiscounts === undefined) {
         for (const dish of saved.items) {
           const original = window.seed.items.find(i => i.id === dish.id);
           if (original?.removalCredits && original.name === dish.name &&
-              original.description === dish.description && original.price === dish.price)
+              original.description === dish.description && original.category === dish.category)
             dish.removalCredits ??= original.removalCredits;
         }
       }
@@ -419,8 +419,8 @@ function detail(id) {
     "><span>" +
     esc(text) +
     "</span></label>";
-  popup(`<div class="dishPreview${isMarina(i) ? " seaPizza" : ""}"><img class="dish" src="${imageFor(i)}" alt=""><img class="dish" id="halfPhoto" alt="" hidden></div><h2>${esc(displayTitle(dishName(i)))}</h2>${isMarina(i) ? `<div class="marinaNote">${tr("Цедру и боттаргу из икры кефали добавляем после печи, чтобы сохранить аромат лимона и вкус моря.")}</div>` : ""}<p>${esc(tr(i.description))}</p>
- <div id="facts"></div><form id="options">${
+  popup(`<form id="options"><div class="dishScroll"><div class="dishPreview${isMarina(i) ? " seaPizza" : ""}"><img class="dish" src="${imageFor(i)}" alt=""><img class="dish" id="halfPhoto" alt="" hidden></div><h2>${esc(displayTitle(dishName(i)))}</h2>${isMarina(i) ? `<div class="marinaNote">${tr("Цедру и боттаргу из икры кефали добавляем после печи, чтобы сохранить аромат лимона и вкус моря.")}</div>` : ""}<p>${esc(tr(i.description))}</p>
+ <div id="facts"></div>${
    pizza
      ? `<label class="halfLabel">${tr("Две половинки")}<select name="half" id="half"><option value="0">${tr("Один вкус")}</option>${c.items
          .filter((x) => x.category === "Пицца" && !x.hidden && x.id !== id)
@@ -440,12 +440,12 @@ function detail(id) {
  )
    .map(
      (title, j) =>
-       `<label><input type="checkbox" name="minus" value="${1 << j}"> ${esc(title)} <b class="creditHint"></b></label>`,
+       `<label><input type="checkbox" name="minus" value="${1 << j}"><span>${esc(title)}</span><b class="creditHint"></b></label>`,
    )
    .join("")}</details>`
      : ""
  }
- <div class="purchase"><div id="creditSummary" aria-live="polite" hidden></div><button type="button" id="less">−</button><b id="qty">1</b><button type="button" id="more">+</button><button class="red" id="buy"></button></div></form>`);
+ </div><div class="purchase"><div class="creditSlot" aria-live="polite"><div id="creditSummary" hidden></div></div><button type="button" id="less">−</button><b id="qty">1</b><button type="button" id="more">+</button><button class="red" id="buy"></button></div></form>`);
   const form = $("options");
   let qty = 1,
     code;
@@ -483,10 +483,13 @@ function detail(id) {
       form.querySelectorAll('[name="minus"]').forEach(input => {
         const change = removalCredit(i, size, maskNow ^ Number(input.value), base);
         const delta = Math.abs(change - credit);
-        input.nextElementSibling.innerHTML = delta ? "−" + money(delta) : "";
+        const hint = input.parentElement.querySelector(".creditHint");
+        hint.innerHTML = delta ? "−" + money(delta) : tr("Без скидки");
+        hint.classList.toggle("noCredit", !delta);
       });
     }
     const summary = $("creditSummary");
+    summary.parentElement.hidden = !pizza || !!half;
     summary.hidden = !credit;
     summary.innerHTML = credit
       ? `<s>${money(qty * (price + credit))}</s> → <b>${money(qty * price)}</b> · ${tr("Экономия")} ${money(qty * credit)}`

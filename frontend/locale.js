@@ -1,4 +1,5 @@
 const translations = {
+  "Без скидки": ["No discount", "Без знижки", "Nessuno sconto", "ფასდაკლების გარეშე"],
   "Экономия": ["You save", "Економія", "Risparmi", "დანაზოგი"],
   "Осьминог на гриле, креветки, мидии, боттарга, Сан-Марцано, лимонная цедра, петрушка, оливковое масло": [
     "Grilled octopus, prawns, mussels, bottarga, San Marzano tomatoes, lemon zest, parsley, olive oil",

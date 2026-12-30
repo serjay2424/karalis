@@ -1,7 +1,7 @@
-const CACHE="karalis-demo-v16-5";
+const CACHE="karalis-demo-v16-5-prices";
 const scope=self.registration.scope;
 self.addEventListener("install",event=>event.waitUntil(
-  caches.open(CACHE).then(cache=>cache.addAll(["./","./manifest.webmanifest","./icon-192.png","./icon-512.png","./static/hero-mobile.webp"]))
+  caches.open(CACHE).then(cache=>cache.addAll([new Request(scope, {cache:"reload"}),"./manifest.webmanifest","./icon-192.png","./icon-512.png","./static/hero-mobile.webp"]))
 ));
 self.addEventListener("activate",event=>event.waitUntil((async()=>{
   for(const name of await caches.keys())

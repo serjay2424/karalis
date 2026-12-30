@@ -109,8 +109,16 @@ def check_marina(browser, url):
         expect(page.locator("#facts")).to_contain_text("молюски")
         expect(page.locator("#buy")).to_contain_text("49")
         page.locator("#removeBox summary").tap()
-        page.locator('[name="minus"][value="1"]').check()
-        page.locator('[name="minus"][value="4"]').check()
+        rows = page.locator("#removeBox label")
+        free_row = rows.nth(6)
+        expect(free_row).to_contain_text("Без знижки")
+        free_row.tap()
+        expect(page.locator("#buy")).to_contain_text("49")
+        rows.nth(0).tap()
+        expect(page.locator("#buy")).to_contain_text("43")
+        rows.nth(2).tap()
+        assert page.evaluate("""() => document.querySelector('.dishScroll').getBoundingClientRect().bottom
+            <= document.querySelector('.purchase').getBoundingClientRect().top + 1""")
         expect(page.locator("#buy")).to_contain_text("40")
         expect(page.locator("#creditSummary s")).to_contain_text("49")
         page.locator("#more").tap()
@@ -125,6 +133,10 @@ def check_marina(browser, url):
         page.locator("#buy").tap()
         expect(page.locator("#quickBag")).to_contain_text("1")
         expect(page.locator("section article").first.locator(".signature")).to_contain_text("Фірмова")
+        page.locator("#quickBag").tap()
+        expect(page.locator(".basketLine b")).to_contain_text("40")
+        expect(page.locator("#subtotal")).to_contain_text("40")
+        page.locator("dialog .close").tap()
         owner = context.new_page()
         owner.goto(url + "#admin")
         owner.get_by_role("button", name="Скидки за ингредиенты").click()
@@ -425,7 +437,7 @@ def check_app_update(browser, url, demo):
     current = worker.read_text()
     context = browser.new_context(viewport={"width":390, "height":844})
     try:
-        worker.write_text(current.replace("karalis-demo-v16-5","karalis-demo-previous"))
+        worker.write_text(current.replace("karalis-demo-v16-5-prices","karalis-demo-v16-5"))
         # http.server compares Last-Modified at one-second precision. Give the
         # previous release a distinct timestamp even on fast runners.
         previous = time.time() - 60
@@ -440,17 +452,28 @@ def check_app_update(browser, url, demo):
         page.locator('#languageList [lang="ka"]').click()
         expect(page.locator("html")).to_have_attribute("lang","ka")
         expect(page.locator(".language")).to_have_text("KA")
+        page.evaluate("""() => {
+            const old = structuredClone(window.seed);
+            for (const dish of old.items) delete dish.removalCredits;
+            old.items.find(i => i.id === 31).price = 50;
+            localStorage.demoConfig = JSON.stringify(old);
+        }""")
         worker.write_text(current)
         page.evaluate("async () => { const reg = await navigator.serviceWorker.ready; await reg.update(); }")
         page.locator("#refreshStore").click()
         page.wait_for_url("**/?v=*")
         expect(page.locator(".versionLabel")).to_contain_text("v16.5")
-        page.wait_for_function("async () => (await caches.keys()).includes('karalis-demo-v16-5')")
+        page.wait_for_function("async () => (await caches.keys()).includes('karalis-demo-v16-5-prices')")
         context.set_offline(True)
         page.reload(wait_until="domcontentloaded")
         expect(page.locator(".language")).to_have_text("KA")
         expect(page.locator("#fav1")).to_have_attribute("aria-pressed","true")
         expect(page.locator(".versionLabel")).to_contain_text("v16.5")
+        page.locator("#fav31").locator("..").locator("footer button").click()
+        expect(page.locator("#buy")).to_contain_text("50")
+        page.locator("#removeBox summary").click()
+        page.locator("#removeBox label").first.click()
+        expect(page.locator("#buy")).to_contain_text("44")
     finally:
         worker.write_text(current)
         context.close()
