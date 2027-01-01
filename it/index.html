@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="it">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Karalis · Menù da asporto</title>
+<style>
+[hidden]{display:none!important}
+*{box-sizing:border-box}body{margin:0;background:#f8f5ed;color:#162f29;font:16px/1.45 system-ui}main,header,footer{width:min(1120px,92%);margin:auto}header,nav,.row{display:flex;align-items:center;justify-content:space-between;gap:10px}header{padding:22px 0}strong{font: bold 28px Georgia;letter-spacing:-1px}small,label{font-size:13px}nav{background:#143c31;color:white;border-radius:24px;overflow:hidden;position:relative;padding:42px 5%;isolation:isolate}nav img{position:absolute;right:0;width:56%;height:100%;object-fit:cover;z-index:-2}nav:after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,#143c31 42%,transparent 82%);z-index:-1}
+h1,h2,h3{font:normal 32px/1.06 Georgia;margin:10px 0}h1{font-size:clamp(38px,5.3vw,70px);letter-spacing:-.035em}h3{font-size:23px}p{margin:8px 0 14px}em{color:#ffce88}section{display:grid;grid-template-columns:1.7fr 1fr;gap:30px;margin:32px 0}article{border-top:1px solid #c8cfc6;padding:19px 0;display:grid;grid-template-columns:120px 1fr;gap:20px}article img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:16px}article p,aside p,footer{font-size:14px;color:#4c6158}aside{background:#fff;border-radius:22px;padding:24px;align-self:start;position:sticky;top:12px;box-shadow:0 10px 30px #182e2410}
+button,select,textarea,input,a{font:inherit;border:1px solid #c8cfc6;border-radius:10px;padding:11px;background:white;color:inherit}button,a{cursor:pointer;font-weight:600}button:hover,a:hover{background:#e7efe9}button:disabled{opacity:.42;cursor:default}button.add{background:#ad3920;color:white;border:0;padding:10px 16px}button.add:hover{background:#862b17}label{display:block;margin:12px 0}select,input,textarea{display:block;width:100%;margin-top:4px;font-size:16px}textarea{min-height:190px}hr{border:0;border-top:1px dashed #c8cfc6;margin:18px 0}aside .row{margin:10px 0;flex-wrap:wrap}.qty button{min-width:42px;margin:0 4px}a{display:inline-block;text-decoration:none;margin:6px 0}footer{padding:22px 0 60px;border-top:1px solid #ccc}footer h2{color:#143c31}details{padding:12px 0}summary{cursor:pointer;font-weight:bold}#jump{display:none}
+@media(max-width:800px){section{display:block}aside{margin-top:20px}article{grid-template-columns:84px 1fr;gap:12px}h3{font-size:20px}nav{padding:26px 6%}nav img{width:65%}nav:after{background:linear-gradient(90deg,#143c31 20%,#143c3188 68%,transparent)}#jump:not([hidden]){display:block;position:fixed;bottom:12px;left:5%;width:90%;text-align:center;background:#143c31;color:white;z-index:3}footer{padding-bottom:100px}header small{max-width:45%;text-align:right}}
+</style>
+<header><strong id="brand">Karalis</strong><small>DEMO · Nessun invio reale</small></header>
+<main>
+<nav><div><small>IL MENÙ DA ASPORTO</small><h1>La tua pizza,<br><em>come la vuoi.</em></h1>Scegli le pizze e l’ora del ritiro.</div><img src="../static/hero-mobile.webp" alt=""></nav>
+<section><div><h2>Le pizze</h2><p>Prezzi di esempio · Formato classico</p><div id="menu"></div></div>
+<aside id="basket"><h2>Il tuo ordine</h2><div id="lines"></div>
+<label>Orario di ritiro desiderato<select id="slot"></select></label>
+<label>Note per la pizzeria<input id="notes" maxlength="160" placeholder="Es. Diavola già tagliata"></label>
+<hr><div class="row" aria-live="polite"><b>Totale</b><strong id="total"></strong></div>
+<button class="add" id="review">Anteprima WhatsApp</button>
+<p>La pizzeria deve confermare disponibilità e orario. Nessun pagamento online.</p>
+<div id="result" hidden><label>Testo da inviare<textarea readonly id="message"></textarea></label>
+<button id="copy">Copia testo</button> <span id="status" role="status"></span>
+<a id="send" hidden target="_blank" rel="noopener">Apri WhatsApp</a></div>
+</aside></section>
+<a id="jump" href="#basket" hidden></a>
+</main>
+<footer><b>KARALIS · PER LE PIZZERIE</b><h2>Dal menù al messaggio, in pochi tocchi.</h2>
+<p>Il cliente prepara la richiesta sul telefono. Nel vostro WhatsApp arrivano quantità, varianti e orario in un unico messaggio. Decidete voi se confermare il ritiro. Nella demo è possibile solo copiare il testo.</p>
+<details open><summary>Proposta pilota · 290 € una tantum</summary>
+<p>Una sede, fino a 20 pizze, prezzi in euro, logo, orari, collegamento a un numero WhatsApp e codice QR per il menù. Una revisione inclusa. Nessuna commissione Karalis sugli ordini.</p>
+<p>Voi fornite listino, allergeni, immagini autorizzate e recapiti. Prima della pubblicazione verifichiamo insieme un ordine di prova. Dominio, hosting, aggiornamenti successivi e trattamento fiscale da concordare per iscritto. Pagamenti, cassa e gestione automatica dei turni esclusi.</p></details>
+<p>Per una prova con tre delle vostre pizze, rispondete a chi vi ha inviato questa anteprima indicando nomi, prezzi e una variante.</p>
+<small>Menù dimostrativo. Ingredienti e prezzi illustrativi. Per informazioni sugli allergeni rivolgersi al locale.</small></footer>
+<script>
+const shop = {
+  name:'Karalis', phone:'', slots:['18:30','19:00','19:30','20:00','20:30','21:00'],
+  items:[
+    ['Margherita','Pomodoro, mozzarella, basilico',650,1],
+    ['Diavola','Pomodoro, mozzarella, salame piccante',850,2],
+    ['Porcini','Mozzarella, funghi porcini, prezzemolo',950,3],
+    ['Quattro Formaggi','Mozzarella, gorgonzola, fontina, grana',900,4]
+  ]
+}
+const el=id=>document.getElementById(id)
+const eur=cents=>(cents/100).toLocaleString('it-IT',{style:'currency',currency:'EUR'})
+const qty=shop.items.map(()=>0)
+const sum=()=>qty.reduce((n,q,i)=>n+q*shop.items[i][2],0)
+function resetPreview(){
+  el('result').hidden=true
+  el('message').value=''
+  el('status').textContent=''
+  el('send').removeAttribute('href')
+}
+function draw(){
+  resetPreview()
+  el('lines').replaceChildren()
+  const count=qty.reduce((a,b)=>a+b,0)
+  if(!count) el('lines').textContent='Aggiungi una pizza per iniziare.'
+  shop.items.forEach(([name,desc,price],i)=>{
+    el('add'+i).disabled=qty[i]>=20
+    if(!qty[i])return
+    const line=document.createElement('div')
+    line.className='row'
+    line.textContent=qty[i]+' × '+name+' · '+eur(qty[i]*price)
+    const controls=document.createElement('span')
+    controls.className='qty'
+    for(const delta of [-1,1]){
+      const btn=document.createElement('button')
+      btn.textContent=delta===1?'+':'−'
+      btn.setAttribute('aria-label',(delta===1?'Aggiungi ':'Togli ')+name)
+      btn.disabled=delta===1&&qty[i]>=20
+      btn.onclick=()=>{qty[i]+=delta;draw()}
+      controls.append(btn)
+    }
+    line.append(controls)
+    el('lines').append(line)
+  })
+  el('total').textContent=eur(sum())
+  el('review').disabled=!count
+  el('jump').textContent='Vai all’ordine · '+eur(sum())
+  el('jump').hidden=!count||visible
+}
+let visible=false
+el('brand').textContent=shop.name
+shop.slots.forEach(time=>el('slot').add(new Option(time,time)))
+shop.items.forEach(([name,desc,price,img],i)=>{
+  const card=document.createElement('article')
+  card.innerHTML='<img alt=""><div><h3></h3><p></p><div class="row"><b></b><button class="add">Aggiungi</button></div></div>'
+  card.querySelector('img').src='../static/'+img+'-small.webp'
+  card.querySelector('h3').textContent=name
+  card.querySelector('p').textContent=desc
+  card.querySelector('b').textContent=eur(price)
+  const add=card.querySelector('button')
+  add.id='add'+i
+  add.onclick=()=>{qty[i]++;draw()}
+  el('menu').append(card)
+})
+el('slot').onchange=el('notes').oninput=resetPreview
+el('review').onclick=()=>{
+  const lines=['Buonasera! Vorrei ordinare per le '+el('slot').value+' (ritiro in pizzeria).']
+  qty.forEach((q,i)=>{if(q)lines.push(q+' × '+shop.items[i][0]+' · '+eur(q*shop.items[i][2]))})
+  if(el('notes').value.trim())lines.push('Note: '+el('notes').value.trim())
+  lines.push('Totale indicativo: '+eur(sum()),'Potete confermare il ritiro? Grazie!')
+  el('message').value=lines.join('\n')
+  el('result').hidden=false
+  if(/^\d{8,15}$/.test(shop.phone)){
+    el('send').href='https://wa.me/'+shop.phone+'?text='+encodeURIComponent(el('message').value)
+    el('send').hidden=false
+  }
+  el('result').scrollIntoView({block:'nearest'})
+}
+el('copy').onclick=async()=>{
+  try{await navigator.clipboard.writeText(el('message').value);el('status').textContent='Copiato!'}
+  catch{el('message').select();el('status').textContent='Seleziona Copia.'}
+}
+new IntersectionObserver(([e])=>{visible=e.isIntersecting;el('jump').hidden=visible||!sum()}).observe(el('basket'))
+draw()
+</script>
+</html>
